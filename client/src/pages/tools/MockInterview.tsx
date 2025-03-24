@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,7 @@ import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle, Vide
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { VideoRecorder } from "@/components/interview/VideoRecorder";
 import { VideoReview } from "@/components/interview/VideoReview";
+import { Interviewer } from "@/components/interview/Interviewer";
 
 export default function MockInterview() {
   const { toast } = useToast();
@@ -304,10 +305,18 @@ export default function MockInterview() {
                 <Progress value={(currentQuestion / activeQuestions.length) * 100} />
               </div>
 
-              <div className="bg-gray-50 p-6 rounded-lg my-6">
-                <h3 className="font-medium text-lg text-[#4A4A4A] mb-2">
-                  {activeQuestions[currentQuestion]}
-                </h3>
+              <div className="flex justify-center my-6">
+                <Interviewer 
+                  question={activeQuestions[currentQuestion]}
+                  speaking={true}
+                  onFinishedSpeaking={() => {
+                    // Auto-start recording when the interviewer finishes asking the question
+                    if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
+                      setTimeout(() => setIsRecording(true), 500);
+                    }
+                  }}
+                  className="w-full max-w-lg"
+                />
               </div>
 
               <Tabs defaultValue="video" className="w-full" onValueChange={(value) => setResponseMode(value as "text" | "video")}>
