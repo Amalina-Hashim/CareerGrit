@@ -47,9 +47,31 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }, [avatarType, question]);
   
-  // Handle speaking state changes
+  // Handle speaking state changes for both video and audio
   useEffect(() => {
-    if (videoRef.current) {
+    // If we're using generated audio from OpenAI
+    if (USE_GENERATED_AUDIO && audioUrl && audioRef.current) {
+      if (speaking) {
+        // Play the audio when speaking starts
+        audioRef.current.currentTime = 0; // Reset audio to start
+        audioRef.current.play().catch(err => {
+          console.error("Error playing audio:", err);
+        });
+        
+        // For the video, keep it muted but ensure it's playing for visual sync
+        if (videoRef.current) {
+          videoRef.current.muted = true; // Keep video muted when using external audio
+          videoRef.current.play().catch(err => {
+            console.error("Error playing video:", err);
+          });
+        }
+      } else {
+        // Pause audio when not speaking
+        audioRef.current.pause();
+      }
+    } 
+    // If we're using the original video audio
+    else if (videoRef.current) {
       if (speaking) {
         videoRef.current.muted = false;
         videoRef.current.play().catch(err => {
@@ -59,7 +81,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         videoRef.current.muted = true;
       }
     }
-  }, [speaking]);
+  }, [speaking, audioUrl]);
   
   async function generateInterviewerVideo() {
     try {
@@ -81,6 +103,12 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
       if (response && response.url) {
         console.log("Setting video URL to:", response.url);
         setVideoUrl(response.url);
+        
+        // If we have an audio URL from the server, set it
+        if (response.audioUrl) {
+          console.log("Setting audio URL to:", response.audioUrl);
+          setAudioUrl(response.audioUrl);
+        }
       } else {
         console.error("No valid URL in response:", response);
         setError("Invalid response from server");
@@ -104,6 +132,18 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           </div>
         ) : videoUrl ? (
           <div className="relative">
+            {/* Hidden audio element for OpenAI generated speech */}
+            {USE_GENERATED_AUDIO && audioUrl && (
+              <audio 
+                ref={audioRef}
+                src={audioUrl}
+                onError={(e) => {
+                  console.error("Audio error:", e);
+                  setError("Audio playback failed, falling back to video audio");
+                }}
+              />
+            )}
+            
             <video 
               ref={videoRef}
               key={videoUrl} /* Add key to force re-render when URL changes */
@@ -112,7 +152,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               autoPlay={true}
               controls={false} /* Hide controls in production */
               loop
-              muted={!speaking} /* Only mute when not speaking */
+              muted={USE_GENERATED_AUDIO ? true : !speaking} /* Always mute when using external audio */
               onError={(e) => {
                 console.error("Video error:", e);
                 // Fallback to photo if video fails to load
@@ -196,7 +236,19 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             <span className="ml-2 text-sm text-gray-600">Generating video...</span>
           </div>
         ) : videoUrl ? (
-          <>
+          <div className="relative">
+            {/* Hidden audio element for OpenAI generated speech */}
+            {USE_GENERATED_AUDIO && audioUrl && (
+              <audio 
+                ref={audioRef}
+                src={audioUrl}
+                onError={(e) => {
+                  console.error("Audio error:", e);
+                  setError("Audio playback failed, falling back to video audio");
+                }}
+              />
+            )}
+            
             <video 
               ref={videoRef}
               key={videoUrl} /* Add key to force re-render when URL changes */
@@ -205,7 +257,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               autoPlay={true}
               controls={false} /* Hide controls in production */
               loop
-              muted={!speaking} /* Only mute when not speaking */
+              muted={USE_GENERATED_AUDIO ? true : !speaking} /* Always mute when using external audio */
               onError={(e) => {
                 console.error("Video error:", e);
                 // Fallback to photo if video fails to load
@@ -215,7 +267,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
               }}
             />
-          </>
+          </div>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100">
             {error ? (
