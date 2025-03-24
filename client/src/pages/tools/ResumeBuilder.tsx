@@ -247,7 +247,7 @@ export default function ResumeBuilder() {
                         <Label htmlFor="phone">Phone Number</Label>
                         <Input
                           id="phone"
-                          placeholder="(555) 123-4567"
+                          placeholder="+65 9123 4567"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                         />
@@ -256,7 +256,7 @@ export default function ResumeBuilder() {
                         <Label htmlFor="location">Location</Label>
                         <Input
                           id="location"
-                          placeholder="San Francisco, CA"
+                          placeholder="Tampines, Singapore"
                           value={location}
                           onChange={(e) => setLocation(e.target.value)}
                         />
@@ -352,7 +352,7 @@ export default function ResumeBuilder() {
                                 <Label htmlFor={`company-${index}`}>Company</Label>
                                 <Input
                                   id={`company-${index}`}
-                                  placeholder="Tech Company Inc."
+                                  placeholder="Singapore Tech Pte Ltd"
                                   value={job.company}
                                   onChange={(e) => handleWorkExperienceChange(index, 'company', e.target.value)}
                                 />
@@ -426,7 +426,7 @@ export default function ResumeBuilder() {
                                 <Label htmlFor={`institution-${index}`}>Institution</Label>
                                 <Input
                                   id={`institution-${index}`}
-                                  placeholder="University of California"
+                                  placeholder="National University of Singapore"
                                   value={edu.institution}
                                   onChange={(e) => handleEducationChange(index, 'institution', e.target.value)}
                                 />

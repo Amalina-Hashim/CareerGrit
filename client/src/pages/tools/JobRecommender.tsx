@@ -175,7 +175,7 @@ export default function JobRecommender() {
                     <Label htmlFor="location">Preferred Location</Label>
                     <Input
                       id="location"
-                      placeholder="City, State, or Country"
+                      placeholder="Area in Singapore (e.g., CBD, Jurong East, Tampines)"
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                     />
@@ -193,13 +193,13 @@ export default function JobRecommender() {
                   <div>
                     <div className="flex justify-between mb-2">
                       <Label>Desired Salary Range</Label>
-                      <span className="text-sm text-gray-500">${salary[0].toLocaleString()}</span>
+                      <span className="text-sm text-gray-500">S${salary[0].toLocaleString()}</span>
                     </div>
                     <Slider
                       value={salary}
-                      min={30000}
-                      max={200000}
-                      step={5000}
+                      min={36000}
+                      max={180000}
+                      step={3000}
                       onValueChange={setSalary}
                     />
                   </div>
@@ -289,7 +289,7 @@ export default function JobRecommender() {
                   </Badge>
                 )}
                 <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">
-                  ${salary[0].toLocaleString()}
+                  S${salary[0].toLocaleString()}
                 </Badge>
               </div>
 
