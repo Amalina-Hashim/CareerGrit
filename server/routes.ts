@@ -736,26 +736,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Format the data for the OpenAI resume generator
       const formattedData = {
-        userInfo: {
+        personalInfo: {
           name: personalInfo.name,
           email: personalInfo.email,
           phone: personalInfo.phone,
-          location: personalInfo.location,
-          objective: summary
+          location: personalInfo.location
         },
-        workExperience: workExperience ? workExperience.map((job: any) => ({
-          jobTitle: job.title,
-          company: job.company,
-          startDate: job.dates.split('-')[0]?.trim() || job.dates,
-          endDate: job.dates.split('-')[1]?.trim() || 'Present',
-          description: job.description
-        })) : [],
-        education: education ? education.map((edu: any) => ({
-          degree: edu.title,
-          institution: edu.institution,
-          completionDate: edu.dates,
-          description: edu.description
-        })) : [],
+        summary: summary || "",
+        workExperience: workExperience || [],
+        education: education || [],
         skills: skills || [],
         resumeType: resumeType || 'professional'
       };

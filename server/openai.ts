@@ -14,30 +14,27 @@ const getOpenAI = () => {
 
 // Define the resume generation schema
 const resumeGenerationSchema = z.object({
-  userInfo: z.object({
+  personalInfo: z.object({
     name: z.string(),
     email: z.string().email().optional(),
     phone: z.string().optional(),
     location: z.string().optional(),
-    objective: z.string().optional(),
   }),
+  summary: z.string().optional(),
+  resumeType: z.string().optional(),
   workExperience: z.array(
     z.object({
-      jobTitle: z.string(),
+      title: z.string(),
       company: z.string(),
-      location: z.string().optional(),
-      startDate: z.string(),
-      endDate: z.string().optional(),
-      isCurrentPosition: z.boolean().optional(),
+      dates: z.string(),
       description: z.string().optional(),
     })
   ).optional(),
   education: z.array(
     z.object({
-      degree: z.string(),
+      title: z.string(),
       institution: z.string(),
-      location: z.string().optional(),
-      completionDate: z.string().optional(),
+      dates: z.string(),
       description: z.string().optional(),
     })
   ).optional(),
@@ -72,17 +69,17 @@ export async function generateResume(formData: z.infer<typeof resumeGenerationSc
     const prompt = `
       Generate a professional resume based on the following information:
       
-      Name: ${formData.userInfo.name}
-      ${formData.userInfo.email ? `Email: ${formData.userInfo.email}` : ''}
-      ${formData.userInfo.phone ? `Phone: ${formData.userInfo.phone}` : ''}
-      ${formData.userInfo.location ? `Location: ${formData.userInfo.location}` : ''}
-      ${formData.userInfo.objective ? `Objective: ${formData.userInfo.objective}` : ''}
+      Name: ${formData.personalInfo.name}
+      ${formData.personalInfo.email ? `Email: ${formData.personalInfo.email}` : ''}
+      ${formData.personalInfo.phone ? `Phone: ${formData.personalInfo.phone}` : ''}
+      ${formData.personalInfo.location ? `Location: ${formData.personalInfo.location}` : ''}
+      ${formData.summary ? `Summary: ${formData.summary}` : ''}
       
       ${formData.workExperience && formData.workExperience.length > 0
         ? `Work Experience:
       ${formData.workExperience.map(job => `
-        - ${job.jobTitle} at ${job.company}${job.location ? `, ${job.location}` : ''}
-        - ${job.startDate} - ${job.isCurrentPosition ? 'Present' : (job.endDate || '')}
+        - ${job.title} at ${job.company}
+        - ${job.dates}
         - ${job.description || ''}
       `).join('\n')}`
         : ''}
@@ -90,8 +87,8 @@ export async function generateResume(formData: z.infer<typeof resumeGenerationSc
       ${formData.education && formData.education.length > 0
         ? `Education:
       ${formData.education.map(edu => `
-        - ${edu.degree} from ${edu.institution}${edu.location ? `, ${edu.location}` : ''}
-        - ${edu.completionDate || ''}
+        - ${edu.title} from ${edu.institution}
+        - ${edu.dates}
         - ${edu.description || ''}
       `).join('\n')}`
         : ''}
@@ -100,14 +97,7 @@ export async function generateResume(formData: z.infer<typeof resumeGenerationSc
         ? `Skills: ${formData.skills.join(', ')}`
         : ''}
       
-      ${formData.certifications && formData.certifications.length > 0
-        ? `Certifications:
-      ${formData.certifications.map(cert => `
-        - ${cert.name}${cert.issuingOrganization ? ` from ${cert.issuingOrganization}` : ''}${cert.date ? `, ${cert.date}` : ''}
-      `).join('\n')}`
-        : ''}
-      
-      ${formData.additionalInfo ? `Additional Information: ${formData.additionalInfo}` : ''}
+      Resume Type: ${formData.resumeType || 'Professional'}
       
       Format the resume content as a JSON array of sections. Each section should have a "type" (e.g., "summary", "experience", "education", "skills") and "content". For sections with list items like experience, include an "items" array with each item having fields like "title", "company", "dates", and "description".
       
@@ -116,6 +106,7 @@ export async function generateResume(formData: z.infer<typeof resumeGenerationSc
 
     // Call the OpenAI API
     // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const openai = getOpenAI();
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
@@ -182,14 +173,14 @@ function createFallbackResume(formData: z.infer<typeof resumeGenerationSchema>):
   // Contact information
   sections.push({
     type: "header",
-    content: `${formData.userInfo.name}\n${formData.userInfo.email || ''}\n${formData.userInfo.phone || ''}\n${formData.userInfo.location || ''}`
+    content: `${formData.personalInfo.name}\n${formData.personalInfo.email || ''}\n${formData.personalInfo.phone || ''}\n${formData.personalInfo.location || ''}`
   });
   
-  // Summary/Objective
-  if (formData.userInfo.objective) {
+  // Summary
+  if (formData.summary) {
     sections.push({
       type: "summary",
-      content: formData.userInfo.objective
+      content: formData.summary
     });
   }
   
@@ -199,9 +190,9 @@ function createFallbackResume(formData: z.infer<typeof resumeGenerationSchema>):
       type: "experience",
       content: "Work Experience",
       items: formData.workExperience.map(job => ({
-        title: job.jobTitle,
+        title: job.title,
         company: job.company,
-        dates: `${job.startDate} - ${job.isCurrentPosition ? 'Present' : (job.endDate || '')}`,
+        dates: job.dates,
         description: job.description || ''
       }))
     });
@@ -213,9 +204,9 @@ function createFallbackResume(formData: z.infer<typeof resumeGenerationSchema>):
       type: "education",
       content: "Education",
       items: formData.education.map(edu => ({
-        title: edu.degree,
+        title: edu.title,
         institution: edu.institution,
-        dates: edu.completionDate || '',
+        dates: edu.dates,
         description: edu.description || ''
       }))
     });
@@ -226,20 +217,6 @@ function createFallbackResume(formData: z.infer<typeof resumeGenerationSchema>):
     sections.push({
       type: "skills",
       content: formData.skills
-    });
-  }
-  
-  // Certifications
-  if (formData.certifications && formData.certifications.length > 0) {
-    sections.push({
-      type: "certifications",
-      content: "Certifications",
-      items: formData.certifications.map(cert => ({
-        title: cert.name,
-        company: cert.issuingOrganization,
-        dates: cert.date || '',
-        description: ''
-      }))
     });
   }
   
@@ -258,15 +235,20 @@ function parseTextResponse(text: string, formData: z.infer<typeof resumeGenerati
       type: "summary",
       content: summaryMatch[0].replace(/(?:SUMMARY|PROFESSIONAL SUMMARY|PROFILE|OBJECTIVE)/i, '').trim()
     });
+  } else if (formData.summary) {
+    sections.push({
+      type: "summary",
+      content: formData.summary
+    });
   }
   
   // Extract experience section
   const experienceMatch = text.match(/(?:EXPERIENCE|WORK EXPERIENCE|EMPLOYMENT)[\s\S]*?(?=EDUCATION|SKILLS|$)/i);
   if (experienceMatch && formData.workExperience) {
     const experienceItems = formData.workExperience.map(job => ({
-      title: job.jobTitle,
+      title: job.title,
       company: job.company,
-      dates: `${job.startDate} - ${job.isCurrentPosition ? 'Present' : (job.endDate || '')}`,
+      dates: job.dates,
       description: job.description || ''
     }));
     
@@ -281,9 +263,9 @@ function parseTextResponse(text: string, formData: z.infer<typeof resumeGenerati
   const educationMatch = text.match(/(?:EDUCATION|ACADEMIC)[\s\S]*?(?=SKILLS|CERTIFICATIONS|$)/i);
   if (educationMatch && formData.education) {
     const educationItems = formData.education.map(edu => ({
-      title: edu.degree,
+      title: edu.title,
       institution: edu.institution,
-      dates: edu.completionDate || '',
+      dates: edu.dates,
       description: edu.description || ''
     }));
     
@@ -310,6 +292,7 @@ function parseTextResponse(text: string, formData: z.infer<typeof resumeGenerati
 export async function analyzeResume(resumeText: string): Promise<string> {
   try {
     // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const openai = getOpenAI();
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
