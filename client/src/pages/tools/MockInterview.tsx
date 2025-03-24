@@ -1,15 +1,18 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle } from "lucide-react";
+import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle, Video, Save } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { VideoRecorder } from "@/components/interview/VideoRecorder";
+import { VideoReview } from "@/components/interview/VideoReview";
 
 export default function MockInterview() {
   const { toast } = useToast();
@@ -18,10 +21,13 @@ export default function MockInterview() {
   const [industry, setIndustry] = useState("");
   const [experience, setExperience] = useState("");
   const [interviewType, setInterviewType] = useState("behavioral");
+  const { user } = useAuth();
   const [isRecording, setIsRecording] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [responses, setResponses] = useState<Record<number, string>>({});
+  const [videoResponses, setVideoResponses] = useState<Record<number, Blob>>({});
   const [feedback, setFeedback] = useState("");
+  const [responseMode, setResponseMode] = useState<"text" | "video">("video");
 
   // Mock interview questions by type
   const interviewQuestions = {
@@ -117,8 +123,10 @@ export default function MockInterview() {
     setStep("prep");
     setCurrentQuestion(0);
     setResponses({});
+    setVideoResponses({});
     setFeedback("");
     setIsRecording(false);
+    setResponseMode("video");
   };
 
   return (
@@ -248,30 +256,71 @@ export default function MockInterview() {
                 </h3>
               </div>
 
-              <Tabs defaultValue="voice" className="w-full">
+              <Tabs defaultValue="video" className="w-full" onValueChange={(value) => setResponseMode(value as "text" | "video")}>
                 <TabsList className="mb-4">
-                  <TabsTrigger value="voice">Voice Response</TabsTrigger>
-                  <TabsTrigger value="text">Text Response</TabsTrigger>
+                  <TabsTrigger value="video">
+                    <Video className="h-4 w-4 mr-2" />
+                    Video Response
+                  </TabsTrigger>
+                  <TabsTrigger value="text">
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Text Response
+                  </TabsTrigger>
                 </TabsList>
-                <TabsContent value="voice" className="space-y-4">
-                  <div className="flex flex-col items-center justify-center py-12 bg-gray-50 rounded-lg">
-                    <Button
-                      onClick={handleToggleRecording}
-                      className={`rounded-full w-16 h-16 flex items-center justify-center mb-4 ${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
-                    >
-                      {isRecording ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
-                    </Button>
-                    <p className="text-gray-600 text-sm">
-                      {isRecording ? 'Recording... Click to stop' : 'Click to start recording your answer'}
-                    </p>
-                  </div>
-
-                  <Alert className={isRecording ? 'bg-red-50 border-red-200' : 'hidden'}>
-                    <AlertDescription>
-                      Your answer is being recorded. Try to speak clearly and provide specific examples.
-                    </AlertDescription>
-                  </Alert>
+                
+                <TabsContent value="video" className="space-y-4">
+                  {videoResponses[currentQuestion] ? (
+                    <VideoReview 
+                      videoBlob={videoResponses[currentQuestion]}
+                      questionText={activeQuestions[currentQuestion]}
+                      questionNumber={currentQuestion + 1}
+                      onDelete={() => {
+                        const newVideoResponses = {...videoResponses};
+                        delete newVideoResponses[currentQuestion];
+                        setVideoResponses(newVideoResponses);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <VideoRecorder 
+                        isRecording={isRecording}
+                        onRecordingStateChange={setIsRecording}
+                        onVideoSaved={(blob) => {
+                          setVideoResponses({
+                            ...videoResponses,
+                            [currentQuestion]: blob
+                          });
+                        }}
+                      />
+                      
+                      <div className="flex justify-center mt-4">
+                        <Button
+                          onClick={handleToggleRecording}
+                          className={`${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
+                        >
+                          {isRecording ? (
+                            <>
+                              <MicOff className="h-4 w-4 mr-2" />
+                              Stop Recording
+                            </>
+                          ) : (
+                            <>
+                              <Mic className="h-4 w-4 mr-2" />
+                              Start Recording
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                      
+                      <Alert className={isRecording ? 'bg-red-50 border-red-200' : 'hidden'}>
+                        <AlertDescription>
+                          Your answer is being recorded. Try to speak clearly and maintain eye contact with the camera.
+                        </AlertDescription>
+                      </Alert>
+                    </>
+                  )}
                 </TabsContent>
+                
                 <TabsContent value="text" className="space-y-4">
                   <Textarea
                     placeholder="Type your response here..."
@@ -326,6 +375,25 @@ export default function MockInterview() {
                 </div>
                 <p className="text-gray-600 whitespace-pre-line">{feedback}</p>
               </div>
+              
+              {Object.keys(videoResponses).length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-lg text-[#4A4A4A]">
+                    Your Interview Recordings
+                  </h3>
+                  <div className="grid grid-cols-1 gap-6">
+                    {Object.entries(videoResponses).map(([questionIndex, blob]) => (
+                      <div key={questionIndex} className="border rounded-lg p-4">
+                        <VideoReview 
+                          videoBlob={blob} 
+                          questionText={activeQuestions[parseInt(questionIndex)]}
+                          questionNumber={parseInt(questionIndex) + 1}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
@@ -353,7 +421,11 @@ export default function MockInterview() {
                 <Button variant="outline" onClick={handleStartOver}>
                   Start New Interview
                 </Button>
-                <Button className="bg-[#4A90E2] hover:bg-opacity-90">
+                <Button 
+                  className="bg-[#4A90E2] hover:bg-opacity-90"
+                  disabled={Object.keys(videoResponses).length === 0 && Object.keys(responses).length === 0}
+                >
+                  <Save className="h-4 w-4 mr-2" />
                   Save Results
                 </Button>
               </div>

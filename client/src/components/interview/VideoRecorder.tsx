@@ -1,0 +1,212 @@
+import { useRef, useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Camera, Video, VideoOff, Mic, MicOff } from "lucide-react";
+
+interface VideoRecorderProps {
+  isRecording: boolean;
+  onRecordingStateChange: (isRecording: boolean) => void;
+  onVideoSaved?: (blob: Blob) => void;
+}
+
+export function VideoRecorder({
+  isRecording,
+  onRecordingStateChange,
+  onVideoSaved
+}: VideoRecorderProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  
+  const [isCameraOn, setIsCameraOn] = useState(false);
+  const [isMicOn, setIsMicOn] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Initialize camera when component mounts
+  useEffect(() => {
+    const initCamera = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: true, 
+          audio: isMicOn 
+        });
+        
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+        
+        streamRef.current = stream;
+        setIsCameraOn(true);
+        setError(null);
+      } catch (err) {
+        console.error("Error accessing camera:", err);
+        setError("Could not access camera. Please check permissions.");
+        setIsCameraOn(false);
+      }
+    };
+
+    initCamera();
+
+    // Cleanup function
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, []);
+
+  // Toggle microphone
+  const toggleMicrophone = () => {
+    if (streamRef.current) {
+      const audioTracks = streamRef.current.getAudioTracks();
+      audioTracks.forEach(track => {
+        track.enabled = !isMicOn;
+      });
+      
+      setIsMicOn(!isMicOn);
+    }
+  };
+
+  // Toggle camera
+  const toggleCamera = async () => {
+    if (isCameraOn) {
+      // Turn off camera
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      setIsCameraOn(false);
+    } else {
+      // Turn on camera
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: true, 
+          audio: isMicOn 
+        });
+        
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+        
+        streamRef.current = stream;
+        setIsCameraOn(true);
+        setError(null);
+      } catch (err) {
+        console.error("Error accessing camera:", err);
+        setError("Could not access camera. Please check permissions.");
+      }
+    }
+  };
+
+  // Handle recording state
+  useEffect(() => {
+    if (isRecording) {
+      startRecording();
+    } else {
+      stopRecording();
+    }
+  }, [isRecording]);
+
+  // Start recording
+  const startRecording = () => {
+    if (!streamRef.current) {
+      setError("Camera is not available for recording");
+      onRecordingStateChange(false);
+      return;
+    }
+
+    chunksRef.current = [];
+    
+    try {
+      const mediaRecorder = new MediaRecorder(streamRef.current);
+      
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          chunksRef.current.push(event.data);
+        }
+      };
+      
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+        if (onVideoSaved) {
+          onVideoSaved(blob);
+        }
+      };
+      
+      mediaRecorder.start();
+      mediaRecorderRef.current = mediaRecorder;
+    } catch (err) {
+      console.error("Error starting recording:", err);
+      setError("Failed to start recording. Please try again.");
+      onRecordingStateChange(false);
+    }
+  };
+
+  // Stop recording
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+      mediaRecorderRef.current = null;
+    }
+  };
+
+  // Recording indicator
+  const RecordingIndicator = () => (
+    <div className="absolute top-3 right-3 flex items-center gap-2 bg-black bg-opacity-60 px-2 py-1 rounded-full">
+      <div className="h-2 w-2 bg-red-500 rounded-full animate-pulse"></div>
+      <span className="text-white text-xs font-medium">Recording</span>
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="relative rounded-lg overflow-hidden bg-black aspect-video flex items-center justify-center">
+        {isCameraOn ? (
+          <video 
+            ref={videoRef} 
+            autoPlay 
+            playsInline 
+            muted 
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="text-gray-400 flex flex-col items-center">
+            <VideoOff size={48} />
+            <p className="mt-2 text-sm">Camera is off</p>
+          </div>
+        )}
+        
+        {isRecording && <RecordingIndicator />}
+        
+        {error && (
+          <div className="absolute bottom-0 left-0 right-0 bg-red-500 text-white text-sm p-2">
+            {error}
+          </div>
+        )}
+      </div>
+      
+      <div className="flex justify-center gap-3">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="rounded-full w-10 h-10 p-0 flex items-center justify-center"
+          onClick={toggleCamera}
+        >
+          {isCameraOn ? <Video size={18} /> : <VideoOff size={18} />}
+        </Button>
+        
+        <Button 
+          variant="outline"
+          size="sm" 
+          className="rounded-full w-10 h-10 p-0 flex items-center justify-center"
+          onClick={toggleMicrophone}
+        >
+          {isMicOn ? <Mic size={18} /> : <MicOff size={18} />}
+        </Button>
+      </div>
+    </div>
+  );
+}
