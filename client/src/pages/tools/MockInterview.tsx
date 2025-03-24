@@ -202,6 +202,10 @@ export default function MockInterview() {
     if (currentQuestion < activeQuestions.length - 1) {
       setCurrentQuestion(currentQuestion + 1);
       setIsRecording(false);
+      
+      // Reset speaking/ready state for new question
+      setShowQuestions(false);
+      // Keep interviewerReady true after first question
     } else {
       // End interview and calculate score
       setStep("feedback");
@@ -394,24 +398,31 @@ export default function MockInterview() {
               </div>
 
               <div className="flex justify-center my-6">
-                {!interviewerReady && (
-                  <div className="flex flex-col items-center justify-center p-6">
-                    <div className="animate-spin mb-4 h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full"></div>
-                    <p className="text-gray-600">Preparing your interviewer...</p>
-                  </div>
-                )}
-                {interviewerReady && (
-                  <Interviewer 
-                    question={activeQuestions[currentQuestion]}
-                    speaking={showQuestions}
-                    onFinishedSpeaking={() => {
-                      // Auto-start recording when the interviewer finishes asking the question
+                <Interviewer 
+                  question={activeQuestions[currentQuestion]}
+                  speaking={showQuestions}
+                  onFinishedSpeaking={() => {
+                    if (!interviewerReady) {
+                      // First time the interviewer is ready - trigger the ready state
+                      setInterviewerReady(true);
+                      // Delay showing questions for a brief moment to ensure avatar is visible
+                      setTimeout(() => setShowQuestions(true), 300);
+                    } else if (showQuestions) {
+                      // After speaking is done (and questions were shown), prepare for response
                       if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
                         setTimeout(() => setIsRecording(true), 500);
                       }
-                    }}
-                    className="w-full max-w-lg"
-                  />
+                    }
+                  }}
+                  className="w-full max-w-lg"
+                />
+                
+                {/* Loading overlay while the interviewer avatar is being prepared */}
+                {!interviewerReady && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-90 z-10">
+                    <div className="animate-spin mb-4 h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+                    <p className="text-gray-600">Preparing your interviewer...</p>
+                  </div>
                 )}
               </div>
 

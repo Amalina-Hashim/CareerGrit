@@ -22,6 +22,7 @@ interface InterviewerAvatarProps {
   className?: string;
   avatarType?: "svg" | "photo" | "video" | "human";
   question?: string;
+  onReady?: () => void;
 }
 
 interface VideoResponse {
@@ -40,7 +41,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   speaking = false,
   className = "",
   avatarType = "human", // Default to human avatar now
-  question = ""
+  question = "",
+  onReady
 }) => {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -75,6 +77,15 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }, [avatarType, question]);
   
+  // Notify parent when avatar is ready
+  useEffect(() => {
+    // When we have either a video or photo ready, notify parent
+    if (!isGenerating && (videoUrl || photoUrl) && onReady) {
+      console.log("Interviewer avatar is ready, notifying parent");
+      onReady();
+    }
+  }, [isGenerating, videoUrl, photoUrl, onReady]);
+
   // Handle speaking state changes for both video and audio
   useEffect(() => {
     // If we're using generated audio from OpenAI
