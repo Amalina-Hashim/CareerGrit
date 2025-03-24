@@ -37,9 +37,20 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   
-  // Realistic Singapore-based interviewer photo (using SVG as a placeholder)
-  const photoUrl = "/images/interviewer-mei-lin.svg";
+  // Realistic Singapore-based interviewer photo
+  const photoUrl = "/images/professional-interviewer.jpg";
+  // Fallback to SVG if the professional photo fails to load
+  const fallbackPhotoUrl = "/images/interviewer-mei-lin.svg";
 
+  // Reset audio/video URLs when question changes
+  useEffect(() => {
+    if (question) {
+      // Reset video and audio URLs when the question changes
+      setVideoUrl(null);
+      setAudioUrl(null);
+    }
+  }, [question]);
+  
   // Generate video with real human lip sync if in human mode
   useEffect(() => {
     if ((avatarType === "video" || avatarType === "human") && !videoUrl && !isGenerating && question) {
@@ -181,6 +192,11 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 src={photoUrl} 
                 alt="Mei Lin - Interviewer"
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  console.error("Photo failed to load, using fallback");
+                  // Try the fallback photo
+                  (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
+                }}
               />
             )}
           </div>
@@ -193,6 +209,10 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               src={photoUrl} 
               alt="Mei Lin - Interviewer"
               className="w-full h-full object-cover"
+              onError={(e) => {
+                console.error("Fallback photo failed to load, using SVG fallback");
+                (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
+              }}
             />
             {speaking && <SpeakingIndicator />}
           </div>
@@ -209,10 +229,14 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           alt="Mei Lin - Interviewer"
           className="w-full h-full object-cover"
           onError={(e) => {
-            // Fallback to SVG if image fails to load
-            e.currentTarget.style.display = "none";
-            // Set to SVG mode if avatar image is not available
-            (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "svg";
+            console.error("Photo failed to load, using fallback");
+            // Try the fallback photo instead
+            (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
+            // If that also fails, then fallback to SVG
+            (e.currentTarget as HTMLImageElement).onerror = () => {
+              e.currentTarget.style.display = "none";
+              (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "svg";
+            };
           }}
         />
         
@@ -285,6 +309,10 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 src={photoUrl} 
                 alt="Mei Lin - Interviewer"
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  console.error("Photo failed to load, using fallback");
+                  (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
+                }}
               />
             )}
           </div>
@@ -296,6 +324,10 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             src={photoUrl} 
             alt="Mei Lin - Interviewer"
             className="w-full h-full object-cover"
+            onError={(e) => {
+              console.error("Photo failed to load, using fallback");
+              (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
+            }}
           />
         )}
         

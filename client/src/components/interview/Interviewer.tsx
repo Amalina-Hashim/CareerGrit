@@ -24,6 +24,13 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   const [useRealisticAvatar, setUseRealisticAvatar] = useState(avatarType === "human");
   const typingSpeed = 40; // milliseconds per character (adjust for faster/slower typing)
 
+  // Reset speaking state when the question changes
+  useEffect(() => {
+    // When question changes, reset display and speaking state
+    setDisplayedText("");
+    setIsSpeaking(speaking);
+  }, [question]);
+
   // Simulate typing/speaking effect
   useEffect(() => {
     if (!speaking) {
@@ -52,7 +59,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     return () => {
       clearInterval(typingInterval);
     };
-  }, [question, speaking, onFinishedSpeaking]);
+  }, [question, speaking, onFinishedSpeaking, typingSpeed]);
 
   // Handle avatar type change
   const handleAvatarTypeChange = useCallback(() => {
