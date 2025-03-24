@@ -1,0 +1,84 @@
+You are an expert full-stack developer and UI/UX designer.
+Please build a full-stack prototype of Career Grit 2.0 consisting of:
+React Frontend (React Router, Tailwind CSS)
+Node.js + Express.js Backend (mock data in JSON or memory)
+A configurable Admin Portal with two roles:
+Career Grit Admin
+Career Coach
+
+Frontend (User-Facing Platform)
+1. Onboarding / Registration
+Registration & login forms
+User data stored and managed via backend
+2. User Dashboard
+Progress indicators
+Next action cards
+Quick links to assessment, recommendations, mock interviews, job recommender, resume builder, and coach scheduler
+3. Career Assessment
+Dynamic, multi-step question flow
+Results stored via API
+4. Recommendations
+Fetched from backend and displayed in action cards
+5. Achievements & Milestones
+Visual display of earned badges
+6. AI Tools
+Mock Interview Simulator
+AI Job Recommender
+Auto Resume Builder
+Auto Scheduler & Career Coach Matchmaking
+
+Backend (Configurable Admin Portal)
+Portal Roles:
+Career Grit Admin
+Career Coach
+
+Career Grit Admin Portal Features & Views:
+1. Admin Dashboard
+Overview of:
+Total users onboarded
+Number of active assessments
+Coach engagement statistics
+Top recommended actions completion rates
+2. User Management
+View user list with search/filter
+Add/edit/delete user profiles
+View individual user progress and assessment scores
+3. Assessment Management
+Create and edit assessment questions
+Set scoring rules
+Enable/disable specific assessments
+4. Recommendations Management
+Add/edit/delete recommendations
+Assign them to categories (skills, networking, mindset)
+Track recommendation usage statistics
+5. Coach Management
+View coach profiles
+Approve new coaches
+Edit coaching specialties, availability, and ratings
+6. Scheduling Management
+View all booked coaching sessions
+Edit or cancel appointments
+Send notifications (mocked with alerts/toasts)
+Career Coach Portal Features & Views:
+1. Coach Dashboard
+Overview of:
+Assigned users
+Upcoming sessions
+Recent feedback scores
+2. Coach Profile Management
+Edit profile: specialties, coaching style, bio
+Set availability for scheduling
+3. Appointment Management
+View all upcoming sessions
+Reschedule or cancel appointments
+Add post-session notes/feedback
+4. User Progress View
+View matched user profiles
+View user assessment results
+Suggest next steps or add private notes
+Styling Instructions:
+Match current Career Grit styling:
+Primary soft blue (#4A90E2), coral (#FF6F61), cool grey (#F4F4F4), dark grey text (#4A4A4A)
+Rounded containers, soft shadows, colorful buttons
+Bold headings and friendly fonts
+Responsive layouts for desktop and mobile
