@@ -111,12 +111,33 @@ export default function ResumeBuilder() {
   // Extract data from resume sections
   const extractResumeData = (sections: ResumeSection[]) => {
     const result: any = {
-      personalInfo: {},
+      personalInfo: {
+        name: "",
+        email: "",
+        phone: "",
+        location: ""
+      },
       summary: "",
       skills: [],
       workExperience: [],
       education: []
     };
+    
+    // First, try to get the current user's info from local storage to fill in defaults
+    try {
+      const user = JSON.parse(localStorage.getItem("career_grit_user") || "{}");
+      if (user && user.email) {
+        result.personalInfo.email = user.email;
+        if (user.firstName && user.lastName) {
+          result.personalInfo.name = `${user.firstName} ${user.lastName}`;
+        }
+      }
+    } catch (error) {
+      console.error("Failed to parse user data from local storage", error);
+    }
+
+    // Log the sections for debugging
+    console.log("Resume sections to extract data from:", sections);
     
     sections.forEach(section => {
       if (section.type === "header") {
@@ -129,12 +150,25 @@ export default function ResumeBuilder() {
         // Contact info section
         if (Array.isArray(section.content)) {
           section.content.forEach(item => {
-            if (item.includes("@")) {
-              result.personalInfo.email = item.trim();
-            } else if (item.includes("+") || /\d{8,}/.test(item)) {
-              result.personalInfo.phone = item.trim();
+            const itemStr = String(item).trim();
+            if (itemStr.includes("@")) {
+              result.personalInfo.email = itemStr;
+            } else if (itemStr.includes("+") || /\d{8,}/.test(itemStr)) {
+              result.personalInfo.phone = itemStr;
             } else {
-              result.personalInfo.location = item.trim();
+              result.personalInfo.location = itemStr;
+            }
+          });
+        } else if (typeof section.content === "string") {
+          const contactLines = section.content.split("\n");
+          contactLines.forEach(line => {
+            const itemStr = line.trim();
+            if (itemStr.includes("@")) {
+              result.personalInfo.email = itemStr;
+            } else if (itemStr.includes("+") || /\d{8,}/.test(itemStr)) {
+              result.personalInfo.phone = itemStr;
+            } else if (itemStr.length > 0) {
+              result.personalInfo.location = itemStr;
             }
           });
         }
@@ -142,13 +176,15 @@ export default function ResumeBuilder() {
         // Summary section
         if (typeof section.content === "string") {
           result.summary = section.content;
+        } else if (Array.isArray(section.content)) {
+          result.summary = section.content.join("\n");
         }
       } else if (section.type === "skills") {
         // Skills section
         if (Array.isArray(section.content)) {
           result.skills = section.content;
         } else if (typeof section.content === "string") {
-          result.skills = section.content.split(",").map(skill => skill.trim());
+          result.skills = section.content.split(/,|\n/).map(skill => skill.trim()).filter(Boolean);
         }
       } else if (section.type === "experience" && section.items) {
         // Work experience
@@ -168,6 +204,19 @@ export default function ResumeBuilder() {
         }));
       }
     });
+
+    // Fill in at least one empty education record if none found
+    if (result.education.length === 0) {
+      result.education = [{ title: "", institution: "", dates: "", description: "" }];
+    }
+    
+    // Fill in at least one empty work experience record if none found
+    if (result.workExperience.length === 0) {
+      result.workExperience = [{ title: "", company: "", dates: "", description: "" }];
+    }
+    
+    // Log the extracted data for debugging
+    console.log("Extracted resume data:", result);
     
     return result;
   };
