@@ -704,10 +704,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/tools/resume-builder", authenticate, async (req, res) => {
+  // Get the latest resume for the current user
+  app.get("/api/users/:userId/latest-resume", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
-      // This would normally integrate with an AI service
-      res.json({
+      const userId = parseInt(req.params.userId);
+      
+      // Check if user is authorized to access this resume
+      if (!req.user || (req.user.id !== userId && req.user.role !== 'admin' && req.user.role !== 'coach')) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const latestResume = await storage.getLatestUserResume(userId);
+      
+      if (!latestResume) {
+        return res.status(404).json({ message: "No resume found" });
+      }
+      
+      res.json(latestResume);
+    } catch (error) {
+      console.error("Error fetching resume:", error);
+      res.status(500).json({ message: "Failed to fetch resume" });
+    }
+  });
+
+  app.post("/api/tools/resume-builder", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      // Generate resume content (this would normally integrate with an AI service)
+      const resumeData = {
         sections: [
           {
             type: "summary",
@@ -740,8 +763,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
           "Include relevant certifications",
           "Tailor skills section to match job descriptions"
         ]
-      });
+      };
+      
+      // Save the resume to the database if user is authenticated
+      if (req.user && req.user.id) {
+        await storage.createUserResume({
+          userId: req.user.id,
+          content: resumeData.sections,
+          suggestions: resumeData.suggestions,
+          status: "completed"
+        });
+        
+        // Update the user's career readiness score
+        const user = await storage.getUser(req.user.id);
+        if (user) {
+          await storage.updateUser(req.user.id, {
+            careerReadinessScore: (user.careerReadinessScore || 0) + 25
+          });
+        }
+      }
+      
+      res.json(resumeData);
     } catch (error) {
+      console.error("Resume generation error:", error);
       res.status(500).json({ message: "Failed to generate resume" });
     }
   });

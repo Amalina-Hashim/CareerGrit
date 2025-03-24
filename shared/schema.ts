@@ -8,6 +8,7 @@ export const assessmentStatusEnum = pgEnum("assessment_status", ["not_started", 
 export const recommendationCategoryEnum = pgEnum("recommendation_category", ["skills", "networking", "mindset"]);
 export const recommendationPriorityEnum = pgEnum("recommendation_priority", ["low", "medium", "high", "critical"]);
 export const appointmentStatusEnum = pgEnum("appointment_status", ["scheduled", "completed", "canceled"]);
+export const resumeStatusEnum = pgEnum("resume_status", ["not_started", "in_progress", "completed"]);
 
 // Users table
 export const users = pgTable("users", {
@@ -101,6 +102,17 @@ export const appointments = pgTable("appointments", {
   status: appointmentStatusEnum("status").notNull().default("scheduled"),
 });
 
+// User Resumes table
+export const userResumes = pgTable("user_resumes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  content: json("content").notNull(),
+  suggestions: json("suggestions").notNull(),
+  status: resumeStatusEnum("status").notNull().default("completed"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Insert Schemas
 export const insertUserSchema = createInsertSchema(users)
   .omit({ id: true, createdAt: true, careerReadinessScore: true });
@@ -129,9 +141,15 @@ export const insertCoachProfileSchema = createInsertSchema(coachProfiles)
 export const insertAppointmentSchema = createInsertSchema(appointments)
   .omit({ id: true, notes: true, feedback: true });
 
+export const insertUserResumeSchema = createInsertSchema(userResumes)
+  .omit({ id: true, createdAt: true, updatedAt: true });
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export type InsertUserResume = z.infer<typeof insertUserResumeSchema>;
+export type UserResume = typeof userResumes.$inferSelect;
 
 export type InsertAssessment = z.infer<typeof insertAssessmentSchema>;
 export type Assessment = typeof assessments.$inferSelect;

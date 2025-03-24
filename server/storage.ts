@@ -8,10 +8,11 @@ import {
   UserAchievement, userAchievements, InsertUserAchievement,
   CoachProfile, coachProfiles, InsertCoachProfile,
   Appointment, appointments, InsertAppointment,
+  UserResume, userResumes, InsertUserResume,
   LoginCredentials
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, isNull, desc } from "drizzle-orm";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -83,6 +84,13 @@ export interface IStorage {
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: number, appointmentData: Partial<Appointment>): Promise<Appointment | undefined>;
   deleteAppointment(id: number): Promise<boolean>;
+  
+  // User Resumes
+  getUserResumes(userId: number): Promise<UserResume[]>;
+  getUserResume(id: number): Promise<UserResume | undefined>;
+  getLatestUserResume(userId: number): Promise<UserResume | undefined>;
+  createUserResume(userResume: InsertUserResume): Promise<UserResume>;
+  updateUserResume(id: number, userResumeData: Partial<UserResume>): Promise<UserResume | undefined>;
 }
 
 // PostgreSQL Database Storage implementation
@@ -404,6 +412,45 @@ export class DatabaseStorage implements IStorage {
       .returning({ id: appointments.id });
     
     return result.length > 0;
+  }
+  
+  // User Resumes
+  async getUserResumes(userId: number): Promise<UserResume[]> {
+    return await db.select().from(userResumes).where(eq(userResumes.userId, userId));
+  }
+  
+  async getUserResume(id: number): Promise<UserResume | undefined> {
+    const result = await db.select().from(userResumes).where(eq(userResumes.id, id));
+    return result.length > 0 ? result[0] : undefined;
+  }
+  
+  async getLatestUserResume(userId: number): Promise<UserResume | undefined> {
+    const result = await db
+      .select()
+      .from(userResumes)
+      .where(eq(userResumes.userId, userId))
+      .orderBy(desc(userResumes.createdAt))
+      .limit(1);
+    
+    return result.length > 0 ? result[0] : undefined;
+  }
+  
+  async createUserResume(userResumeData: InsertUserResume): Promise<UserResume> {
+    const result = await db.insert(userResumes).values(userResumeData).returning();
+    return result[0];
+  }
+  
+  async updateUserResume(id: number, userResumeData: Partial<UserResume>): Promise<UserResume | undefined> {
+    const result = await db
+      .update(userResumes)
+      .set({
+        ...userResumeData,
+        updatedAt: new Date(),
+      })
+      .where(eq(userResumes.id, id))
+      .returning();
+    
+    return result.length > 0 ? result[0] : undefined;
   }
 }
 
