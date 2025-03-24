@@ -729,49 +729,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/tools/resume-builder", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
-      // Generate resume content (this would normally integrate with an AI service)
-      const resumeData = {
-        sections: [
-          {
-            type: "summary",
-            content: "Experienced software developer with a focus on creating user-friendly applications."
-          },
-          {
-            type: "skills",
-            content: ["JavaScript", "React", "Node.js", "TypeScript"]
-          },
-          {
-            type: "experience",
-            items: [
-              {
-                title: "Senior Developer",
-                company: "Tech Company",
-                dates: "2020-Present",
-                description: "Led development team in creating innovative web applications."
-              },
-              {
-                title: "Developer",
-                company: "Digital Agency",
-                dates: "2018-2020",
-                description: "Built responsive web applications for various clients."
-              }
-            ]
+      const { personalInfo, summary, skills, workExperience, education, resumeType } = req.body;
+      
+      // Import the OpenAI resume generator
+      const { generateResume } = await import("./openai");
+      
+      // Format the data for the OpenAI resume generator
+      const formattedData = {
+        userInfo: {
+          name: personalInfo.name,
+          email: personalInfo.email,
+          phone: personalInfo.phone,
+          location: personalInfo.location,
+          objective: summary
+        },
+        workExperience: workExperience ? workExperience.map((job: any) => ({
+          jobTitle: job.title,
+          company: job.company,
+          startDate: job.dates.split('-')[0]?.trim() || job.dates,
+          endDate: job.dates.split('-')[1]?.trim() || 'Present',
+          description: job.description
+        })) : [],
+        education: education ? education.map((edu: any) => ({
+          degree: edu.title,
+          institution: edu.institution,
+          completionDate: edu.dates,
+          description: edu.description
+        })) : [],
+        skills: skills || [],
+        resumeType: resumeType || 'professional'
+      };
+      
+      // Generate the resume using OpenAI
+      let sections = await generateResume(formattedData);
+      
+      // Extract suggestions if they exist
+      let suggestions: string[] = [];
+      const suggestionSection = sections.find(section => section.type === "suggestions");
+      
+      if (suggestionSection) {
+        // Remove suggestions section from main sections
+        sections = sections.filter(section => section.type !== "suggestions");
+        
+        // Parse suggestions from content
+        if (typeof suggestionSection.content === 'string') {
+          // Extract numbered items from content
+          const suggestionText = suggestionSection.content;
+          const suggestionItems = suggestionText.split(/\d+\./).filter(item => item.trim() !== '');
+          
+          if (suggestionItems.length > 0) {
+            suggestions = suggestionItems.map(item => item.trim());
+          } else {
+            // If no numbered items, try to split by paragraphs
+            suggestions = suggestionText.split(/\n+/).filter(item => item.trim() !== '');
           }
-        ],
-        suggestions: [
-          "Add more specific achievements with metrics",
-          "Include relevant certifications",
-          "Tailor skills section to match job descriptions"
-        ]
+        }
+      }
+      
+      // If no suggestions were extracted, provide some defaults
+      if (suggestions.length === 0) {
+        suggestions = [
+          "Quantify your achievements with specific metrics",
+          "Use action verbs to start each bullet point",
+          "Tailor your resume to each job application",
+          "Keep your resume to 1-2 pages",
+          "Proofread for grammar and spelling errors"
+        ];
+      }
+      
+      const resumeData = {
+        sections,
+        suggestions
       };
       
       // Save the resume to the database if user is authenticated
       if (req.user && req.user.id) {
         await storage.createUserResume({
           userId: req.user.id,
-          content: resumeData.sections,
-          suggestions: resumeData.suggestions,
-          status: "completed"
+          content: sections,
+          status: "completed",
+          createdAt: new Date(),
+          updatedAt: new Date()
         });
         
         // Update the user's career readiness score

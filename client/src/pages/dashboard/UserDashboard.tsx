@@ -42,9 +42,11 @@ export default function UserDashboard() {
   });
   
   // Fetch user's latest resume
-  const { data: latestResume, isLoading: resumeLoading } = useQuery({
+  const { data: latestResume, isLoading: resumeLoading, refetch: refetchResume } = useQuery({
     queryKey: user ? [`/api/users/${user.id}/latest-resume`] : ["no-resume"],
     enabled: !!user,
+    refetchOnWindowFocus: true,
+    staleTime: 10 * 1000, // 10 seconds
   });
 
   // Calculate career readiness score based on user's activities
