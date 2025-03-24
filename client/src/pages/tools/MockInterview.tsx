@@ -30,6 +30,8 @@ export default function MockInterview() {
   const [feedback, setFeedback] = useState("");
   const [responseMode, setResponseMode] = useState<"text" | "video">("video");
   const [interviewScore, setInterviewScore] = useState(0);
+  const [interviewerReady, setInterviewerReady] = useState(false);
+  const [showQuestions, setShowQuestions] = useState(false);
   const [currentResponseFeedback, setCurrentResponseFeedback] = useState<{
     summary: string;
     score: number;
@@ -77,10 +79,13 @@ export default function MockInterview() {
     onSuccess: (data) => {
       toast({
         title: "Interview Generated",
-        description: "Your mock interview is ready to begin.",
+        description: "Preparing your interviewer...",
         variant: "default",
       });
       setStep("interview");
+      // Show loading state while interviewer is being prepared
+      setInterviewerReady(false);
+      setShowQuestions(false);
     },
     onError: (error) => {
       toast({
@@ -389,17 +394,25 @@ export default function MockInterview() {
               </div>
 
               <div className="flex justify-center my-6">
-                <Interviewer 
-                  question={activeQuestions[currentQuestion]}
-                  speaking={true}
-                  onFinishedSpeaking={() => {
-                    // Auto-start recording when the interviewer finishes asking the question
-                    if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                      setTimeout(() => setIsRecording(true), 500);
-                    }
-                  }}
-                  className="w-full max-w-lg"
-                />
+                {!interviewerReady && (
+                  <div className="flex flex-col items-center justify-center p-6">
+                    <div className="animate-spin mb-4 h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+                    <p className="text-gray-600">Preparing your interviewer...</p>
+                  </div>
+                )}
+                {interviewerReady && (
+                  <Interviewer 
+                    question={activeQuestions[currentQuestion]}
+                    speaking={showQuestions}
+                    onFinishedSpeaking={() => {
+                      // Auto-start recording when the interviewer finishes asking the question
+                      if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
+                        setTimeout(() => setIsRecording(true), 500);
+                      }
+                    }}
+                    className="w-full max-w-lg"
+                  />
+                )}
               </div>
 
               <Tabs defaultValue="video" className="w-full" onValueChange={(value) => setResponseMode(value as "text" | "video")}>

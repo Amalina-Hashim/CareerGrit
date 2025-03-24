@@ -40,9 +40,7 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
     // by returning a file path that the frontend will use to create a composite 
     // video with animated mouth overlay
     
-    // First, check if we have the audio file available
-    const fs = require('fs');
-    const path = require('path');
+    // We're already importing fs and path at the top, so don't use require here
     
     // Get the audio file path from our public directory
     const audioFilePath = request.audioPath; 
