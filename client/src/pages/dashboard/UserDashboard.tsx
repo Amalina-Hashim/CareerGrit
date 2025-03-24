@@ -301,40 +301,32 @@ export default function UserDashboard() {
             Career Toolkit
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            <Link href="/assessment">
-              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
-                <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center text-[#4A90E2] mb-3">
-                  <Clipboard className="h-6 w-6" />
-                </div>
-                <span className="text-center font-medium text-[#4A4A4A]">Assessment</span>
-              </a>
+            <Link href="/assessment" className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+              <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center text-[#4A90E2] mb-3">
+                <Clipboard className="h-6 w-6" />
+              </div>
+              <span className="text-center font-medium text-[#4A4A4A]">Assessment</span>
             </Link>
 
-            <Link href="/tools/mock-interview">
-              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
-                <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-3">
-                  <Mic className="h-6 w-6" />
-                </div>
-                <span className="text-center font-medium text-[#4A4A4A]">Mock Interview</span>
-              </a>
+            <Link href="/tools/mock-interview" className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+              <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-3">
+                <Mic className="h-6 w-6" />
+              </div>
+              <span className="text-center font-medium text-[#4A4A4A]">Mock Interview</span>
             </Link>
 
-            <Link href="/tools/resume-builder">
-              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
-                <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mb-3">
-                  <FileText className="h-6 w-6" />
-                </div>
-                <span className="text-center font-medium text-[#4A4A4A]">Resume Builder</span>
-              </a>
+            <Link href="/tools/resume-builder" className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+              <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mb-3">
+                <FileText className="h-6 w-6" />
+              </div>
+              <span className="text-center font-medium text-[#4A4A4A]">Resume Builder</span>
             </Link>
 
-            <Link href="/tools/job-recommender">
-              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
-                <div className="h-12 w-12 bg-amber-100 rounded-full flex items-center justify-center text-amber-600 mb-3">
-                  <Briefcase className="h-6 w-6" />
-                </div>
-                <span className="text-center font-medium text-[#4A4A4A]">Job Finder</span>
-              </a>
+            <Link href="/tools/job-recommender" className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+              <div className="h-12 w-12 bg-amber-100 rounded-full flex items-center justify-center text-amber-600 mb-3">
+                <Briefcase className="h-6 w-6" />
+              </div>
+              <span className="text-center font-medium text-[#4A4A4A]">Job Finder</span>
             </Link>
           </div>
           
@@ -395,11 +387,17 @@ export default function UserDashboard() {
                       <>
                         <h2 className="text-lg font-bold border-b pb-1">Skills</h2>
                         <div className="flex flex-wrap gap-2">
-                          {(section.content as string[]).map((skill: string, i: number) => (
-                            <span key={i} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
-                              {skill}
+                          {Array.isArray(section.content) ? (
+                            section.content.map((skill: string, i: number) => (
+                              <span key={i} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
+                                {skill}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
+                              {section.content}
                             </span>
-                          ))}
+                          )}
                         </div>
                       </>
                     )}
@@ -475,8 +473,8 @@ export default function UserDashboard() {
             <h2 className="text-xl font-semibold text-[#4A4A4A]">
               Your Achievements
             </h2>
-            <Link href="/achievements">
-              <a className="text-[#4A90E2] hover:underline text-sm">View All</a>
+            <Link href="/achievements" className="text-[#4A90E2] hover:underline text-sm">
+              View All
             </Link>
           </div>
           <div className="flex flex-wrap gap-4">
