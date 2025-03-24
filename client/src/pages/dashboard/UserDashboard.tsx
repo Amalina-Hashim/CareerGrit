@@ -175,34 +175,34 @@ export default function UserDashboard() {
 
   // Progress circle SVG component
   const ProgressCircle = ({ percentage = readinessScore }: { percentage?: number }) => (
-    <svg className="w-full h-full" viewBox="0 0 42 42" preserveAspectRatio="xMidYMid meet">
+    <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
       {/* Background circle */}
       <circle 
-        cx="21" 
-        cy="21" 
-        r="15.9155" 
+        cx="50" 
+        cy="50" 
+        r="40" 
         fill="none" 
         className="stroke-current text-gray-200" 
-        strokeWidth="3"
+        strokeWidth="8"
       />
       
-      {/* Progress arc - using circle with strokeDasharray and strokeDashoffset for better cross-browser support */}
+      {/* Progress arc - using circle with strokeDasharray for better cross-browser support */}
       <circle 
-        cx="21" 
-        cy="21" 
-        r="15.9155" 
+        cx="50" 
+        cy="50" 
+        r="40" 
         fill="none" 
         className="stroke-current text-[#4A90E2]" 
-        strokeWidth="3"
-        strokeDasharray={`${percentage * 0.01 * 2 * Math.PI * 15.9155}, ${2 * Math.PI * 15.9155}`}
-        transform="rotate(-90, 21, 21)"
+        strokeWidth="8"
+        strokeDasharray={`${percentage * 0.01 * 2 * Math.PI * 40}, ${2 * Math.PI * 40}`}
+        transform="rotate(-90, 50, 50)"
         strokeLinecap="round"
       />
       
       {/* Percentage text */}
       <text 
-        x="21" 
-        y="25" 
+        x="50" 
+        y="57" 
         className="text-2xl md:text-3xl font-bold" 
         textAnchor="middle"
         dominantBaseline="middle"
@@ -234,8 +234,10 @@ export default function UserDashboard() {
             Your Career Journey
           </h2>
           <div className="flex flex-col md:flex-row md:items-center">
-            <div className="relative h-44 w-44 md:h-40 md:w-40 lg:h-44 lg:w-44 mx-auto md:mx-0 p-2">
-              <ProgressCircle />
+            <div className="flex justify-center items-center h-44 w-full md:h-40 md:w-40 lg:h-44 lg:w-44 mx-auto md:mx-0 px-4 py-2">
+              <div className="w-40 h-40 md:w-36 md:h-36 lg:w-40 lg:h-40">
+                <ProgressCircle />
+              </div>
             </div>
             <div className="ml-0 md:ml-8 mt-4 md:mt-0">
               <h3 className="text-lg font-medium text-[#4A4A4A]">
