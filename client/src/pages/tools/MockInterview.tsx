@@ -31,28 +31,28 @@ export default function MockInterview() {
   const [responseMode, setResponseMode] = useState<"text" | "video">("video");
   const [interviewScore, setInterviewScore] = useState(0);
 
-  // Mock interview questions by type
+  // Mock interview questions by type with Singaporean context
   const interviewQuestions = {
     behavioral: [
-      "Tell me about yourself and your background.",
-      "What are your greatest strengths and weaknesses?",
-      "Describe a challenging situation you faced at work and how you handled it.",
-      "Why are you interested in this position?",
-      "Where do you see yourself in 5 years?"
+      "Tell me about yourself and your educational background. Did you attend NUS, NTU, SMU, or another institution?",
+      "What do you consider your greatest strengths and areas for improvement?",
+      "Share about a challenging situation you faced at your previous company and how you overcame it.",
+      "Why are you keen to join our organization, and what do you know about our place in Singapore's market?",
+      "Where do you see your career progression in the next 3-5 years within Singapore's competitive landscape?"
     ],
     technical: [
-      "Describe your technical skillset and experience with relevant technologies.",
-      "What development methodologies are you familiar with?",
-      "Describe a complex technical problem you solved recently.",
-      "How do you stay updated with industry trends and new technologies?",
-      "Explain how you would design a solution for [technical scenario]."
+      "Describe your technical skillset and experience with technologies relevant to Singapore's growing tech hub.",
+      "Are you familiar with agile methodologies as practiced in Singaporean tech companies?",
+      "Tell me about a complex technical challenge you solved at your previous role in Singapore.",
+      "How do you stay updated with tech trends in Singapore's fast-evolving digital economy?",
+      "How would you design a solution that addresses Singapore's Smart Nation initiatives?"
     ],
     situational: [
-      "How would you handle a disagreement with a team member?",
-      "Describe how you would prioritize multiple deadlines.",
-      "If you noticed a process that could be improved, how would you approach it?",
-      "How would you handle negative feedback from a manager?",
-      "Describe how you would handle an upset client or customer."
+      "How would you handle a disagreement with a team member from a different cultural background?",
+      "In Singapore's fast-paced work environment, how do you prioritize multiple urgent deadlines?",
+      "If you noticed a process in our organization that could be improved, how would you approach it while respecting hierarchy?",
+      "How would you handle constructive feedback from your supervisor in a professional manner?",
+      "A client is upset about our service and has escalated to management. How would you handle this situation?"
     ]
   };
 
@@ -163,7 +163,7 @@ export default function MockInterview() {
       // Set interview score (can be enhanced with AI-based scoring in the future)
       setInterviewScore(completionScore);
       
-      setFeedback("Your interview responses show confidence and clarity. Work on providing more specific examples of your achievements and quantifiable results. Your answers to behavioral questions were strong, but technical explanations could be more concise. Overall, you demonstrated good communication skills and a professional demeanor.");
+      setFeedback("Your responses demonstrate confidence and clarity. I'd recommend including more specific examples from your Singapore work experience with measurable results. Your answers to behavioral questions were strong, showing your understanding of our local work culture. Technical explanations could be more concise and tailored to Singapore's market context. Overall, you've shown good communication skills and the professional demeanor valued by employers in Singapore.");
     }
   };
 
@@ -259,13 +259,14 @@ export default function MockInterview() {
               </div>
 
               <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
-                <h3 className="text-[#4A4A4A] font-medium mb-2">Interview Tips</h3>
+                <h3 className="text-[#4A4A4A] font-medium mb-2">Singapore Interview Tips</h3>
                 <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
                   <li>Prepare in a quiet environment with good lighting and a stable internet connection.</li>
-                  <li>Dress professionally as you would for an actual interview.</li>
-                  <li>Speak clearly and at a moderate pace.</li>
-                  <li>Use the STAR method (Situation, Task, Action, Result) for behavioral questions.</li>
-                  <li>Be prepared to provide specific examples from your experience.</li>
+                  <li>Dress professionally - business formal is still preferred in Singapore's corporate culture.</li>
+                  <li>Speak clearly at a moderate pace, avoiding excessive Singlish in formal interviews.</li>
+                  <li>Use the STAR method with examples from Singapore or regional Southeast Asian contexts.</li>
+                  <li>Be prepared to discuss your educational background, especially if you've attended local institutions.</li>
+                  <li>Research Singapore's industry regulations and standards relevant to your field.</li>
                 </ul>
               </div>
 
@@ -433,14 +434,12 @@ export default function MockInterview() {
                 </p>
               </div>
 
-              <div className="bg-gray-50 p-6 rounded-lg my-6">
-                <div className="flex items-center mb-4">
-                  <MessageSquare className="h-5 w-5 text-[#4A90E2] mr-2" />
-                  <h3 className="font-medium text-lg text-[#4A4A4A]">
-                    Feedback Summary
-                  </h3>
-                </div>
-                <p className="text-gray-600 whitespace-pre-line">{feedback}</p>
+              <div className="flex justify-center my-6">
+                <Interviewer 
+                  question={feedback}
+                  speaking={false}
+                  className="w-full max-w-lg"
+                />
               </div>
               
               {Object.keys(videoResponses).length > 0 && (
@@ -466,20 +465,20 @@ export default function MockInterview() {
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    <li>Clear and confident communication style</li>
-                    <li>Good eye contact and professional demeanor</li>
-                    <li>Strong responses to behavioral questions</li>
-                    <li>Demonstrated enthusiasm for the role</li>
+                    <li>Clear communication style with appropriate Singlish phrases</li>
+                    <li>Good eye contact and professional demeanor valued in Singapore</li>
+                    <li>Strong responses to behavioral questions with local context</li>
+                    <li>Demonstrated enthusiasm and knowledge of Singapore's industry</li>
                   </ul>
                 </div>
 
                 <div className="bg-amber-50 p-4 rounded-md border border-amber-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Areas for Improvement</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    <li>Provide more quantifiable results and metrics</li>
-                    <li>Be more concise with technical explanations</li>
-                    <li>Further develop industry-specific terminology</li>
-                    <li>Prepare more varied examples of past experiences</li>
+                    <li>Include more quantifiable results in S$ or local metrics</li>
+                    <li>Be more concise with technical explanations for Singapore's context</li>
+                    <li>Demonstrate familiarity with local regulatory frameworks</li>
+                    <li>Prepare examples relevant to Singapore's multicultural workplace</li>
                   </ul>
                 </div>
               </div>
