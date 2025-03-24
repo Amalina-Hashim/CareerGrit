@@ -838,6 +838,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Generate interviewer video using OpenAI's Sora
+  app.post("/api/tools/generate-interviewer-video", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      // Check if we have the OpenAI API key
+      if (!process.env.OPENAI_API_KEY) {
+        return res.status(500).json({ 
+          error: "OpenAI API key not configured",
+          message: "API key is required for video generation"
+        });
+      }
+      
+      // Import the necessary functions from openai.ts
+      const { generateSoraVideo, soraVideoGenerationSchema } = await import("./openai");
+      
+      try {
+        // Validate request data
+        const validationResult = soraVideoGenerationSchema.safeParse(req.body);
+        
+        if (!validationResult.success) {
+          return res.status(400).json({ 
+            error: "Invalid request data",
+            details: validationResult.error.format()
+          });
+        }
+        
+        // Generate the video
+        const videoData = await generateSoraVideo(validationResult.data);
+        
+        res.json(videoData);
+      } catch (err) {
+        if (err instanceof Error) {
+          // Return a more specific error message
+          res.status(500).json({ 
+            error: "Video generation failed", 
+            message: err.message 
+          });
+        } else {
+          res.status(500).json({ error: "Video generation failed" });
+        }
+      }
+    } catch (error) {
+      console.error("Error generating interviewer video:", error);
+      res.status(500).json({ error: "Failed to generate interviewer video" });
+    }
+  });
+  
   // Get user's interview history
   app.get("/api/users/:userId/interviews", authenticate, async (req: AuthenticatedRequest, res) => {
     try {

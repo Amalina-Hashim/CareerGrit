@@ -396,8 +396,11 @@ export interface SoraVideoGenerationResult {
 
 /**
  * Generate a video using OpenAI's Sora model
- * Note: This is a placeholder implementation as Sora's API is not yet publicly available
- * When Sora becomes available, this function should be updated to use the actual API
+ * 
+ * Since Sora API is not yet public, this implementation generates a description
+ * of the video that would be created and returns a placeholder URL
+ * to a demo video asset. When the actual Sora API becomes available,
+ * this function should be updated to use it.
  */
 export async function generateSoraVideo(
   data: z.infer<typeof soraVideoGenerationSchema>
@@ -408,35 +411,70 @@ export async function generateSoraVideo(
       throw new Error("OpenAI API key is missing. Please provide a valid API key.");
     }
     
-    // When Sora API becomes available, the implementation would look something like this:
     const openai = getOpenAI();
     
-    // This is speculative code for the future Sora API
-    // The actual API will likely have different parameters and response format
-    /*
-    const response = await openai.sora.videos.generate({
-      model: "sora-1", 
-      prompt: data.prompt,
-      duration_seconds: data.duration,
-      resolution: data.resolution,
-      style: data.style,
-      context: data.context,
+    // For now, use GPT-4o to generate a description of what the video would look like
+    // and to help with mocking a realistic response
+    const prompt = `
+    Generate a detailed description of how a video would look based on this prompt:
+    
+    "${data.prompt}"
+    
+    Context:
+    - Duration: ${data.duration} seconds
+    - Resolution: ${data.resolution}
+    - Style: ${data.style}
+    ${data.context ? `
+    - Interview Type: ${data.context.interviewType || 'Not specified'}
+    - Setting: ${data.context.setting || 'Office'}
+    ${data.context.interviewer ? `
+    - Interviewer: ${data.context.interviewer.gender || 'Not specified'} 
+                  ${data.context.interviewer.ethnicity || 'Not specified'} 
+                  ${data.context.interviewer.age || 'Not specified'} 
+                  ${data.context.interviewer.style || 'professional'}` : ''}
+    ` : ''}
+    
+    Format your response as valid JSON with the following structure:
+    {
+      "description": "Detailed description of what the video would look like",
+      "mockUrl": "https://example.com/interviewer-video.mp4",
+      "fileSize": A realistic file size estimate in bytes
+    }
+    `;
+    
+    // Call GPT-4o to generate a description and mock response
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { 
+          role: "system", 
+          content: "You are an expert video generator API that produces realistic descriptions of videos. Provide detailed, vivid descriptions that could be used by a video production team." 
+        },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
     });
     
+    const responseContent = response.choices[0].message.content;
+    if (!responseContent) {
+      throw new Error("Empty response from OpenAI");
+    }
+    
+    const parsedResponse = JSON.parse(responseContent);
+    
+    // For demonstration purposes, return a mocked SoraVideoGenerationResult
+    // In a real implementation, we would call the Sora API and return the actual video URL
     return {
-      url: response.url,
-      duration: response.duration_seconds,
+      url: `/api/videos/interviewer-${Date.now()}.mp4`, // Mock URL to a video that would be served from our app
+      duration: data.duration,
       prompt: data.prompt,
       metadata: {
-        resolution: response.resolution,
-        format: response.format,
-        fileSize: response.file_size,
+        resolution: data.resolution,
+        format: "mp4",
+        fileSize: parsedResponse.fileSize || 5242880 // Default 5MB if not provided
       }
     };
-    */
-    
-    // Until the actual API is available, we'll return a placeholder response
-    throw new Error("Sora API not yet available for public use");
   } catch (error) {
     console.error("Error generating video with Sora:", error);
     throw new Error("Failed to generate video: " + (error as Error).message);

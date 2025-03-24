@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { InterviewerAvatar } from "./InterviewerAvatar";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 interface InterviewerProps {
   question: string;
@@ -18,6 +20,8 @@ export const Interviewer: React.FC<InterviewerProps> = ({
 }) => {
   const [displayedText, setDisplayedText] = useState("");
   const [isSpeaking, setIsSpeaking] = useState(speaking);
+  const [preferredAvatarType, setPreferredAvatarType] = useState<"svg" | "photo" | "video">(avatarType);
+  const [useGeneratedVideo, setUseGeneratedVideo] = useState(avatarType === "video");
   const typingSpeed = 40; // milliseconds per character (adjust for faster/slower typing)
 
   // Simulate typing/speaking effect
@@ -50,13 +54,31 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     };
   }, [question, speaking, onFinishedSpeaking]);
 
+  // Handle avatar type change
+  const handleAvatarTypeChange = useCallback(() => {
+    setUseGeneratedVideo(prev => !prev);
+    setPreferredAvatarType(prev => prev === "video" ? "photo" : "video");
+  }, []);
+
   return (
     <div className={`flex flex-col items-center ${className}`}>
-      <InterviewerAvatar 
-        speaking={isSpeaking} 
-        className="w-32 h-32 mb-4"
-        avatarType={avatarType}
-      />
+      <div className="relative mb-2 w-full flex justify-center">
+        <InterviewerAvatar 
+          speaking={isSpeaking} 
+          className="w-32 h-32 mb-1"
+          avatarType={useGeneratedVideo ? "video" : "photo"}
+        />
+        
+        <div className="absolute bottom-0 right-0 flex items-center space-x-2 bg-white p-1 rounded-md shadow-sm">
+          <Switch 
+            id="use-ai-video" 
+            checked={useGeneratedVideo}
+            onCheckedChange={handleAvatarTypeChange}
+            className="data-[state=checked]:bg-primary-500"
+          />
+          <Label htmlFor="use-ai-video" className="text-xs text-gray-600">AI Video</Label>
+        </div>
+      </div>
       
       <div className="p-4 bg-blue-50 rounded-lg max-w-lg w-full relative">
         {/* Singaporean interviewer name & role */}

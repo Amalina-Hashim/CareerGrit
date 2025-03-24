@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { Loader2 } from "lucide-react";
 
 interface InterviewerAvatarProps {
   speaking?: boolean;
@@ -6,17 +8,72 @@ interface InterviewerAvatarProps {
   avatarType?: "svg" | "photo" | "video";
 }
 
+interface SoraVideoResponse {
+  url: string;
+  duration: number;
+  metadata: {
+    resolution: string;
+    format: string;
+    fileSize: number;
+  };
+}
+
 export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ 
   speaking = false,
   className = "",
   avatarType = "photo"
 }) => {
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
   // Realistic Singapore-based interviewer photo (using SVG as a placeholder)
   const photoUrl = "/interviewer-mei-lin.svg";
+
+  // Generate video with Sora if in video mode
+  useEffect(() => {
+    if (avatarType === "video" && !videoUrl && !isGenerating) {
+      generateInterviewerVideo();
+    }
+  }, [avatarType]);
   
-  // Placeholder for video - in a real implementation, this would be a video file
-  // When Sora or similar AI video generation is available, this could be dynamically generated
-  const videoUrl = "/interviewer-mei-lin.svg"; // Currently using SVG as placeholder
+  async function generateInterviewerVideo() {
+    try {
+      setIsGenerating(true);
+      setError(null);
+      
+      // Generate realistic Singaporean Chinese female interviewer video
+      const response = await apiRequest({
+        url: "/api/tools/generate-interviewer-video",
+        method: "POST",
+        body: {
+          prompt: "A professional Chinese Singaporean female interviewer in her 30s speaking to the camera in a corporate office environment. She is wearing formal business attire and looks confident and approachable. The video should appear natural and realistic, with subtle head movements and facial expressions typical of someone conducting a job interview.",
+          duration: 10,
+          resolution: "720p",
+          style: "realistic",
+          context: {
+            interviewType: "behavioral",
+            setting: "office",
+            interviewer: {
+              gender: "female",
+              ethnicity: "chinese",
+              age: "middle-aged",
+              style: "professional"
+            }
+          }
+        }
+      });
+      
+      if (response) {
+        setVideoUrl(response.url);
+      }
+    } catch (err) {
+      console.error("Error generating interviewer video:", err);
+      setError("Failed to generate interviewer video");
+    } finally {
+      setIsGenerating(false);
+    }
+  }
 
   // Render different avatar types
   if (avatarType === "photo") {
@@ -46,19 +103,47 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   } else if (avatarType === "video") {
     return (
       <div className={`relative rounded-full overflow-hidden ${className}`}>
-        <video 
-          src={videoUrl}
-          className="w-full h-full object-cover"
-          autoPlay={speaking}
-          loop
-          muted
-          onError={(e) => {
-            // Fallback to photo if video fails to load
-            e.currentTarget.style.display = "none";
-            // Revert to photo mode
-            (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
-          }}
-        />
+        {isGenerating ? (
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <span className="ml-2 text-sm text-gray-600">Generating video...</span>
+          </div>
+        ) : videoUrl ? (
+          <video 
+            src={videoUrl}
+            className="w-full h-full object-cover"
+            autoPlay={speaking}
+            loop
+            muted
+            onError={(e) => {
+              // Fallback to photo if video fails to load
+              e.currentTarget.style.display = "none";
+              setError("Video playback failed");
+              // Revert to photo mode
+              (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
+            }}
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100">
+            {error ? (
+              <>
+                <p className="text-sm text-red-500 mb-2">{error}</p>
+                <button 
+                  onClick={generateInterviewerVideo}
+                  className="px-2 py-1 text-xs bg-primary text-white rounded-md"
+                >
+                  Try Again
+                </button>
+              </>
+            ) : (
+              <img 
+                src={photoUrl} 
+                alt="Mei Lin - Interviewer"
+                className="w-full h-full object-cover"
+              />
+            )}
+          </div>
+        )}
         
         {/* Fallback photo if video fails */}
         {document.querySelector(`[data-fallback="photo"]`) && (
