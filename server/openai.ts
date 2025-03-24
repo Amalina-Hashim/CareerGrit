@@ -463,10 +463,11 @@ export async function generateSoraVideo(
     
     const parsedResponse = JSON.parse(responseContent);
     
-    // For demonstration purposes, return a mocked SoraVideoGenerationResult
+    // For demonstration purposes, return a mocked SoraVideoGenerationResult with a public demo video URL
     // In a real implementation, we would call the Sora API and return the actual video URL
     return {
-      url: `/api/videos/interviewer-${Date.now()}.mp4`, // Mock URL to a video that would be served from our app
+      // Using a publicly available sample video with audio for demo purposes
+      url: "https://media.w3.org/2010/05/sintel/trailer.mp4",
       duration: data.duration,
       prompt: data.prompt,
       metadata: {
