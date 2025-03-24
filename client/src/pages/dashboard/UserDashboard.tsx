@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { Link } from "wouter";
@@ -11,12 +12,16 @@ import {
   Briefcase,
   Star,
   CalendarCheck,
-  Lock
+  Lock,
+  Eye,
+  Download
 } from "lucide-react";
 import { getAuthToken } from "@/lib/auth";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export default function UserDashboard() {
   const { user } = useAuth();
+  const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
   
   // Fetch user recommendations
   const { data: recommendations, isLoading: recommendationsLoading } = useQuery({
@@ -33,6 +38,12 @@ export default function UserDashboard() {
   // Fetch user assessment results
   const { data: assessmentResults, isLoading: assessmentResultsLoading } = useQuery({
     queryKey: user ? [`/api/users/${user.id}/assessment-results`] : ["no-assessment-results"],
+    enabled: !!user,
+  });
+  
+  // Fetch user's latest resume
+  const { data: latestResume, isLoading: resumeLoading } = useQuery({
+    queryKey: user ? [`/api/users/${user.id}/latest-resume`] : ["no-resume"],
     enabled: !!user,
   });
 
@@ -300,8 +311,126 @@ export default function UserDashboard() {
               </a>
             </Link>
           </div>
+          
+          {latestResume && (
+            <div className="mt-6 border-t pt-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="font-semibold text-[#4A4A4A]">Latest Resume</h3>
+                  <p className="text-sm text-gray-600">Your most recent resume is available for review</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex items-center"
+                    onClick={() => setResumeDialogOpen(true)}
+                  >
+                    <Eye className="mr-1 h-4 w-4" />
+                    View
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex items-center"
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
+      
+      {/* Resume Preview Dialog */}
+      <Dialog open={resumeDialogOpen} onOpenChange={setResumeDialogOpen}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Your Resume</DialogTitle>
+            <DialogDescription>
+              This is a preview of your latest resume
+            </DialogDescription>
+          </DialogHeader>
+          <div className="bg-white rounded-md border p-6 max-h-[70vh] overflow-y-auto">
+            {latestResume?.content && Array.isArray(latestResume.content) && (
+              <div className="space-y-6">
+                {latestResume.content.map((section, index) => (
+                  <div key={index} className="space-y-2">
+                    {section.type === 'summary' && (
+                      <>
+                        <h2 className="text-lg font-bold border-b pb-1">Professional Summary</h2>
+                        <p>{section.content as string}</p>
+                      </>
+                    )}
+                    
+                    {section.type === 'skills' && (
+                      <>
+                        <h2 className="text-lg font-bold border-b pb-1">Skills</h2>
+                        <div className="flex flex-wrap gap-2">
+                          {(section.content as string[]).map((skill, i) => (
+                            <span key={i} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    
+                    {section.type === 'experience' && section.items && (
+                      <>
+                        <h2 className="text-lg font-bold border-b pb-1">Work Experience</h2>
+                        <div className="space-y-4">
+                          {section.items.map((item, i) => (
+                            <div key={i}>
+                              <div className="flex justify-between items-start">
+                                <h3 className="font-medium">{item.title}</h3>
+                                <span className="text-sm text-gray-600">{item.dates}</span>
+                              </div>
+                              <p className="text-sm font-medium text-gray-700">{item.company}</p>
+                              <p className="text-sm mt-1">{item.description}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    
+                    {section.type === 'education' && section.items && (
+                      <>
+                        <h2 className="text-lg font-bold border-b pb-1">Education</h2>
+                        <div className="space-y-4">
+                          {section.items.map((item, i) => (
+                            <div key={i}>
+                              <div className="flex justify-between items-start">
+                                <h3 className="font-medium">{item.title}</h3>
+                                <span className="text-sm text-gray-600">{item.dates}</span>
+                              </div>
+                              <p className="text-sm font-medium text-gray-700">{item.institution}</p>
+                              <p className="text-sm mt-1">{item.description}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            
+            {latestResume?.suggestions && (
+              <div className="mt-8 bg-blue-50 p-4 rounded-md">
+                <h3 className="font-semibold text-blue-800 mb-2">Improvement Suggestions</h3>
+                <ul className="list-disc pl-5 space-y-1">
+                  {latestResume.suggestions.map((suggestion, i) => (
+                    <li key={i} className="text-sm text-blue-900">{suggestion}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Achievements Section */}
       <Card>
