@@ -52,7 +52,7 @@ const resumeGenerationSchema = z.object({
 // Type for our resume sections
 export interface ResumeSection {
   type: string;
-  content: string | string[];
+  content: string | string[] | Record<string, any>;
   items?: {
     title: string;
     company?: string;
@@ -99,7 +99,12 @@ export async function generateResume(formData: z.infer<typeof resumeGenerationSc
       
       Resume Type: ${formData.resumeType || 'Professional'}
       
-      Format the resume content as a JSON array of sections. Each section should have a "type" (e.g., "summary", "experience", "education", "skills") and "content". For sections with list items like experience, include an "items" array with each item having fields like "title", "company", "dates", and "description".
+      Format the resume content as a JSON array of sections. Each section should have a "type" (e.g., "summary", "experience", "education", "skills") and "content". 
+      
+      For contact information, use an object format like:
+      { "type": "contact", "content": { "name": "Full Name", "email": "email@example.com", "phone": "+65 9123 4567", "location": "Singapore" } }
+      
+      For sections with list items like experience, include an "items" array with each item having fields like "title", "company", "dates", and "description".
       
       Also provide improvement suggestions for this resume that the user can apply to make it more effective.
     `;
@@ -170,10 +175,21 @@ export async function generateResume(formData: z.infer<typeof resumeGenerationSc
 function createFallbackResume(formData: z.infer<typeof resumeGenerationSchema>): ResumeSection[] {
   const sections: ResumeSection[] = [];
   
-  // Contact information
+  // Header with just the name
   sections.push({
     type: "header",
-    content: `${formData.personalInfo.name}\n${formData.personalInfo.email || ''}\n${formData.personalInfo.phone || ''}\n${formData.personalInfo.location || ''}`
+    content: formData.personalInfo.name
+  });
+  
+  // Contact information as an object
+  sections.push({
+    type: "contact",
+    content: {
+      name: formData.personalInfo.name,
+      email: formData.personalInfo.email || '',
+      phone: formData.personalInfo.phone || '',
+      location: formData.personalInfo.location || ''
+    }
   });
   
   // Summary
@@ -227,6 +243,23 @@ function createFallbackResume(formData: z.infer<typeof resumeGenerationSchema>):
 function parseTextResponse(text: string, formData: z.infer<typeof resumeGenerationSchema>): ResumeSection[] {
   // This is a simplified parser - in production, you'd want something more robust
   const sections: ResumeSection[] = [];
+  
+  // Add header with name
+  sections.push({
+    type: "header",
+    content: formData.personalInfo.name
+  });
+  
+  // Add contact information as an object
+  sections.push({
+    type: "contact",
+    content: {
+      name: formData.personalInfo.name,
+      email: formData.personalInfo.email || '',
+      phone: formData.personalInfo.phone || '',
+      location: formData.personalInfo.location || ''
+    }
+  });
   
   // Look for section headers in the text
   const summaryMatch = text.match(/(?:SUMMARY|PROFESSIONAL SUMMARY|PROFILE|OBJECTIVE)[\s\S]*?(?=EXPERIENCE|EDUCATION|SKILLS|$)/i);
