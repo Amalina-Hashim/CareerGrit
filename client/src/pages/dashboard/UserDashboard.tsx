@@ -26,12 +26,79 @@ export default function UserDashboard() {
 
   // Fetch user achievements
   const { data: achievements, isLoading: achievementsLoading } = useQuery({
-    queryKey: user ? [`/api/users/${user.id}/achievements`] : null,
+    queryKey: user ? [`/api/users/${user.id}/achievements`] : ["no-achievements"],
     enabled: !!user,
   });
 
+  // Fetch user assessment results
+  const { data: assessmentResults, isLoading: assessmentResultsLoading } = useQuery({
+    queryKey: user ? [`/api/users/${user.id}/assessment-results`] : ["no-assessment-results"],
+    enabled: !!user,
+  });
+
+  // Calculate career readiness score based on user's activities
+  const calculateReadinessScore = () => {
+    if (!user) return 0;
+    
+    let score = 0;
+    let totalActivities = 4; // Assessment, Resume, Mock Interview, Job Search
+    
+    // Check if assessment is completed
+    const hasCompletedAssessment = Array.isArray(assessmentResults) && assessmentResults.length > 0;
+    if (hasCompletedAssessment) score += 25;
+    
+    // Resume progress (from user data if available)
+    const resumeProgress = user.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
+    score += resumeProgress;
+    
+    // Interview practice progress
+    const hasCompletedInterview = false; // We should fetch this from mock interview data
+    if (hasCompletedInterview) score += 25;
+    
+    // Job search progress
+    const hasUsedJobSearch = false; // We should fetch this from job search activity
+    if (hasUsedJobSearch) score += 25;
+    
+    return Math.min(100, score);
+  };
+
+  // Get activity statuses
+  const getActivityStatus = (activityType: 'assessment' | 'resume' | 'interview' | 'jobSearch') => {
+    switch (activityType) {
+      case 'assessment':
+        return Array.isArray(assessmentResults) && assessmentResults.length > 0 
+          ? 'Complete' 
+          : 'Not Started';
+      case 'resume':
+        const resumeScore = user?.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
+        return resumeScore > 0 ? (resumeScore >= 20 ? 'Complete' : 'In Progress') : 'Not Started';
+      case 'interview':
+        // We should fetch this from mock interview data
+        return 'Not Started';
+      case 'jobSearch':
+        // We should fetch this from job search activity
+        return 'Not Started';
+      default:
+        return 'Not Started';
+    }
+  };
+
+  // Get badge color based on status
+  const getStatusBadgeColor = (status: string) => {
+    switch (status) {
+      case 'Complete':
+        return 'bg-green-100 text-green-800';
+      case 'In Progress':
+        return 'bg-yellow-100 text-yellow-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const readinessScore = calculateReadinessScore();
+
   // Progress circle SVG component
-  const ProgressCircle = ({ percentage = 60 }: { percentage?: number }) => (
+  const ProgressCircle = ({ percentage = readinessScore }: { percentage?: number }) => (
     <svg className="w-full h-full" viewBox="0 0 36 36">
       <path 
         className="stroke-current text-gray-200" 
@@ -80,7 +147,7 @@ export default function UserDashboard() {
           </h2>
           <div className="flex flex-col md:flex-row md:items-center">
             <div className="relative h-36 w-36 mx-auto md:mx-0">
-              <ProgressCircle percentage={60} />
+              <ProgressCircle />
             </div>
             <div className="ml-0 md:ml-8 mt-4 md:mt-0">
               <h3 className="text-lg font-medium text-[#4A4A4A]">
@@ -90,14 +157,17 @@ export default function UserDashboard() {
                 You're making good progress on your career journey!
               </p>
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  Assessment: Complete
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeColor(getActivityStatus('assessment'))}`}>
+                  Assessment: {getActivityStatus('assessment')}
                 </span>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                  Resume: In Progress
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeColor(getActivityStatus('resume'))}`}>
+                  Resume: {getActivityStatus('resume')}
                 </span>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  Mock Interview: Not Started
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeColor(getActivityStatus('interview'))}`}>
+                  Mock Interview: {getActivityStatus('interview')}
+                </span>
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeColor(getActivityStatus('jobSearch'))}`}>
+                  Job Search: {getActivityStatus('jobSearch')}
                 </span>
               </div>
             </div>
