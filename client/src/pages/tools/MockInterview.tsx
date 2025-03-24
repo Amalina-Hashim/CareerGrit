@@ -78,6 +78,49 @@ export default function MockInterview() {
       });
     }
   });
+  
+  // Save interview results mutation
+  const saveInterviewResults = useMutation({
+    mutationFn: async () => {
+      const videoResponseUrls: Record<string, string> = {};
+      
+      // We would typically upload video blobs to a storage service and store the URLs
+      // For now, just indicate we have videos
+      if (Object.keys(videoResponses).length > 0) {
+        Object.keys(videoResponses).forEach(questionIndex => {
+          videoResponseUrls[questionIndex] = `video_${questionIndex}`;
+        });
+      }
+      
+      const data = {
+        jobTitle,
+        industry,
+        interviewType,
+        questions: activeQuestions,
+        responses,
+        videoResponseUrls: Object.keys(videoResponseUrls).length > 0 ? videoResponseUrls : undefined,
+        feedback
+      };
+      
+      const res = await apiRequest("POST", "/api/tools/save-interview", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Interview Saved",
+        description: "Your interview results have been saved successfully!",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error("Error saving interview:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save interview results. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
 
   const handleStartInterview = () => {
     if (!jobTitle) {
@@ -423,10 +466,20 @@ export default function MockInterview() {
                 </Button>
                 <Button 
                   className="bg-[#4A90E2] hover:bg-opacity-90"
-                  disabled={Object.keys(videoResponses).length === 0 && Object.keys(responses).length === 0}
+                  disabled={Object.keys(videoResponses).length === 0 && Object.keys(responses).length === 0 || saveInterviewResults.isPending}
+                  onClick={() => saveInterviewResults.mutate()}
                 >
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Results
+                  {saveInterviewResults.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Save Results
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

@@ -688,9 +688,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         interviewType,
         questions,
         responses,
-        videoResponseUrls: videoResponseUrls || null,
+        videoResponseUrls: videoResponseUrls || undefined,
         feedback: feedback || "",
-        status: "completed" as const
       };
       
       const savedInterview = await storage.createUserInterview(interviewData);
