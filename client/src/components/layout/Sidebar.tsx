@@ -47,12 +47,12 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
     <aside className="flex flex-col bg-white shadow-md h-full">
       <div className="p-4 border-b flex items-center">
         <Link href="/">
-          <a className="flex items-center">
+          <div className="flex items-center cursor-pointer">
             <div className="h-8 w-8 bg-[#4A90E2] rounded-md flex items-center justify-center text-white font-bold">
               CG
             </div>
             <h1 className="ml-2 text-xl font-bold text-[#4A4A4A]">Career Grit</h1>
-          </a>
+          </div>
         </Link>
       </div>
 
@@ -79,46 +79,46 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
           <ul className="space-y-1">
             <li>
               <Link href="/">
-                <a 
+                <div 
                   onClick={handleNavClick}
-                  className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
+                  className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] cursor-pointer ${isActive("/") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Home className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Dashboard</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/assessment">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/assessment") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <ClipboardList className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Assessment</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/recommendations">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/recommendations") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Lightbulb className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Recommendations</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/achievements">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/achievements") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Award className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Achievements</span>
-                </a>
+                </div>
               </Link>
             </li>
             
@@ -127,46 +127,46 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
             </li>
             <li>
               <Link href="/tools/mock-interview">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/tools/mock-interview") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Mic className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Mock Interviews</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/tools/job-recommender">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/tools/job-recommender") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Briefcase className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Job Recommender</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/tools/resume-builder">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/tools/resume-builder") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <FileText className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Resume Builder</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/tools/coach-scheduler">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/tools/coach-scheduler") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <UserCheck className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Career Coach</span>
-                </a>
+                </div>
               </Link>
             </li>
           </ul>
@@ -176,68 +176,68 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
           <ul className="space-y-1">
             <li>
               <Link href="/admin">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <BarChart className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Admin Dashboard</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/admin/users">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin/users") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Users className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>User Management</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/admin/assessments">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin/assessments") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <ClipboardList className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Assessment Management</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/admin/recommendations">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin/recommendations") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Compass className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Recommendations</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/admin/coaches">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin/coaches") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <GraduationCap className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Coach Management</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/admin/scheduling">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin/scheduling") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Calendar className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Scheduling</span>
-                </a>
+                </div>
               </Link>
             </li>
           </ul>
@@ -247,46 +247,46 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
           <ul className="space-y-1">
             <li>
               <Link href="/coach">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/coach") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <BarChart className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Coach Dashboard</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/coach/profile">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/coach/profile") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <IdCard className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Profile Management</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/coach/appointments">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/coach/appointments") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Calendar className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Appointments</span>
-                </a>
+                </div>
               </Link>
             </li>
             <li>
               <Link href="/coach/users">
-                <a 
+                <div 
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/coach/users") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
                   <Users className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>User Progress</span>
-                </a>
+                </div>
               </Link>
             </li>
           </ul>
