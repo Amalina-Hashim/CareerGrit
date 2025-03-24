@@ -1,40 +1,68 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-  <!-- Background circle -->
-  <circle cx="100" cy="100" r="95" fill="#f0f0f0" />
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 600">
+  <!-- Background -->
+  <rect width="600" height="600" fill="#f0f0f0" />
   
-  <!-- Face -->
-  <ellipse cx="100" cy="95" rx="65" ry="75" fill="#f5d0a9" />
+  <!-- Shoulders and upper body (business attire) -->
+  <rect x="150" y="350" width="300" height="250" fill="#283747" />
+  
+  <!-- Collar and neckline -->
+  <path d="M 250 350 L 230 380 L 300 420 L 370 380 L 350 350 Z" fill="#f5f5f5" />
+  
+  <!-- Face shape -->
+  <ellipse cx="300" cy="230" rx="110" ry="140" fill="#F5CFB8" />
   
   <!-- Hair -->
-  <path
-    d="M40 80 Q100 20 160 80 V50 Q100 -10 40 50 Z"
-    fill="#1a1a1a"
-  />
+  <path d="M 190 230 C 190 140 410 140 410 230 V 130 C 410 20 190 20 190 130 Z" fill="#1a1a1a" />
+  <!-- Hair side contours -->
+  <path d="M 190 230 C 190 200 220 170 220 170 V 270 C 220 270 190 260 190 230 Z" fill="#1a1a1a" />
+  <path d="M 410 230 C 410 200 380 170 380 170 V 270 C 380 270 410 260 410 230 Z" fill="#1a1a1a" />
+  
+  <!-- Ears -->
+  <ellipse cx="190" cy="230" rx="15" ry="25" fill="#F5CFB8" />
+  <ellipse cx="410" cy="230" rx="15" ry="25" fill="#F5CFB8" />
   
   <!-- Eyes -->
   <g>
-    <ellipse cx="75" cy="85" rx="8" ry="3" fill="#1a1a1a" />
-    <ellipse cx="125" cy="85" rx="8" ry="3" fill="#1a1a1a" />
+    <!-- Eye whites -->
+    <ellipse cx="260" cy="210" rx="25" ry="15" fill="white" />
+    <ellipse cx="340" cy="210" rx="25" ry="15" fill="white" />
+    
+    <!-- Pupils -->
+    <circle cx="260" cy="210" r="10" fill="#5D4037" />
+    <circle cx="340" cy="210" r="10" fill="#5D4037" />
+    
+    <!-- Light reflections -->
+    <circle cx="256" cy="206" r="3" fill="white" />
+    <circle cx="336" cy="206" r="3" fill="white" />
+    
+    <!-- Eyelashes -->
+    <path d="M 235 205 C 245 195 275 195 285 205" stroke="#1a1a1a" stroke-width="2" fill="none" />
+    <path d="M 315 205 C 325 195 355 195 365 205" stroke="#1a1a1a" stroke-width="2" fill="none" />
   </g>
   
   <!-- Eyebrows -->
-  <path d="M65 75 Q75 70 85 75" stroke="#1a1a1a" strokeWidth="2" fill="none" />
-  <path d="M115 75 Q125 70 135 75" stroke="#1a1a1a" strokeWidth="2" fill="none" />
+  <path d="M 235 185 C 245 175 275 175 285 185" stroke="#1a1a1a" stroke-width="3" fill="none" />
+  <path d="M 315 185 C 325 175 355 175 365 185" stroke="#1a1a1a" stroke-width="3" fill="none" />
   
   <!-- Nose -->
-  <path d="M100 85 L97 100 L103 100 Z" fill="#e0b088" />
+  <path d="M 300 210 L 290 260 L 310 260 Z" fill="#E6BDA8" />
+  
+  <!-- Cheeks with subtle blush -->
+  <circle cx="240" cy="260" r="20" fill="#F5CFB8" opacity="0.8" />
+  <circle cx="360" cy="260" r="20" fill="#F5CFB8" opacity="0.8" />
+  <circle cx="240" cy="260" r="15" fill="#E57373" opacity="0.2" />
+  <circle cx="360" cy="260" r="15" fill="#E57373" opacity="0.2" />
   
   <!-- Mouth -->
-  <path d="M85 120 Q100 125 115 120" stroke="#1a1a1a" strokeWidth="2" fill="none" />
+  <path d="M 270 290 C 300 310 330 290 330 290" stroke="#C2185B" stroke-width="2" fill="none" />
+  <path d="M 270 290 C 300 300 330 290 330 290" fill="#FCE4EC" />
   
-  <!-- Professional clothes -->
-  <path
-    d="M50 150 V200 H150 V150 Q125 170 100 155 Q75 170 50 150 Z"
-    fill="#3b5998"
-  />
-  <path
-    d="M85 155 V180 H115 V155 Z"
-    fill="white"
-  />
+  <!-- Necklace -->
+  <path d="M 270 350 C 285 370 315 370 330 350" stroke="#FFD700" stroke-width="3" fill="none" />
+  <circle cx="300" cy="362" r="5" fill="#FFD700" />
+  
+  <!-- Subtle earrings -->
+  <circle cx="190" cy="240" r="5" fill="#FFD700" />
+  <circle cx="410" cy="240" r="5" fill="#FFD700" />
 </svg>
