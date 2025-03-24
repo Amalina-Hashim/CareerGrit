@@ -175,25 +175,37 @@ export default function UserDashboard() {
 
   // Progress circle SVG component
   const ProgressCircle = ({ percentage = readinessScore }: { percentage?: number }) => (
-    <svg className="w-full h-full" viewBox="0 0 36 36">
-      <path 
+    <svg className="w-full h-full" viewBox="0 0 42 42" preserveAspectRatio="xMidYMid meet">
+      {/* Background circle */}
+      <circle 
+        cx="21" 
+        cy="21" 
+        r="15.9155" 
+        fill="none" 
         className="stroke-current text-gray-200" 
-        strokeWidth="3" 
-        fill="none" 
-        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+        strokeWidth="3"
       />
-      <path 
+      
+      {/* Progress arc - using circle with strokeDasharray and strokeDashoffset for better cross-browser support */}
+      <circle 
+        cx="21" 
+        cy="21" 
+        r="15.9155" 
+        fill="none" 
         className="stroke-current text-[#4A90E2]" 
-        strokeWidth="3" 
-        fill="none" 
-        strokeDasharray={`${percentage}, 100`} 
-        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+        strokeWidth="3"
+        strokeDasharray={`${percentage * 0.01 * 2 * Math.PI * 15.9155}, ${2 * Math.PI * 15.9155}`}
+        transform="rotate(-90, 21, 21)"
+        strokeLinecap="round"
       />
+      
+      {/* Percentage text */}
       <text 
-        x="18" 
-        y="21" 
-        className="text-3xl font-bold" 
-        textAnchor="middle" 
+        x="21" 
+        y="25" 
+        className="text-2xl md:text-3xl font-bold" 
+        textAnchor="middle"
+        dominantBaseline="middle"
         fill="#4A4A4A"
       >
         {percentage}%
@@ -222,7 +234,7 @@ export default function UserDashboard() {
             Your Career Journey
           </h2>
           <div className="flex flex-col md:flex-row md:items-center">
-            <div className="relative h-36 w-36 mx-auto md:mx-0">
+            <div className="relative h-44 w-44 md:h-40 md:w-40 lg:h-44 lg:w-44 mx-auto md:mx-0 p-2">
               <ProgressCircle />
             </div>
             <div className="ml-0 md:ml-8 mt-4 md:mt-0">
