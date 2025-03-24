@@ -28,6 +28,7 @@ export default function MockInterview() {
   const [videoResponses, setVideoResponses] = useState<Record<number, Blob>>({});
   const [feedback, setFeedback] = useState("");
   const [responseMode, setResponseMode] = useState<"text" | "video">("video");
+  const [interviewScore, setInterviewScore] = useState(0);
 
   // Mock interview questions by type
   const interviewQuestions = {
@@ -149,8 +150,17 @@ export default function MockInterview() {
       setCurrentQuestion(currentQuestion + 1);
       setIsRecording(false);
     } else {
-      // End interview
+      // End interview and calculate score
       setStep("feedback");
+      
+      // Calculate score based on completeness (number of questions answered)
+      const totalQuestions = activeQuestions.length;
+      const answeredQuestions = Object.keys({...responses, ...videoResponses}).length;
+      const completionScore = Math.floor((answeredQuestions / totalQuestions) * 100);
+      
+      // Set interview score (can be enhanced with AI-based scoring in the future)
+      setInterviewScore(completionScore);
+      
       setFeedback("Your interview responses show confidence and clarity. Work on providing more specific examples of your achievements and quantifiable results. Your answers to behavioral questions were strong, but technical explanations could be more concise. Overall, you demonstrated good communication skills and a professional demeanor.");
     }
   };
@@ -404,6 +414,10 @@ export default function MockInterview() {
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">
                   Interview Completed!
                 </h2>
+                <div className="flex justify-center items-center gap-2 mb-2">
+                  <div className="text-2xl font-bold text-green-600">{interviewScore}%</div>
+                  <div className="text-sm text-gray-500">Interview Score</div>
+                </div>
                 <p className="text-gray-600">
                   Great job! Here's your personalized feedback.
                 </p>
