@@ -807,9 +807,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await storage.createUserResume({
           userId: req.user.id,
           content: sections,
-          status: "completed",
-          createdAt: new Date(),
-          updatedAt: new Date()
+          suggestions: suggestions,
+          status: "completed"
         });
         
         // Update the user's career readiness score

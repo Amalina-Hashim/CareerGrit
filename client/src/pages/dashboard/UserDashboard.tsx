@@ -41,8 +41,32 @@ export default function UserDashboard() {
     enabled: !!user,
   });
   
+  // Define types for resume data
+  interface ResumeSection {
+    type: string;
+    content: string | string[];
+    items?: {
+      title: string;
+      company?: string;
+      institution?: string;
+      dates: string;
+      description: string;
+    }[];
+  }
+
+  interface ResumeData {
+    id?: number;
+    userId?: number;
+    content: ResumeSection[];
+    status?: string;
+    version?: number;
+    createdAt?: string;
+    updatedAt?: string;
+    suggestions?: string[];
+  }
+  
   // Fetch user's latest resume
-  const { data: latestResume, isLoading: resumeLoading, refetch: refetchResume } = useQuery({
+  const { data: latestResume, isLoading: resumeLoading, refetch: refetchResume } = useQuery<ResumeData>({
     queryKey: user ? [`/api/users/${user.id}/latest-resume`] : ["no-resume"],
     enabled: !!user,
     refetchOnWindowFocus: true,
@@ -314,7 +338,7 @@ export default function UserDashboard() {
             </Link>
           </div>
           
-          {latestResume && (
+          {latestResume && latestResume.content && (
             <div className="mt-6 border-t pt-4">
               <div className="flex justify-between items-center">
                 <div>
@@ -358,7 +382,7 @@ export default function UserDashboard() {
           <div className="bg-white rounded-md border p-6 max-h-[70vh] overflow-y-auto">
             {latestResume?.content && Array.isArray(latestResume.content) && (
               <div className="space-y-6">
-                {latestResume.content.map((section, index) => (
+                {latestResume.content.map((section: ResumeSection, index: number) => (
                   <div key={index} className="space-y-2">
                     {section.type === 'summary' && (
                       <>
@@ -371,7 +395,7 @@ export default function UserDashboard() {
                       <>
                         <h2 className="text-lg font-bold border-b pb-1">Skills</h2>
                         <div className="flex flex-wrap gap-2">
-                          {(section.content as string[]).map((skill, i) => (
+                          {(section.content as string[]).map((skill: string, i: number) => (
                             <span key={i} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
                               {skill}
                             </span>
@@ -384,7 +408,12 @@ export default function UserDashboard() {
                       <>
                         <h2 className="text-lg font-bold border-b pb-1">Work Experience</h2>
                         <div className="space-y-4">
-                          {section.items.map((item, i) => (
+                          {section.items.map((item: {
+                            title: string;
+                            company?: string;
+                            dates: string;
+                            description: string;
+                          }, i: number) => (
                             <div key={i}>
                               <div className="flex justify-between items-start">
                                 <h3 className="font-medium">{item.title}</h3>
@@ -402,7 +431,12 @@ export default function UserDashboard() {
                       <>
                         <h2 className="text-lg font-bold border-b pb-1">Education</h2>
                         <div className="space-y-4">
-                          {section.items.map((item, i) => (
+                          {section.items.map((item: {
+                            title: string;
+                            institution?: string;
+                            dates: string;
+                            description: string;
+                          }, i: number) => (
                             <div key={i}>
                               <div className="flex justify-between items-start">
                                 <h3 className="font-medium">{item.title}</h3>
@@ -420,11 +454,11 @@ export default function UserDashboard() {
               </div>
             )}
             
-            {latestResume?.suggestions && (
+            {latestResume?.suggestions && Array.isArray(latestResume.suggestions) && (
               <div className="mt-8 bg-blue-50 p-4 rounded-md">
                 <h3 className="font-semibold text-blue-800 mb-2">Improvement Suggestions</h3>
                 <ul className="list-disc pl-5 space-y-1">
-                  {latestResume.suggestions.map((suggestion, i) => (
+                  {latestResume.suggestions.map((suggestion: string, i: number) => (
                     <li key={i} className="text-sm text-blue-900">{suggestion}</li>
                   ))}
                 </ul>
