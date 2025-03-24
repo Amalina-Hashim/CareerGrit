@@ -888,7 +888,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Step 2: Generate lip-synced video with Wav2Lip
       const { generateLipSyncVideo } = await import("./wav2lipService");
-      const faceImage = "/images/asian-professional-woman.jpg"; // Real human interviewer image
+      const faceImage = "/images/professional-interviewer.jpg"; // Real human interviewer image
       
       const videoResult = await generateLipSyncVideo({
         audioPath: speechResult.audioPath,

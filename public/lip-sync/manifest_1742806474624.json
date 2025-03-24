@@ -1,0 +1,52 @@
+{
+  "id": 1742806474624,
+  "baseImage": "/images/asian-professional-woman.jpg",
+  "audioFile": "/audio/speech_1742806474623.mp3",
+  "animationFrames": [
+    {
+      "time": 0,
+      "mouthOpen": 0
+    },
+    {
+      "time": 0.1,
+      "mouthOpen": 50
+    },
+    {
+      "time": 0.2,
+      "mouthOpen": 20
+    },
+    {
+      "time": 0.3,
+      "mouthOpen": 70
+    },
+    {
+      "time": 0.4,
+      "mouthOpen": 30
+    },
+    {
+      "time": 0.5,
+      "mouthOpen": 80
+    },
+    {
+      "time": 0.6,
+      "mouthOpen": 40
+    },
+    {
+      "time": 0.7,
+      "mouthOpen": 10
+    },
+    {
+      "time": 0.8,
+      "mouthOpen": 60
+    },
+    {
+      "time": 0.9,
+      "mouthOpen": 20
+    },
+    {
+      "time": 1,
+      "mouthOpen": 70
+    }
+  ],
+  "generatedAt": "2025-03-24T08:54:34.624Z"
+}
