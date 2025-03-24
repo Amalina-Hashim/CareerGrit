@@ -7,33 +7,36 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-export async function apiRequest(
-  method: string,
-  url: string,
-  data?: unknown | undefined,
-): Promise<Response> {
+export interface ApiRequestOptions<T = any> {
+  url: string;
+  method: string;
+  body?: any;
+  headers?: Record<string, string>;
+}
+
+export async function apiRequest<T = any>(options: ApiRequestOptions<T>): Promise<T> {
   // Import here to avoid circular dependency
   const getToken = () => localStorage.getItem("career_grit_auth_token");
   const token = getToken();
   
   // Initialize headers with Authorization if token exists
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = options.headers || {};
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
-  if (data) {
+  if (options.body) {
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(url, {
-    method,
+  const res = await fetch(options.url, {
+    method: options.method,
     headers,
-    body: data ? JSON.stringify(data) : undefined,
+    body: options.body ? JSON.stringify(options.body) : undefined,
     credentials: "include",
   });
 
   await throwIfResNotOk(res);
-  return res;
+  return res.json();
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";

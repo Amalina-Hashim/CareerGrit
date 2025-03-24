@@ -11,6 +11,7 @@ interface InterviewerAvatarProps {
 interface SoraVideoResponse {
   url: string;
   duration: number;
+  prompt: string;
   metadata: {
     resolution: string;
     format: string;
