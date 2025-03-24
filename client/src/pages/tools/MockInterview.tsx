@@ -30,6 +30,13 @@ export default function MockInterview() {
   const [feedback, setFeedback] = useState("");
   const [responseMode, setResponseMode] = useState<"text" | "video">("video");
   const [interviewScore, setInterviewScore] = useState(0);
+  const [currentResponseFeedback, setCurrentResponseFeedback] = useState<{
+    summary: string;
+    score: number;
+    strengths: string[];
+    areasForImprovement: string[];
+    tips: string[];
+  } | null>(null);
 
   // Mock interview questions by type with Singaporean context
   const interviewQuestions = {
@@ -76,6 +83,36 @@ export default function MockInterview() {
       toast({
         title: "Error",
         description: "Failed to generate mock interview. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Analyze single response mutation
+  const analyzeResponse = useMutation({
+    mutationFn: async (data: {
+      transcript: string;
+      question: string;
+      jobRole: string;
+      industry?: string;
+      experience?: string;
+    }) => {
+      const res = await apiRequest("POST", "/api/tools/analyze-response", data);
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      setCurrentResponseFeedback(data);
+      toast({
+        title: "Response Analyzed",
+        description: "Your response has been analyzed successfully!",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error("Error analyzing response:", error);
+      toast({
+        title: "Error",
+        description: "Failed to analyze your response. Please try again.",
         variant: "destructive",
       });
     }
@@ -171,6 +208,42 @@ export default function MockInterview() {
     setResponses({
       ...responses,
       [currentQuestion]: e.target.value
+    });
+  };
+  
+  // Function to analyze the current response using OpenAI
+  const handleAnalyzeResponse = () => {
+    // Check if we have a response for the current question
+    const responseText = responses[currentQuestion];
+    const videoBlob = videoResponses[currentQuestion];
+    
+    if (!responseText && !videoBlob) {
+      toast({
+        title: "No Response",
+        description: "Please provide a response before requesting analysis.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // For now, we can only analyze text responses
+    // In a production app, we would transcribe the video first
+    if (!responseText && videoBlob) {
+      toast({
+        title: "Video Transcription Required",
+        description: "Currently we can only analyze text responses. Please use the text response tab.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Prepare data for analysis
+    analyzeResponse.mutate({
+      transcript: responseText,
+      question: activeQuestions[currentQuestion],
+      jobRole: jobTitle,
+      industry: industry || undefined,
+      experience: experience || undefined
     });
   };
 
@@ -392,6 +465,74 @@ export default function MockInterview() {
                     value={responses[currentQuestion] || ''}
                     onChange={handleTextResponse}
                   />
+                  
+                  <div className="flex justify-end">
+                    <Button
+                      onClick={handleAnalyzeResponse}
+                      variant="outline"
+                      className="gap-2"
+                      disabled={analyzeResponse.isPending || !responses[currentQuestion]}
+                    >
+                      {analyzeResponse.isPending ? (
+                        <>
+                          <span className="animate-spin h-4 w-4 border-b-2 border-blue-600 rounded-full"></span>
+                          Analyzing...
+                        </>
+                      ) : (
+                        <>
+                          <BarChart2 className="h-4 w-4" />
+                          Analyze Response
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  
+                  {currentResponseFeedback && (
+                    <div className="mt-6 border rounded-lg p-4 bg-blue-50">
+                      <h3 className="font-semibold text-lg mb-3">Response Analysis</h3>
+                      
+                      <div className="mb-4">
+                        <h4 className="font-medium text-sm text-gray-500 mb-1">Summary</h4>
+                        <p className="text-gray-700">{currentResponseFeedback.summary}</p>
+                      </div>
+                      
+                      <div className="flex items-center mb-4">
+                        <h4 className="font-medium text-sm text-gray-500 mr-2">Score:</h4>
+                        <div className="flex items-center">
+                          <span className="text-lg font-bold text-blue-600">{currentResponseFeedback.score}/10</span>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h4 className="font-medium text-sm text-gray-500 mb-2">Strengths</h4>
+                          <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                            {currentResponseFeedback.strengths.map((strength, index) => (
+                              <li key={index}>{strength}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        
+                        <div>
+                          <h4 className="font-medium text-sm text-gray-500 mb-2">Areas for Improvement</h4>
+                          <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                            {currentResponseFeedback.areasForImprovement.map((area, index) => (
+                              <li key={index}>{area}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                      
+                      <div className="mt-4">
+                        <h4 className="font-medium text-sm text-gray-500 mb-2">Tips</h4>
+                        <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                          {currentResponseFeedback.tips.map((tip, index) => (
+                            <li key={index}>{tip}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
                 </TabsContent>
               </Tabs>
 
