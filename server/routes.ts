@@ -3,7 +3,12 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import * as fs from "fs";
 import * as path from "path";
+import { fileURLToPath } from 'url';
 import express from "express";
+
+// Get the directory path for the current module
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { 
   loginSchema, 
   registerSchema, 
@@ -82,6 +87,21 @@ const authorize = (roles: string[]) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve audio files for the interviewer
+  app.get('/audio/:filename', (req, res) => {
+    const filename = req.params.filename;
+    const audioPath = path.join(__dirname, '../public/audio', filename);
+    
+    if (fs.existsSync(audioPath)) {
+      res.set('Content-Type', 'audio/mpeg');
+      fs.createReadStream(audioPath).pipe(res);
+    } else {
+      res.status(404).send('Audio file not found');
+    }
+  });
+  
+  // Serve images for the interviewer
+  app.use('/images', express.static(path.join(__dirname, '../public/images')));
   // Authentication routes
   app.post("/api/auth/login", validateRequest(loginSchema), async (req, res) => {
     try {
@@ -876,10 +896,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         outputFormat: 'mp4'
       });
       
-      // Return the generated video URL and metadata
+      // Return the generated video URL, audio URL, and metadata
       res.json({
         url: videoResult.videoUrl,
-        duration: videoResult.duration,
+        audioUrl: speechResult.audioPath, // Include the audio path from TTS
+        duration: speechResult.audioDuration,
         prompt: prompt || "Professional interviewer speaking naturally",
         metadata: {
           resolution: "720p",

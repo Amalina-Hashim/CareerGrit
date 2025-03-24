@@ -2,6 +2,11 @@ import OpenAI from "openai";
 import { z } from "zod";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from 'url';
+
+// Get the directory path for the current module
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Initialize the OpenAI client with error handling for missing API key
 const getOpenAI = () => {

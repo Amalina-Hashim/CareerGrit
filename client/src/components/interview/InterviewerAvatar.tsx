@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 
+// Add a flag to determine if we're using real audio with the video
+const USE_GENERATED_AUDIO = true;
+
 interface InterviewerAvatarProps {
   speaking?: boolean;
   className?: string;
@@ -11,6 +14,7 @@ interface InterviewerAvatarProps {
 
 interface VideoResponse {
   url: string;
+  audioUrl?: string; // The URL for the generated audio file
   duration: number;
   prompt: string;
   metadata: {
@@ -27,12 +31,14 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   question = ""
 }) => {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   
   // Realistic Singapore-based interviewer photo (using SVG as a placeholder)
-  const photoUrl = "/interviewer-mei-lin.svg";
+  const photoUrl = "/images/interviewer-mei-lin.svg";
 
   // Generate video with real human lip sync if in human mode
   useEffect(() => {
