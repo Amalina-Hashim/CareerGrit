@@ -63,7 +63,7 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
     // This is a simplified approach that would be replaced by actual Wav2Lip processing
     const manifest = {
       id: generationId,
-      baseImage: "/images/professional-interviewer.jpg",
+      baseImage: "/images/interviewer-mei-lin.svg",
       audioFile: audioFilePath,
       animationFrames: [
         // These represent mouth positions at different points in the audio
@@ -87,10 +87,9 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     
     // Return the manifest URL that the frontend will use to create the animation
-    // For compatibility with the current implementation, we'll still return the image URL
-    // but in a production environment this would be an actual video URL
+    // For a more animated effect, we'll return the SVG which can better render lip movement
     return {
-      videoUrl: "/images/professional-interviewer.jpg", // Keep using the photo for now
+      videoUrl: "/images/interviewer-mei-lin.svg", // Using SVG for better animation
       duration: 10 // Will be calculated from the audio file in a real implementation
     };
   } catch (error) {
