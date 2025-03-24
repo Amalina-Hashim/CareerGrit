@@ -39,8 +39,11 @@ export default function JobRecommender() {
   // Generate job recommendations mutation
   const generateRecommendations = useMutation({
     mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/tools/job-recommendations", data);
-      return await res.json();
+      return await apiRequest({
+        method: "POST",
+        url: "/api/tools/job-recommendations",
+        body: data
+      });
     },
     onSuccess: (data) => {
       setRecommendations(data.jobs || []);

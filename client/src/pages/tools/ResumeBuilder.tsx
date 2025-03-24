@@ -63,8 +63,10 @@ export default function ResumeBuilder() {
       const userId = getUserId();
       if (!userId) return null;
       
-      const res = await apiRequest("GET", `/api/users/${userId}/latest-resume`);
-      return await res.json();
+      return await apiRequest({
+        method: "GET",
+        url: `/api/users/${userId}/latest-resume`
+      });
     },
     enabled: !!getUserId(), // Only run if user ID exists
   });
@@ -252,10 +254,13 @@ export default function ResumeBuilder() {
   // Mutation to update user progress
   const updateUserProgress = useMutation({
     mutationFn: async (userId: number) => {
-      const res = await apiRequest("PUT", `/api/users/${userId}`, {
-        careerReadinessScore: 25 // Give 25 points for resume completion
+      return await apiRequest({
+        method: "PUT",
+        url: `/api/users/${userId}`,
+        body: {
+          careerReadinessScore: 25 // Give 25 points for resume completion
+        }
       });
-      return await res.json();
     },
     onSuccess: () => {
       // Invalidate user data
@@ -269,8 +274,11 @@ export default function ResumeBuilder() {
   // Generate resume mutation
   const generateResume = useMutation({
     mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/tools/resume-builder", data);
-      return await res.json();
+      return await apiRequest({
+        method: "POST",
+        url: "/api/tools/resume-builder",
+        body: data
+      });
     },
     onSuccess: (data) => {
       setResumeSections(data.sections || []);

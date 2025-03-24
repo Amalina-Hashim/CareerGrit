@@ -68,8 +68,11 @@ export default function MockInterview() {
   // Generate mock interview mutation
   const generateInterview = useMutation({
     mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/tools/mock-interview", data);
-      return await res.json();
+      return await apiRequest({
+        method: "POST",
+        url: "/api/tools/mock-interview",
+        body: data
+      });
     },
     onSuccess: (data) => {
       toast({
@@ -97,8 +100,11 @@ export default function MockInterview() {
       industry?: string;
       experience?: string;
     }) => {
-      const res = await apiRequest("POST", "/api/tools/analyze-response", data);
-      return await res.json();
+      return await apiRequest({
+        method: "POST",
+        url: "/api/tools/analyze-response",
+        body: data
+      });
     },
     onSuccess: (data) => {
       setCurrentResponseFeedback(data);
@@ -142,8 +148,11 @@ export default function MockInterview() {
         score: interviewScore
       };
       
-      const res = await apiRequest("POST", "/api/tools/save-interview", data);
-      return await res.json();
+      return await apiRequest({
+        method: "POST",
+        url: "/api/tools/save-interview",
+        body: data
+      });
     },
     onSuccess: () => {
       toast({
