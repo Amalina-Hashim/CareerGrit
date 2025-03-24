@@ -814,9 +814,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Update the user's career readiness score
         const user = await storage.getUser(req.user.id);
         if (user) {
+          // Update career readiness score
           await storage.updateUser(req.user.id, {
-            careerReadinessScore: (user.careerReadinessScore || 0) + 25
+            careerReadinessScore: 25 // Fixed value for consistency across features
           });
+          
+          try {
+            // Check if "Resume Master" achievement exists
+            const achievements = await storage.getAchievements();
+            const resumeMasterAchievement = achievements.find(a => a.title === "Resume Master");
+            
+            if (resumeMasterAchievement) {
+              // Check if user already has this achievement
+              const userAchievements = await storage.getUserAchievements(req.user.id);
+              const hasAchievement = userAchievements.some(ua => ua.achievementId === resumeMasterAchievement.id);
+              
+              // Award the achievement if not already earned
+              if (!hasAchievement) {
+                await storage.createUserAchievement({
+                  userId: req.user.id,
+                  achievementId: resumeMasterAchievement.id
+                });
+              }
+            }
+          } catch (error) {
+            console.error("Failed to process achievement:", error);
+            // Continue execution even if achievement processing fails
+          }
         }
       }
       

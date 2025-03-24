@@ -499,12 +499,12 @@ export default function UserDashboard() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <div className="h-12 w-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-400">
-                <Lock className="h-6 w-6" />
+              <div className={`h-12 w-12 rounded-full flex items-center justify-center ${latestResume ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'}`}>
+                {latestResume ? <FileText className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
               </div>
               <div>
-                <p className="font-medium text-gray-400">Resume Master</p>
-                <p className="text-xs text-gray-500">Complete resume optimization</p>
+                <p className={`font-medium ${latestResume ? 'text-[#4A4A4A]' : 'text-gray-400'}`}>Resume Master</p>
+                <p className="text-xs text-gray-500">{latestResume ? 'Created professional resume' : 'Complete resume optimization'}</p>
               </div>
             </div>
           </div>

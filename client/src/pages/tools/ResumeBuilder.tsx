@@ -109,6 +109,13 @@ export default function ResumeBuilder() {
       return;
     }
 
+    // Show loading toast
+    toast({
+      title: "Generating Resume",
+      description: "Please wait while our AI creates your professional resume...",
+      variant: "default",
+    });
+
     generateResume.mutate({
       personalInfo: {
         name,
@@ -121,6 +128,21 @@ export default function ResumeBuilder() {
       workExperience: workExperience.filter(item => item.title && item.company),
       education: education.filter(item => item.title && item.institution),
       resumeType: activeTab
+    }, {
+      onSuccess: () => {
+        // Create "Resume Master" achievement
+        try {
+          // This would typically call an API to create a user achievement
+          // For now, we'll just update the UI state
+          queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+          // Force a refetch of user data to update career readiness score
+          setTimeout(() => {
+            queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+          }, 1000);
+        } catch (error) {
+          console.error("Failed to create achievement:", error);
+        }
+      }
     });
   };
 
