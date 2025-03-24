@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,23 @@ export default function ResumeBuilder() {
   const [resumeSections, setResumeSections] = useState<ResumeSection[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
 
+  // Mutation to update user progress
+  const updateUserProgress = useMutation({
+    mutationFn: async (userId: number) => {
+      const res = await apiRequest("PUT", `/api/users/${userId}`, {
+        careerReadinessScore: 25 // Give 25 points for resume completion
+      });
+      return await res.json();
+    },
+    onSuccess: () => {
+      // Invalidate user data
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+    },
+    onError: () => {
+      console.error("Failed to update user progress");
+    }
+  });
+
   // Generate resume mutation
   const generateResume = useMutation({
     mutationFn: async (data: any) => {
@@ -59,6 +76,14 @@ export default function ResumeBuilder() {
       setResumeSections(data.sections || []);
       setSuggestions(data.suggestions || []);
       setStep("preview");
+      
+      // Get user ID from auth context
+      const user = JSON.parse(localStorage.getItem("career_grit_user") || "{}");
+      if (user && user.id) {
+        // Update user progress
+        updateUserProgress.mutate(user.id);
+      }
+      
       toast({
         title: "Resume Generated",
         description: "Your resume has been generated successfully.",
