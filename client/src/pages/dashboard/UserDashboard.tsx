@@ -84,9 +84,16 @@ export default function UserDashboard() {
     const hasCompletedAssessment = Array.isArray(assessmentResults) && assessmentResults.length > 0;
     if (hasCompletedAssessment) score += 25;
     
-    // Resume progress (from user data if available)
-    const resumeProgress = user.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
-    score += resumeProgress;
+    // Resume progress
+    // First check if the user has created a resume
+    const hasCreatedResume = latestResume && latestResume.content && Array.isArray(latestResume.content) && latestResume.content.length > 0;
+    if (hasCreatedResume) {
+      score += 25; // Give full points for having a resume
+    } else {
+      // Fallback to user data if no resume is detected but there might be progress
+      const resumeProgress = user.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
+      score += resumeProgress;
+    }
     
     // Interview practice progress
     const hasCompletedInterview = false; // We should fetch this from mock interview data
@@ -107,8 +114,12 @@ export default function UserDashboard() {
           ? 'Complete' 
           : 'Not Started';
       case 'resume':
+        // Check if latest resume exists
+        if (latestResume && latestResume.content && Array.isArray(latestResume.content) && latestResume.content.length > 0) {
+          return 'Complete';
+        }
         const resumeScore = user?.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
-        return resumeScore > 0 ? (resumeScore >= 20 ? 'Complete' : 'In Progress') : 'Not Started';
+        return resumeScore > 0 ? 'In Progress' : 'Not Started';
       case 'interview':
         // We should fetch this from mock interview data
         return 'Not Started';
@@ -238,22 +249,43 @@ export default function UserDashboard() {
               ))
             ) : (
               <>
-                <div className="border rounded-lg overflow-hidden shadow-sm">
-                  <div className="bg-[#4A90E2] h-2"></div>
-                  <div className="p-4">
-                    <div className="flex justify-between items-start">
-                      <h3 className="font-semibold text-[#4A4A4A]">Complete Resume Review</h3>
-                      <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">High Priority</span>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">Get personalized feedback on your resume from AI and career experts.</p>
-                    <div className="mt-4 flex justify-between items-center">
-                      <span className="text-xs text-gray-500">Est. time: 20 min</span>
-                      <Link href="/tools/resume-builder">
-                        <Button size="sm" className="bg-[#4A90E2] text-white hover:bg-opacity-90">Start Now</Button>
-                      </Link>
+                {(!latestResume || !latestResume.content || latestResume.content.length === 0) && (
+                  <div className="border rounded-lg overflow-hidden shadow-sm">
+                    <div className="bg-[#4A90E2] h-2"></div>
+                    <div className="p-4">
+                      <div className="flex justify-between items-start">
+                        <h3 className="font-semibold text-[#4A4A4A]">Complete Resume Review</h3>
+                        <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">High Priority</span>
+                      </div>
+                      <p className="text-sm text-gray-600 mt-2">Get personalized feedback on your resume from AI and career experts.</p>
+                      <div className="mt-4 flex justify-between items-center">
+                        <span className="text-xs text-gray-500">Est. time: 20 min</span>
+                        <Link href="/tools/resume-builder">
+                          <Button size="sm" className="bg-[#4A90E2] text-white hover:bg-opacity-90">Start Now</Button>
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
+                
+                {latestResume && latestResume.content && latestResume.content.length > 0 && (
+                  <div className="border rounded-lg overflow-hidden shadow-sm">
+                    <div className="bg-green-500 h-2"></div>
+                    <div className="p-4">
+                      <div className="flex justify-between items-start">
+                        <h3 className="font-semibold text-[#4A4A4A]">Improve Your Resume</h3>
+                        <span className="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">Ongoing</span>
+                      </div>
+                      <p className="text-sm text-gray-600 mt-2">Regularly update your resume to highlight your growing skills and experiences.</p>
+                      <div className="mt-4 flex justify-between items-center">
+                        <span className="text-xs text-gray-500">Est. time: 15 min</span>
+                        <Link href="/tools/resume-builder">
+                          <Button size="sm" className="bg-green-500 text-white hover:bg-opacity-90">Update Resume</Button>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="border rounded-lg overflow-hidden shadow-sm">
                   <div className="bg-[#FF6F61] h-2"></div>
