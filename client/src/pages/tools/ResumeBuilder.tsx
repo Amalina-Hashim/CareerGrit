@@ -9,11 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FileText, CheckCircle, Download, Edit, Loader2 } from "lucide-react";
+import { Plus, Trash2, FileText, CheckCircle, Download, Edit, Loader2, Mail, Phone, MapPin } from "lucide-react";
 
 interface ResumeSection {
   type: string;
-  content: string | string[];
+  content: string | string[] | Record<string, any>;
   items?: {
     title: string;
     company?: string;
@@ -741,9 +741,7 @@ export default function ResumeBuilder() {
                   <div className="text-center mb-6">
                     <h1 className="text-2xl font-bold text-[#4A4A4A]">{name}</h1>
                     <div className="flex justify-center items-center flex-wrap gap-x-4 text-sm text-gray-600 mt-2">
-                      {email && <span>{email}</span>}
-                      {phone && <span>{phone}</span>}
-                      {location && <span>{location}</span>}
+                      {/* We'll render contact info from the sections below */}
                     </div>
                   </div>
 
@@ -754,6 +752,39 @@ export default function ResumeBuilder() {
                         <h2 className="text-lg font-semibold text-[#4A90E2] mb-3 uppercase">
                           {section.type.charAt(0).toUpperCase() + section.type.slice(1)}
                         </h2>
+                        
+                        {section.type === "contact" && (
+                          <div className="flex justify-center items-center flex-wrap gap-x-4 text-sm text-gray-600 mt-2 mb-4">
+                            {typeof section.content === 'object' && section.content !== null && !Array.isArray(section.content) && (
+                              <>
+                                {(section.content as Record<string, any>).email && (
+                                  <span className="flex items-center">
+                                    <Mail className="h-4 w-4 mr-1" />
+                                    {(section.content as Record<string, any>).email}
+                                  </span>
+                                )}
+                                {(section.content as Record<string, any>).phone && (
+                                  <span className="flex items-center">
+                                    <Phone className="h-4 w-4 mr-1" />
+                                    {(section.content as Record<string, any>).phone}
+                                  </span>
+                                )}
+                                {(section.content as Record<string, any>).location && (
+                                  <span className="flex items-center">
+                                    <MapPin className="h-4 w-4 mr-1" />
+                                    {(section.content as Record<string, any>).location}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                            {Array.isArray(section.content) && section.content.map((item, i) => (
+                              <span key={i}>{item}</span>
+                            ))}
+                            {typeof section.content === 'string' && (
+                              <span>{section.content}</span>
+                            )}
+                          </div>
+                        )}
                         
                         {section.type === "summary" && (
                           <p className="text-gray-700">
