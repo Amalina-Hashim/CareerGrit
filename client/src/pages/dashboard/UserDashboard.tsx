@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Calendar,
   Clipboard,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { getAuthToken } from "@/lib/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { UserInterview } from "@shared/schema";
 
 export default function UserDashboard() {
   const { user } = useAuth();
@@ -72,6 +74,12 @@ export default function UserDashboard() {
     refetchOnWindowFocus: true,
     staleTime: 10 * 1000, // 10 seconds
   });
+  
+  // Fetch user's interview history
+  const { data: interviews, isLoading: interviewsLoading } = useQuery({
+    queryKey: user ? [`/api/users/${user.id}/interviews`] : ["no-interviews"],
+    enabled: !!user,
+  });
 
   // Calculate career readiness score based on user's activities
   const calculateReadinessScore = () => {
@@ -96,7 +104,7 @@ export default function UserDashboard() {
     }
     
     // Interview practice progress
-    const hasCompletedInterview = false; // We should fetch this from mock interview data
+    const hasCompletedInterview = Array.isArray(interviews) && interviews.length > 0;
     if (hasCompletedInterview) score += 25;
     
     // Job search progress
@@ -121,8 +129,9 @@ export default function UserDashboard() {
         const resumeScore = user?.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
         return resumeScore > 0 ? 'In Progress' : 'Not Started';
       case 'interview':
-        // We should fetch this from mock interview data
-        return 'Not Started';
+        return Array.isArray(interviews) && interviews.length > 0
+          ? 'Complete'
+          : 'Not Started';
       case 'jobSearch':
         // We should fetch this from job search activity
         return 'Not Started';
@@ -498,6 +507,72 @@ export default function UserDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Recent Interviews Section */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold text-[#4A4A4A]">
+              Recent Interviews
+            </h2>
+            <Link href="/tools/mock-interview" className="text-[#4A90E2] hover:underline text-sm">
+              Practice More
+            </Link>
+          </div>
+          
+          {interviewsLoading ? (
+            <div className="space-y-4">
+              {Array(2).fill(0).map((_, i) => (
+                <div key={i} className="border rounded-lg p-4 animate-pulse">
+                  <div className="flex justify-between items-start">
+                    <div className="h-4 bg-gray-200 w-1/3 rounded mb-2"></div>
+                    <div className="h-4 bg-gray-200 w-1/6 rounded"></div>
+                  </div>
+                  <div className="h-3 bg-gray-200 w-1/2 rounded mb-4"></div>
+                  <div className="flex justify-between items-center">
+                    <div className="h-3 bg-gray-200 w-1/4 rounded"></div>
+                    <div className="h-6 bg-gray-200 w-1/5 rounded"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : Array.isArray(interviews) && interviews.length > 0 ? (
+            <div className="space-y-4">
+              {interviews.slice(0, 3).map((interview) => (
+                <div key={interview.id} className="border rounded-lg p-4">
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-semibold text-[#4A4A4A]">{interview.jobTitle}</h3>
+                    <div className="flex items-center bg-blue-50 px-2 py-1 rounded-full">
+                      <span className="text-sm font-medium text-blue-700 mr-1">Score:</span>
+                      <span className="text-sm font-bold text-blue-700">{interview.score || 0}%</span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">{interview.industry} · {interview.interviewType} Interview</p>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-gray-500">{new Date(interview.createdAt).toLocaleDateString()}</span>
+                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                      Completed
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-6 border rounded-lg">
+              <div className="mx-auto w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                <Mic className="h-6 w-6 text-gray-400" />
+              </div>
+              <h3 className="text-[#4A4A4A] font-medium">No interviews yet</h3>
+              <p className="text-gray-500 text-sm mt-1 mb-4">Practice with our mock interview tool</p>
+              <Link href="/tools/mock-interview">
+                <Button size="sm" className="bg-[#4A90E2] hover:bg-opacity-90">
+                  Start Interview
+                </Button>
+              </Link>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      
       {/* Achievements Section */}
       <Card>
         <CardContent className="p-6">
@@ -535,6 +610,16 @@ export default function UserDashboard() {
               <div>
                 <p className={`font-medium ${latestResume ? 'text-[#4A4A4A]' : 'text-gray-400'}`}>Resume Master</p>
                 <p className="text-xs text-gray-500">{latestResume ? 'Created professional resume' : 'Complete resume optimization'}</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <div className={`h-12 w-12 rounded-full flex items-center justify-center ${Array.isArray(interviews) && interviews.length > 0 ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+                {Array.isArray(interviews) && interviews.length > 0 ? <Mic className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
+              </div>
+              <div>
+                <p className={`font-medium ${Array.isArray(interviews) && interviews.length > 0 ? 'text-[#4A4A4A]' : 'text-gray-400'}`}>Interview Master</p>
+                <p className="text-xs text-gray-500">{Array.isArray(interviews) && interviews.length > 0 ? 'Completed interview practice' : 'Complete a mock interview'}</p>
               </div>
             </div>
           </div>
