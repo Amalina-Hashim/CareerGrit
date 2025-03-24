@@ -540,16 +540,24 @@ export default function ResumeBuilder() {
                         </h2>
                         
                         {section.type === "summary" && (
-                          <p className="text-gray-700">{section.content as string}</p>
+                          <p className="text-gray-700">
+                            {Array.isArray(section.content) 
+                              ? section.content.join(' ')
+                              : section.content.toString()}
+                          </p>
                         )}
 
                         {section.type === "skills" && (
                           <div className="flex flex-wrap gap-2">
-                            {(section.content as string[]).map((skill, i) => (
+                            {Array.isArray(section.content) ? section.content.map((skill, i) => (
                               <span key={i} className="bg-gray-100 px-3 py-1 rounded-full text-sm">
                                 {skill}
                               </span>
-                            ))}
+                            )) : (
+                              <span className="bg-gray-100 px-3 py-1 rounded-full text-sm">
+                                {section.content.toString()}
+                              </span>
+                            )}
                           </div>
                         )}
 

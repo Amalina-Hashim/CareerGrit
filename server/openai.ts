@@ -1,10 +1,16 @@
 import OpenAI from "openai";
 import { z } from "zod";
 
-// Initialize the OpenAI client
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// Initialize the OpenAI client with error handling for missing API key
+const getOpenAI = () => {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error("OpenAI API key is missing. Please provide a valid API key.");
+  }
+  
+  return new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
+};
 
 // Define the resume generation schema
 const resumeGenerationSchema = z.object({
