@@ -273,6 +273,9 @@ export default function MockInterview() {
     setFeedback("");
     setIsRecording(false);
     setResponseMode("video");
+    // Reset interviewer states
+    setInterviewerReady(false);
+    setShowQuestions(false);
   };
 
   return (
@@ -611,7 +614,11 @@ export default function MockInterview() {
               <div className="flex justify-center my-6">
                 <Interviewer 
                   question={feedback}
-                  speaking={false}
+                  speaking={true}
+                  onFinishedSpeaking={() => {
+                    // Keep the interviewer visible after speaking
+                    console.log("Interviewer finished speaking feedback");
+                  }}
                   className="w-full max-w-lg"
                 />
               </div>
