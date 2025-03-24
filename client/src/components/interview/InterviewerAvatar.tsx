@@ -91,9 +91,9 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   const audioRef = useRef<HTMLAudioElement>(null);
   
   // Realistic Singapore-based interviewer photo
-  const photoUrl = "/images/professional-interviewer.jpg";
+  const photoUrl = "/images/interviewer-mei-lin.svg";
   // Fallback to SVG if the professional photo fails to load
-  const fallbackPhotoUrl = "/images/interviewer-mei-lin.svg";
+  const fallbackPhotoUrl = "/images/interviewer-mei-lin.svg"; // Using SVG for better animation
 
   // Reset audio/video URLs and generate new video when question changes
   useEffect(() => {
