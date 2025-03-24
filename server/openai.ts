@@ -364,6 +364,85 @@ export const interviewFeedbackSchema = z.object({
   }).optional(),
 });
 
+// Schema for Sora video generation
+export const soraVideoGenerationSchema = z.object({
+  prompt: z.string().min(5).max(1000),
+  duration: z.number().int().min(1).max(60).default(10), // Duration in seconds
+  resolution: z.enum(["1080p", "720p", "480p"]).default("720p"),
+  style: z.enum(["realistic", "cinematic", "stylized"]).default("realistic"),
+  context: z.object({
+    interviewType: z.enum(["behavioral", "technical", "situational"]).optional(),
+    interviewer: z.object({
+      gender: z.enum(["male", "female"]).optional(),
+      ethnicity: z.enum(["chinese", "malay", "indian", "other"]).optional(),
+      age: z.enum(["young", "middle-aged", "senior"]).optional(),
+      style: z.enum(["formal", "casual", "professional"]).default("professional"),
+    }).optional(),
+    setting: z.enum(["office", "meeting-room", "virtual"]).default("office"),
+  }).optional(),
+});
+
+// Type for video generation response
+export interface SoraVideoGenerationResult {
+  url: string;
+  duration: number;
+  prompt: string;
+  metadata: {
+    resolution: string;
+    format: string;
+    fileSize: number;
+  };
+}
+
+/**
+ * Generate a video using OpenAI's Sora model
+ * Note: This is a placeholder implementation as Sora's API is not yet publicly available
+ * When Sora becomes available, this function should be updated to use the actual API
+ */
+export async function generateSoraVideo(
+  data: z.infer<typeof soraVideoGenerationSchema>
+): Promise<SoraVideoGenerationResult> {
+  try {
+    // Check if we have an API key
+    if (!process.env.OPENAI_API_KEY) {
+      throw new Error("OpenAI API key is missing. Please provide a valid API key.");
+    }
+    
+    // When Sora API becomes available, the implementation would look something like this:
+    const openai = getOpenAI();
+    
+    // This is speculative code for the future Sora API
+    // The actual API will likely have different parameters and response format
+    /*
+    const response = await openai.sora.videos.generate({
+      model: "sora-1", 
+      prompt: data.prompt,
+      duration_seconds: data.duration,
+      resolution: data.resolution,
+      style: data.style,
+      context: data.context,
+    });
+    
+    return {
+      url: response.url,
+      duration: response.duration_seconds,
+      prompt: data.prompt,
+      metadata: {
+        resolution: response.resolution,
+        format: response.format,
+        fileSize: response.file_size,
+      }
+    };
+    */
+    
+    // Until the actual API is available, we'll return a placeholder response
+    throw new Error("Sora API not yet available for public use");
+  } catch (error) {
+    console.error("Error generating video with Sora:", error);
+    throw new Error("Failed to generate video: " + (error as Error).message);
+  }
+}
+
 // Schema for individual interview response analysis
 export const singleResponseFeedbackSchema = z.object({
   transcript: z.string(),
