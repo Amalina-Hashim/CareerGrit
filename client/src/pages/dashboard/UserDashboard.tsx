@@ -294,11 +294,11 @@ export default function UserDashboard() {
                       <h3 className="font-semibold text-[#4A4A4A]">Practice Interview Skills</h3>
                       <span className="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded">Critical</span>
                     </div>
-                    <p className="text-sm text-gray-600 mt-2">Schedule a mock interview session to prepare for your upcoming interviews.</p>
+                    <p className="text-sm text-gray-600 mt-2">Practice with our AI-powered mock interview tool to prepare for your upcoming interviews.</p>
                     <div className="mt-4 flex justify-between items-center">
                       <span className="text-xs text-gray-500">Est. time: 45 min</span>
                       <Link href="/tools/mock-interview">
-                        <Button size="sm" className="bg-[#FF6F61] text-white hover:bg-opacity-90">Schedule</Button>
+                        <Button size="sm" className="bg-[#FF6F61] text-white hover:bg-opacity-90">Start Practice</Button>
                       </Link>
                     </div>
                   </div>
