@@ -11,7 +11,8 @@ import {
   insertAchievementSchema,
   insertUserAchievementSchema,
   insertCoachProfileSchema,
-  insertAppointmentSchema
+  insertAppointmentSchema,
+  insertUserInterviewSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
@@ -668,6 +669,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to generate mock interview" });
+    }
+  });
+  
+  // Save mock interview results
+  app.post("/api/tools/save-interview", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const { jobTitle, industry, interviewType, questions, responses, videoResponseUrls, feedback } = req.body;
+      
+      const interviewData = {
+        userId: req.user.id,
+        jobTitle,
+        industry: industry || "",
+        interviewType,
+        questions,
+        responses,
+        videoResponseUrls: videoResponseUrls || null,
+        feedback: feedback || "",
+        status: "completed" as const
+      };
+      
+      const savedInterview = await storage.createUserInterview(interviewData);
+      
+      // Update user's career readiness score
+      const user = await storage.getUser(req.user.id);
+      if (user) {
+        // Add 20 points for completing an interview if not already at max
+        const currentScore = user.careerReadinessScore || 0;
+        if (currentScore < 100) {
+          const newScore = Math.min(currentScore + 20, 100);
+          await storage.updateUser(user.id, { careerReadinessScore: newScore });
+        }
+        
+        // Check for "Interview Master" achievement
+        const interviewMasterAchievement = await storage.getAchievements()
+          .then(achievements => achievements.find(a => a.title === "Interview Master"));
+          
+        if (interviewMasterAchievement) {
+          // Check if user already has this achievement
+          const userAchievements = await storage.getUserAchievements(req.user.id);
+          const hasAchievement = userAchievements.some(ua => ua.achievementId === interviewMasterAchievement.id);
+            
+          if (!hasAchievement) {
+            // User doesn't have the achievement yet, award it
+            await storage.createUserAchievement({
+              userId: req.user.id,
+              achievementId: interviewMasterAchievement.id
+            });
+          }
+        }
+      }
+      
+      res.status(201).json(savedInterview);
+    } catch (error: any) {
+      console.error("Error saving interview results:", error);
+      res.status(500).json({ error: "Failed to save interview results." });
+    }
+  });
+  
+  // Get user's interview history
+  app.get("/api/users/:userId/interviews", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const userId = parseInt(req.params.userId);
+      
+      // Only allow users to see their own interviews, or admins to see any interviews
+      if (req.user.id !== userId && req.user.role !== "admin") {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+      
+      const interviews = await storage.getUserInterviews(userId);
+      res.json(interviews);
+    } catch (error: any) {
+      console.error("Error fetching user interviews:", error);
+      res.status(500).json({ error: "Failed to fetch interviews." });
     }
   });
 
