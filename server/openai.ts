@@ -1,5 +1,7 @@
 import OpenAI from "openai";
 import { z } from "zod";
+import fs from "fs";
+import path from "path";
 
 // Initialize the OpenAI client with error handling for missing API key
 const getOpenAI = () => {
@@ -13,6 +15,52 @@ const getOpenAI = () => {
 };
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+
+/**
+ * Generate speech from text using OpenAI's TTS API
+ * @param text The text to convert to speech
+ * @param voice The voice to use (default: alloy)
+ * @returns Path to the generated audio file
+ */
+export async function generateSpeech(text: string, voice: 'alloy' | 'echo' | 'fable' | 'onyx' | 'nova' | 'shimmer' = 'nova'): Promise<{ audioPath: string, audioDuration: number }> {
+  try {
+    const openai = getOpenAI();
+    
+    const mp3 = await openai.audio.speech.create({
+      model: "tts-1",
+      voice: voice,
+      input: text,
+    });
+
+    const buffer = Buffer.from(await mp3.arrayBuffer());
+    
+    // Ensure directory exists
+    const audioDir = path.join(__dirname, '../public/audio');
+    if (!fs.existsSync(audioDir)){
+      fs.mkdirSync(audioDir, { recursive: true });
+    }
+    
+    // Create a unique filename
+    const fileName = `speech_${Date.now()}.mp3`;
+    const filePath = path.join(audioDir, fileName);
+    
+    // Write the audio file
+    fs.writeFileSync(filePath, buffer);
+    
+    // Calculate approximate duration (avg speaking rate ~150 words per minute)
+    // This is a rough estimate since we don't have precise duration info from OpenAI
+    const wordCount = text.split(/\s+/).length;
+    const estimatedDuration = (wordCount / 150) * 60; // in seconds
+    
+    return { 
+      audioPath: `/audio/${fileName}`,
+      audioDuration: estimatedDuration
+    };
+  } catch (error) {
+    console.error("Error generating speech:", error);
+    throw new Error("Failed to generate speech");
+  }
+}
 
 // Define the resume generation schema
 const resumeGenerationSchema = z.object({
