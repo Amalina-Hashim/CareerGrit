@@ -171,6 +171,29 @@ export default function ResumeBuilder() {
               result.personalInfo.location = itemStr;
             }
           });
+        } else if (typeof section.content === "object" && section.content !== null) {
+          // Handle object format with direct properties
+          try {
+            console.log("Processing contact as object:", section.content);
+            const contactObj = section.content as Record<string, any>;
+            
+            // Extract email
+            if (contactObj.email) {
+              result.personalInfo.email = String(contactObj.email).trim();
+            }
+            
+            // Extract phone
+            if (contactObj.phone) {
+              result.personalInfo.phone = String(contactObj.phone).trim();
+            }
+            
+            // Extract location
+            if (contactObj.location) {
+              result.personalInfo.location = String(contactObj.location).trim();
+            }
+          } catch (error) {
+            console.error("Error processing contact object:", error);
+          }
         }
       } else if (section.type === "summary") {
         // Summary section
@@ -196,12 +219,17 @@ export default function ResumeBuilder() {
         }));
       } else if (section.type === "education" && section.items) {
         // Education
-        result.education = section.items.map(item => ({
-          title: item.title || "",
-          institution: item.institution || "",
-          dates: item.dates || "",
-          description: item.description || ""
-        }));
+        result.education = section.items.map(item => {
+          // Use type assertion to access 'degree' property
+          const educationItem = item as Record<string, any>;
+          return {
+            // Handle both 'title' and 'degree' field naming
+            title: educationItem.title || educationItem.degree || "",
+            institution: educationItem.institution || "",
+            dates: educationItem.dates || "",
+            description: educationItem.description || ""
+          };
+        });
       }
     });
 
