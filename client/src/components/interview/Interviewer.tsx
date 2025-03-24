@@ -24,11 +24,19 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   const [useRealisticAvatar, setUseRealisticAvatar] = useState(avatarType === "human");
   const typingSpeed = 40; // milliseconds per character (adjust for faster/slower typing)
 
-  // Reset speaking state when the question changes
+  // Reset and handle state when the question changes
   useEffect(() => {
     // When question changes, reset display and speaking state
     setDisplayedText("");
-    setIsSpeaking(speaking);
+    setIsSpeaking(true); // Always start speaking when question changes
+    
+    // Small delay to ensure components have time to update
+    const timer = setTimeout(() => {
+      // Ensure this component knows we're in speaking mode
+      setIsSpeaking(true);
+    }, 100);
+    
+    return () => clearTimeout(timer);
   }, [question]);
 
   // Simulate typing/speaking effect

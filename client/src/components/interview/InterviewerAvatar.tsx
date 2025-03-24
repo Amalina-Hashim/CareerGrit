@@ -5,6 +5,18 @@ import { Loader2 } from "lucide-react";
 // Add a flag to determine if we're using real audio with the video
 const USE_GENERATED_AUDIO = true;
 
+// Define the structure for lip sync manifest data
+interface LipSyncManifest {
+  id: number;
+  baseImage: string;
+  audioFile: string;
+  animationFrames: Array<{
+    time: number;
+    mouthOpen: number;
+  }>;
+  generatedAt: string;
+}
+
 interface InterviewerAvatarProps {
   speaking?: boolean;
   className?: string;
@@ -42,12 +54,17 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   // Fallback to SVG if the professional photo fails to load
   const fallbackPhotoUrl = "/images/interviewer-mei-lin.svg";
 
-  // Reset audio/video URLs when question changes
+  // Reset audio/video URLs and generate new video when question changes
   useEffect(() => {
     if (question) {
       // Reset video and audio URLs when the question changes
       setVideoUrl(null);
       setAudioUrl(null);
+      
+      // Generate a new video for the new question
+      if ((avatarType === "video" || avatarType === "human") && !isGenerating) {
+        generateInterviewerVideo();
+      }
     }
   }, [question]);
   
@@ -155,23 +172,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               />
             )}
             
-            <video 
-              ref={videoRef}
-              key={videoUrl} /* Add key to force re-render when URL changes */
-              src={videoUrl}
-              className="w-full h-full object-cover"
-              autoPlay={true}
-              controls={false} /* Hide controls in production */
-              loop
-              muted={USE_GENERATED_AUDIO ? true : !speaking} /* Always mute when using external audio */
-              onError={(e) => {
-                console.error("Video error:", e);
-                // Fallback to photo if video fails to load
-                e.currentTarget.style.display = "none";
-                setError("Video playback failed");
-                (e.currentTarget.parentElement?.parentElement as HTMLElement).dataset.fallback = "photo";
-              }}
-            />
+            {/* Use animated avatar that simulates lip sync with mouth movement */}
+            <AnimatedAvatar speaking={speaking} audioUrl={audioUrl} />
             {/* Speaking indicator */}
             {speaking && <SpeakingIndicator />}
           </div>
@@ -357,6 +359,251 @@ const SpeakingIndicator: React.FC = () => {
         <div className="w-1 h-5 bg-primary animate-bounce" style={{ animationDelay: "0.1s" }} />
         <div className="w-1 h-3 bg-primary animate-bounce" style={{ animationDelay: "0.2s" }} />
       </div>
+    </div>
+  );
+};
+
+// Animated mouth avatar that simulates Wav2Lip
+const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> = ({ speaking = false, audioUrl = null }) => {
+  const imageRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mouthCanvasRef = useRef<HTMLCanvasElement>(null);
+  const animationRef = useRef<number | null>(null);
+  const audioPlayingRef = useRef<HTMLAudioElement | null>(null);
+  
+  // State for mouth animation
+  const [mouthOpenness, setMouthOpenness] = useState(0);
+  
+  // Setup animation when speaking changes
+  useEffect(() => {
+    // If the component mounts or speaking changes
+    if (speaking && audioUrl) {
+      // Create an audio element for analyzing audio
+      const audio = new Audio(audioUrl);
+      audioPlayingRef.current = audio;
+      
+      // Set up audio context for analysis if browser supports it
+      try {
+        const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioContext) {
+          const audioCtx = new AudioContext();
+          const analyser = audioCtx.createAnalyser();
+          const source = audioCtx.createMediaElementSource(audio);
+          
+          analyser.fftSize = 32;
+          source.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          
+          // Start playing audio
+          audio.play().catch(err => console.error("Error playing audio:", err));
+          
+          // Animation function to update mouth based on audio
+          const animate = () => {
+            if (!speaking) {
+              if (animationRef.current) {
+                cancelAnimationFrame(animationRef.current);
+                animationRef.current = null;
+              }
+              return;
+            }
+            
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Use the average of lower frequencies to determine mouth openness
+            const lowerFreqs = dataArray.slice(0, 4);
+            const avg = lowerFreqs.reduce((a, b) => a + b, 0) / lowerFreqs.length;
+            
+            // Map the 0-255 value to 0-100 for mouth openness
+            const newOpenness = Math.min(100, Math.round((avg / 255) * 100));
+            setMouthOpenness(newOpenness);
+            
+            // Draw mouth on the image
+            drawMouthOnImage(newOpenness);
+            
+            // Continue animation
+            animationRef.current = requestAnimationFrame(animate);
+          };
+          
+          // Start animation
+          animate();
+        }
+      } catch (err) {
+        console.error("Audio context not supported:", err);
+        // If audio analysis fails, use basic animation
+        useBasicAnimation();
+      }
+      
+      // Cleanup
+      return () => {
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = null;
+        }
+        
+        if (audioPlayingRef.current) {
+          audioPlayingRef.current.pause();
+          audioPlayingRef.current = null;
+        }
+      };
+    } else if (!speaking) {
+      // Reset mouth when not speaking
+      setMouthOpenness(0);
+      drawMouthOnImage(0);
+      
+      if (audioPlayingRef.current) {
+        audioPlayingRef.current.pause();
+        audioPlayingRef.current = null;
+      }
+    }
+  }, [speaking, audioUrl]);
+  
+  // Draw mouth overlay on image
+  const drawMouthOnImage = (openness: number) => {
+    if (!canvasRef.current || !imageRef.current || !imageRef.current.complete) return;
+    
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    // Get image dimensions
+    const width = imageRef.current.width;
+    const height = imageRef.current.height;
+    
+    // Set canvas size to match image
+    canvas.width = width;
+    canvas.height = height;
+    
+    // Draw the original image
+    ctx.drawImage(imageRef.current, 0, 0, width, height);
+    
+    // Draw mouth overlay with realistic mouth appearance
+    // Calculate the position for the mouth - analyze the image to position at the right spot
+    const mouthSize = Math.max(3, (openness / 100) * 15);
+    const mouthWidth = width * 0.15;
+    // Position the mouth at approximately 58% down from top of the image
+    const mouthPositionY = height * 0.58; 
+    const mouthPositionX = width / 2;
+    
+    // Create a more natural looking mouth
+    ctx.save();
+    
+    // If speaking, draw open mouth
+    if (openness > 5) {
+      // Draw lips - outer shape (pinkish color)
+      ctx.fillStyle = '#c46269';
+      ctx.beginPath();
+      // Upper lip
+      ctx.ellipse(
+        mouthPositionX, 
+        mouthPositionY - mouthSize/3, 
+        mouthWidth, 
+        mouthSize/2, 
+        0, 
+        Math.PI, 
+        0, 
+        true
+      );
+      // Lower lip
+      ctx.ellipse(
+        mouthPositionX, 
+        mouthPositionY + mouthSize/3, 
+        mouthWidth, 
+        mouthSize/2, 
+        0, 
+        0, 
+        Math.PI, 
+        true
+      );
+      ctx.closePath();
+      ctx.fill();
+      
+      // Draw mouth interior (darker)
+      ctx.fillStyle = 'rgba(120, 40, 40, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(
+        mouthPositionX, 
+        mouthPositionY, 
+        mouthWidth * 0.85, 
+        mouthSize, 
+        0, 
+        0, 
+        Math.PI * 2
+      );
+      ctx.closePath();
+      ctx.fill();
+    } 
+    // If not speaking, draw closed mouth/smile
+    else {
+      ctx.strokeStyle = '#a04048';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(
+        mouthPositionX, 
+        mouthPositionY,
+        mouthWidth * 0.7, 
+        0.1 * Math.PI, 
+        0.9 * Math.PI, 
+        false
+      );
+      ctx.stroke();
+    }
+    
+    ctx.restore();
+  };
+  
+  // Use basic animation when audio analysis fails
+  const useBasicAnimation = () => {
+    let open = 0;
+    let increasing = true;
+    
+    const animate = () => {
+      if (!speaking) {
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = null;
+        }
+        return;
+      }
+      
+      // Simple oscillating animation
+      if (increasing) {
+        open += 2;
+        if (open >= 80) {
+          increasing = false;
+        }
+      } else {
+        open -= 2;
+        if (open <= 0) {
+          increasing = true;
+        }
+      }
+      
+      setMouthOpenness(open);
+      drawMouthOnImage(open);
+      
+      animationRef.current = requestAnimationFrame(animate);
+    };
+    
+    animate();
+  };
+  
+  return (
+    <div className="relative w-full h-full">
+      {/* Original image (hidden but used for reference) */}
+      <img 
+        ref={imageRef}
+        src="/images/professional-interviewer.jpg"
+        alt="Interviewer base"
+        className="hidden"
+        onLoad={() => drawMouthOnImage(mouthOpenness)} 
+      />
+      
+      {/* Canvas for animated avatar */}
+      <canvas 
+        ref={canvasRef}
+        className="w-full h-full object-cover"
+      />
     </div>
   );
 };
