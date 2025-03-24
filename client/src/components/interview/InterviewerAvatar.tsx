@@ -666,24 +666,35 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
     canvas.width = width;
     canvas.height = height;
     
-    // Draw the original image
-    ctx.drawImage(imageRef.current, 0, 0, width, height);
+    // Calculate scale to maintain aspect ratio
+    const scale = Math.min(canvas.width / width, canvas.height / height);
+    const scaledWidth = width * scale;
+    const scaledHeight = height * scale;
     
-    // Draw mouth overlay with realistic mouth appearance
-    // Calculate the position for the mouth - analyze the image to position at the right spot
-    const mouthSize = Math.max(3, (openness / 100) * 15);
-    const mouthWidth = width * 0.15;
-    // Position the mouth at approximately 58% down from top of the image
-    const mouthPositionY = height * 0.58; 
-    const mouthPositionX = width / 2;
+    // Center the image in the canvas
+    const offsetX = (canvas.width - scaledWidth) / 2;
+    const offsetY = (canvas.height - scaledHeight) / 2;
     
-    // Create a more natural looking mouth
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw the original SVG image
+    ctx.drawImage(imageRef.current, offsetX, offsetY, scaledWidth, scaledHeight);
+    
+    // For SVG, we need to adjust the mouth position to be more precise
+    // These values are specific to the interviewer-mei-lin.svg image
+    const mouthPositionX = width * 0.5; // Center horizontally
+    const mouthPositionY = height * 0.62; // Position vertically at the mouth area
+    const mouthSize = Math.max(3, (openness / 100) * 18); // Larger mouth for better visibility
+    const mouthWidth = width * 0.12; // Appropriate width for the face
+    
+    // Save context state
     ctx.save();
     
     // If speaking, draw open mouth
     if (openness > 5) {
-      // Draw lips - outer shape (pinkish color)
-      ctx.fillStyle = '#c46269';
+      // Draw lips - outer shape (more natural color for this interviewer)
+      ctx.fillStyle = '#d85a6a';
       ctx.beginPath();
       // Upper lip
       ctx.ellipse(
@@ -711,7 +722,7 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
       ctx.fill();
       
       // Draw mouth interior (darker)
-      ctx.fillStyle = 'rgba(120, 40, 40, 0.7)';
+      ctx.fillStyle = 'rgba(140, 50, 60, 0.7)';
       ctx.beginPath();
       ctx.ellipse(
         mouthPositionX, 
@@ -727,7 +738,7 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
     } 
     // If not speaking, draw closed mouth/smile
     else {
-      ctx.strokeStyle = '#a04048';
+      ctx.strokeStyle = '#c04050';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(
@@ -805,7 +816,7 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
       {/* Original image (hidden but used for reference) */}
       <img 
         ref={imageRef}
-        src="/images/professional-interviewer.jpg"
+        src="/images/interviewer-mei-lin.svg"
         alt="Interviewer base"
         className="hidden"
         onLoad={() => {
