@@ -23,7 +23,7 @@ import {
   Calendar,
   Mail,
   UserCheck,
-  ChalkboardTeacher
+  GraduationCap
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -420,7 +420,7 @@ export default function CoachManagement() {
           ) : (
             <div className="text-center py-12 bg-gray-50 rounded-md">
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 mb-4">
-                <ChalkboardTeacher className="h-6 w-6 text-gray-400" />
+                <GraduationCap className="h-6 w-6 text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-1">No Coaches Found</h3>
               <p className="text-gray-500 max-w-sm mx-auto mb-4">

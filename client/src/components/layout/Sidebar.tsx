@@ -13,10 +13,9 @@ import {
   BarChart,
   Users,
   Compass,
-  ChalkboardTeacher,
+  GraduationCap,
   Calendar,
   User,
-  UserFriends,
   IdCard
 } from "lucide-react";
 
@@ -225,7 +224,7 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/admin/coaches") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
-                  <ChalkboardTeacher className="w-5 h-5 mr-2 text-[#4A90E2]" />
+                  <GraduationCap className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Coach Management</span>
                 </a>
               </Link>
@@ -285,7 +284,7 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
                   onClick={handleNavClick}
                   className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/coach/users") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
                 >
-                  <UserFriends className="w-5 h-5 mr-2 text-[#4A90E2]" />
+                  <Users className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>User Progress</span>
                 </a>
               </Link>
