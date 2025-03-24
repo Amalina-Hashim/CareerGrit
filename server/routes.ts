@@ -724,6 +724,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Analyze a single interview response
+  app.post("/api/tools/analyze-response", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      // Check if we have the OpenAI API key
+      if (!process.env.OPENAI_API_KEY) {
+        return res.status(500).json({ 
+          error: "OpenAI API key not configured",
+          message: "API key is required to analyze interview responses"
+        });
+      }
+      
+      const { transcript, question, jobRole, industry, experience } = req.body;
+      
+      if (!transcript || !question || !jobRole) {
+        return res.status(400).json({ 
+          error: "Missing required fields",
+          message: "Transcript, question, and job role are required"
+        });
+      }
+      
+      // Use OpenAI to generate feedback for this response
+      const { analyzeSingleResponse, singleResponseFeedbackSchema } = await import("./openai");
+      
+      // Validate request data
+      const validationResult = singleResponseFeedbackSchema.safeParse({
+        transcript,
+        question,
+        jobRole,
+        industry,
+        experience
+      });
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: validationResult.error.format()
+        });
+      }
+      
+      const feedback = await analyzeSingleResponse(validationResult.data);
+      
+      res.json(feedback);
+    } catch (error) {
+      console.error("Error analyzing interview response:", error);
+      res.status(500).json({ 
+        error: "Failed to analyze response",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+  
   // Save mock interview results
   app.post("/api/tools/save-interview", authenticate, async (req: AuthenticatedRequest, res) => {
     try {

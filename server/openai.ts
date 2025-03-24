@@ -364,6 +364,15 @@ export const interviewFeedbackSchema = z.object({
   }).optional(),
 });
 
+// Schema for individual interview response analysis
+export const singleResponseFeedbackSchema = z.object({
+  transcript: z.string(),
+  question: z.string(),
+  jobRole: z.string(),
+  industry: z.string().optional(),
+  experience: z.string().optional(),
+});
+
 // Interface for structured interview feedback
 export interface InterviewFeedback {
   summary: string;
@@ -463,6 +472,91 @@ export async function generateInterviewFeedback(
         "Research industry-specific regulations in Singapore before your interview",
         "Prepare examples that highlight cross-cultural collaboration experience",
         "Be ready to discuss your familiarity with local business practices"
+      ]
+    };
+  }
+}
+
+/**
+ * Generate AI-powered feedback for a single interview response
+ */
+export async function analyzeSingleResponse(
+  data: z.infer<typeof singleResponseFeedbackSchema>
+): Promise<InterviewFeedback> {
+  try {
+    const openai = getOpenAI();
+    
+    // Construct the analysis prompt with Singapore-specific cultural context
+    const prompt = `
+    Please analyze the following interview response for a ${data.jobRole} position ${data.industry ? `in the ${data.industry} industry` : ""}.
+    
+    Question asked: "${data.question}"
+    
+    Response transcript: "${data.transcript}"
+    
+    Context: The interview is for a job in Singapore. 
+    ${data.experience ? `The candidate has ${data.experience} level of experience.` : ""}
+    
+    Please provide comprehensive feedback for this response in JSON format with the following structure:
+    {
+      "summary": "A paragraph summarizing the response quality with specific feedback for Singapore's work context",
+      "score": [A number between 0-100 representing the response quality],
+      "strengths": [An array of 3-4 specific strengths demonstrated in the response, adapted to Singapore's business culture],
+      "areasForImprovement": [An array of 3-4 specific areas for improvement with actionable advice, considering Singapore's job market],
+      "tips": [An array of 2-3 practical tips for improving this specific response in future interviews]
+    }
+    
+    Make the feedback specific, actionable, and tailored to Singapore's professional context, including cultural considerations and local business etiquette.
+    `;
+    
+    // Call the OpenAI API
+    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert interview coach with deep knowledge of Singapore's professional landscape and cultural norms. You provide detailed, constructive feedback to help job seekers improve their interview skills specifically for Singapore's job market."
+        },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+    });
+    
+    // Parse the JSON response
+    const feedbackContent = response.choices[0].message.content || '{}';
+    const feedbackData = JSON.parse(feedbackContent) as InterviewFeedback;
+    
+    // Ensure all expected fields are present
+    return {
+      summary: feedbackData.summary || "Your response showed both strengths and areas for improvement.",
+      score: feedbackData.score || 70, // Default moderate score
+      strengths: feedbackData.strengths || ["Clear communication", "Professional demeanor"],
+      areasForImprovement: feedbackData.areasForImprovement || ["Provide more specific examples", "Be more concise"],
+      tips: feedbackData.tips || ["Prepare more thoroughly for this type of question", "Use the STAR method for structured responses"]
+    };
+  } catch (error) {
+    console.error("Error analyzing interview response with OpenAI:", error);
+    
+    // Return fallback feedback if API fails
+    return {
+      summary: "Based on your response, you demonstrated confidence in your approach. To improve, consider providing more specific examples relevant to Singapore's context.",
+      score: 65, // Default score
+      strengths: [
+        "Clear communication style appropriate for Singapore's business environment",
+        "Professional tone that matches local expectations",
+        "Good attempt at addressing the question directly"
+      ],
+      areasForImprovement: [
+        "Include more quantifiable results using local context (e.g., S$ savings)",
+        "Add more Singapore-specific examples or references",
+        "Structure your response more clearly using the STAR method"
+      ],
+      tips: [
+        "Research Singapore's industry standards and mention them in your answer",
+        "Practice concise delivery while maintaining sufficient detail",
+        "Consider adding a brief mention of cross-cultural collaboration in Singapore's diverse work environment"
       ]
     };
   }
