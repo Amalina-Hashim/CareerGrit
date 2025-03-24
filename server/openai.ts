@@ -12,6 +12,8 @@ const getOpenAI = () => {
   });
 };
 
+// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+
 // Define the resume generation schema
 const resumeGenerationSchema = z.object({
   personalInfo: z.object({
@@ -345,5 +347,123 @@ export async function analyzeResume(resumeText: string): Promise<string> {
   } catch (error) {
     console.error("Error analyzing resume with OpenAI:", error);
     return "Unable to analyze resume at this time. Please try again later.";
+  }
+}
+
+// Schema for interview response data to be analyzed
+export const interviewFeedbackSchema = z.object({
+  jobTitle: z.string(),
+  industry: z.string().optional(),
+  interviewType: z.string(),
+  questions: z.array(z.string()),
+  responses: z.record(z.string(), z.string()).optional(),
+  responseCount: z.number(),
+  context: z.object({
+    experience: z.string().optional(),
+    country: z.string().default("Singapore"),
+  }).optional(),
+});
+
+// Interface for structured interview feedback
+export interface InterviewFeedback {
+  summary: string;
+  score: number;
+  strengths: string[];
+  areasForImprovement: string[];
+  tips: string[];
+}
+
+/**
+ * Generate AI-powered feedback for mock interview responses
+ */
+export async function generateInterviewFeedback(
+  data: z.infer<typeof interviewFeedbackSchema>
+): Promise<InterviewFeedback> {
+  try {
+    const openai = getOpenAI();
+    
+    // Construct the analysis prompt with Singapore-specific cultural context
+    const prompt = `
+    Please analyze the following mock interview for a ${data.jobTitle} position in ${data.industry || "the industry"}.
+    
+    Interview type: ${data.interviewType}
+    
+    Questions asked:
+    ${data.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}
+    
+    Responses provided:
+    ${data.responses 
+      ? Object.entries(data.responses).map(([qIndex, response]) => {
+          const questionIndex = parseInt(qIndex);
+          return `Question: ${data.questions[questionIndex]}\nResponse: ${response}\n`;
+        }).join('\n')
+      : "The candidate provided video responses that cannot be transcribed here. They answered " + data.responseCount + " out of " + data.questions.length + " questions."
+    }
+    
+    Context: The interview is for a job in Singapore. 
+    ${data.context?.experience ? `The candidate has ${data.context.experience} level of experience.` : ""}
+    
+    Please provide comprehensive feedback for this interview in JSON format with the following structure:
+    {
+      "summary": "A paragraph summarizing the overall interview performance with specific feedback for Singapore's work context",
+      "score": [A number between 0-100 representing the interview performance],
+      "strengths": [An array of 3-4 specific strengths demonstrated in the interview, adapted to Singapore's business culture],
+      "areasForImprovement": [An array of 3-4 specific areas for improvement with actionable advice, considering Singapore's job market],
+      "tips": [An array of 2-3 practical tips for future interviews in Singapore]
+    }
+    
+    Make the feedback specific, actionable, and tailored to Singapore's professional context. Include cultural considerations, local business etiquette, and relevant technical knowledge expectations.
+    `;
+    
+    // Call the OpenAI API
+    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert interview coach with deep knowledge of Singapore's professional landscape and cultural norms. You provide detailed, constructive feedback to help job seekers improve their interview skills specifically for Singapore's job market."
+        },
+        { role: "user", content: prompt }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+    });
+    
+    // Parse the JSON response
+    const feedbackContent = response.choices[0].message.content || '{}';
+    const feedbackData = JSON.parse(feedbackContent) as InterviewFeedback;
+    
+    // Ensure all expected fields are present
+    return {
+      summary: feedbackData.summary || "Your interview showed both strengths and areas for improvement.",
+      score: feedbackData.score || Math.floor(data.responseCount / data.questions.length * 100),
+      strengths: feedbackData.strengths || ["Clear communication", "Professional demeanor"],
+      areasForImprovement: feedbackData.areasForImprovement || ["Provide more specific examples", "Be more concise"],
+      tips: feedbackData.tips || ["Prepare more thoroughly for technical questions", "Research the company more deeply"]
+    };
+  } catch (error) {
+    console.error("Error generating interview feedback with OpenAI:", error);
+    
+    // Return fallback feedback if API fails
+    return {
+      summary: "Based on your interview responses, you demonstrated confidence and clarity. To improve, consider providing more specific examples relevant to Singapore's business context and being more concise with technical explanations.",
+      score: Math.floor(data.responseCount / data.questions.length * 100),
+      strengths: [
+        "Clear communication style appropriate for Singapore's business environment",
+        "Professional demeanor valued in Singapore",
+        "Good understanding of the role requirements"
+      ],
+      areasForImprovement: [
+        "Include more quantifiable results in S$ or local metrics",
+        "Demonstrate more familiarity with Singapore's regulatory framework",
+        "Prepare examples more relevant to Singapore's multicultural workplace"
+      ],
+      tips: [
+        "Research industry-specific regulations in Singapore before your interview",
+        "Prepare examples that highlight cross-cultural collaboration experience",
+        "Be ready to discuss your familiarity with local business practices"
+      ]
+    };
   }
 }

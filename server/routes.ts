@@ -672,6 +672,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Analyze mock interview with AI
+  app.post("/api/tools/analyze-interview", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const { jobTitle, industry, interviewType, questions, responses, responseCount, experience } = req.body;
+      
+      // Use OpenAI to generate feedback
+      const { generateInterviewFeedback } = await import("./openai");
+      const feedback = await generateInterviewFeedback({
+        jobTitle,
+        industry,
+        interviewType,
+        questions,
+        responses,
+        responseCount: responseCount || (responses ? Object.keys(responses).length : 0),
+        context: {
+          experience,
+          country: "Singapore"
+        }
+      });
+      
+      res.json(feedback);
+    } catch (error) {
+      console.error("Error analyzing interview:", error);
+      res.status(500).json({ 
+        error: "Failed to analyze interview",
+        // Provide fallback feedback
+        fallback: {
+          summary: "Based on your interview responses, you demonstrated confidence and clarity. To improve, consider providing more specific examples relevant to Singapore's business context.",
+          score: 70,
+          strengths: [
+            "Clear communication style appropriate for Singapore's business environment",
+            "Professional demeanor valued in Singapore",
+            "Good understanding of role requirements"
+          ],
+          areasForImprovement: [
+            "Include more quantifiable results in S$ or local metrics",
+            "Demonstrate more familiarity with Singapore's regulatory framework",
+            "Prepare examples more relevant to Singapore's multicultural workplace"
+          ],
+          tips: [
+            "Research industry-specific regulations in Singapore before your interview",
+            "Prepare examples that highlight cross-cultural collaboration experience"
+          ]
+        }
+      });
+    }
+  });
+  
   // Save mock interview results
   app.post("/api/tools/save-interview", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
