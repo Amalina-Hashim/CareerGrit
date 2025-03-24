@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FileText, CheckCircle, Download, Edit } from "lucide-react";
+import { Plus, Trash2, FileText, CheckCircle, Download, Edit, Loader2 } from "lucide-react";
 
 interface ResumeSection {
   type: string;
@@ -48,6 +48,129 @@ export default function ResumeBuilder() {
   }[]>([{ title: "", institution: "", dates: "", description: "" }]);
   const [resumeSections, setResumeSections] = useState<ResumeSection[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isEditingExistingResume, setIsEditingExistingResume] = useState(false);
+  
+  // Get the user ID from local storage
+  const getUserId = () => {
+    const user = JSON.parse(localStorage.getItem("career_grit_user") || "{}");
+    return user?.id;
+  };
+  
+  // Fetch the latest resume
+  const { data: latestResume, isLoading: resumeLoading } = useQuery({
+    queryKey: [`/api/users/${getUserId()}/latest-resume`],
+    queryFn: async () => {
+      const userId = getUserId();
+      if (!userId) return null;
+      
+      const res = await apiRequest("GET", `/api/users/${userId}/latest-resume`);
+      return await res.json();
+    },
+    enabled: !!getUserId(), // Only run if user ID exists
+  });
+  
+  // Extract resume data from sections when latestResume is loaded
+  useEffect(() => {
+    if (latestResume && latestResume.content && Array.isArray(latestResume.content)) {
+      // If we're already in the preview step, don't re-populate the form
+      if (step === "preview" && !isEditingExistingResume) return;
+      
+      const extractedData = extractResumeData(latestResume.content);
+      
+      if (extractedData.personalInfo) {
+        setName(extractedData.personalInfo.name || "");
+        setEmail(extractedData.personalInfo.email || "");
+        setPhone(extractedData.personalInfo.phone || "");
+        setLocation(extractedData.personalInfo.location || "");
+      }
+      
+      if (extractedData.summary) {
+        setSummary(extractedData.summary);
+      }
+      
+      if (extractedData.skills && extractedData.skills.length > 0) {
+        setSkills(extractedData.skills);
+      }
+      
+      if (extractedData.workExperience && extractedData.workExperience.length > 0) {
+        setWorkExperience(extractedData.workExperience);
+      }
+      
+      if (extractedData.education && extractedData.education.length > 0) {
+        setEducation(extractedData.education);
+      }
+      
+      // If we're editing an existing resume, set the step to form
+      if (isEditingExistingResume) {
+        setStep("form");
+        setIsEditingExistingResume(false); // Reset the flag
+      }
+    }
+  }, [latestResume, isEditingExistingResume]);
+  
+  // Extract data from resume sections
+  const extractResumeData = (sections: ResumeSection[]) => {
+    const result: any = {
+      personalInfo: {},
+      summary: "",
+      skills: [],
+      workExperience: [],
+      education: []
+    };
+    
+    sections.forEach(section => {
+      if (section.type === "header") {
+        // Parse personal info from header content
+        if (typeof section.content === "string") {
+          // Name is typically in the header
+          result.personalInfo.name = section.content;
+        }
+      } else if (section.type === "contact") {
+        // Contact info section
+        if (Array.isArray(section.content)) {
+          section.content.forEach(item => {
+            if (item.includes("@")) {
+              result.personalInfo.email = item.trim();
+            } else if (item.includes("+") || /\d{8,}/.test(item)) {
+              result.personalInfo.phone = item.trim();
+            } else {
+              result.personalInfo.location = item.trim();
+            }
+          });
+        }
+      } else if (section.type === "summary") {
+        // Summary section
+        if (typeof section.content === "string") {
+          result.summary = section.content;
+        }
+      } else if (section.type === "skills") {
+        // Skills section
+        if (Array.isArray(section.content)) {
+          result.skills = section.content;
+        } else if (typeof section.content === "string") {
+          result.skills = section.content.split(",").map(skill => skill.trim());
+        }
+      } else if (section.type === "experience" && section.items) {
+        // Work experience
+        result.workExperience = section.items.map(item => ({
+          title: item.title || "",
+          company: item.company || "",
+          dates: item.dates || "",
+          description: item.description || ""
+        }));
+      } else if (section.type === "education" && section.items) {
+        // Education
+        result.education = section.items.map(item => ({
+          title: item.title || "",
+          institution: item.institution || "",
+          dates: item.dates || "",
+          description: item.description || ""
+        }));
+      }
+    });
+    
+    return result;
+  };
 
   // Mutation to update user progress
   const updateUserProgress = useMutation({
@@ -194,12 +317,28 @@ export default function ResumeBuilder() {
     setResumeSections([]);
     setSuggestions([]);
   };
+  
+  // Handle edit existing resume
+  const handleEditResume = () => {
+    // Set flag to indicate we're editing an existing resume
+    setIsEditingExistingResume(true);
+    // This will trigger the useEffect to populate the form with the existing resume data
+    setStep("form");
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <h1 className="text-2xl font-bold text-[#4A4A4A]">AI Resume Builder</h1>
       </div>
+
+      {/* Display loading indicator while fetching existing resume data */}
+      {resumeLoading && (
+        <div className="flex justify-center items-center p-8">
+          <Loader2 className="h-8 w-8 text-primary animate-spin" />
+          <span className="ml-2">Loading your previous resume data...</span>
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-6">
@@ -507,9 +646,9 @@ export default function ResumeBuilder() {
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-semibold text-[#4A4A4A]">Your Resume</h2>
                 <div className="flex space-x-2">
-                  <Button variant="outline" onClick={handleReset}>
+                  <Button variant="outline" onClick={handleEditResume}>
                     <Edit className="mr-2 h-4 w-4" />
-                    Edit
+                    Edit Resume
                   </Button>
                   <Button className="bg-[#4A90E2] hover:bg-opacity-90">
                     <Download className="mr-2 h-4 w-4" />
