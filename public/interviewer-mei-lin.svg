@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="200" cy="200" r="190" fill="#f5f5f5"/>
+  
+  <!-- Neck -->
+  <path d="M160 320 Q200 335 240 320 L240 370 L160 370 Z" fill="#f2d2bd"/>
+  
+  <!-- Professional attire - blazer -->
+  <path d="M120 330 L120 400 L280 400 L280 330 Q260 340 240 350 L240 370 L160 370 L160 350 Q140 340 120 330 Z" fill="#2c3e50"/>
+  
+  <!-- Blouse/shirt -->
+  <path d="M160 340 L160 400 L240 400 L240 340 Q220 350 200 350 Q180 350 160 340 Z" fill="#ecf0f1"/>
+  
+  <!-- Face -->
+  <ellipse cx="200" cy="190" rx="120" ry="140" fill="#f2d2bd"/>
+  
+  <!-- Hair - more realistic Asian style -->
+  <path d="M85 180 Q120 80 200 80 Q280 80 315 180 Q315 80 250 40 Q180 20 120 60 Q85 100 85 180 Z" fill="#1a1a1a"/>
+  
+  <!-- Side hair strands -->
+  <path d="M85 180 Q85 220 100 260 L120 260 Q95 220 95 180 Z" fill="#1a1a1a"/>
+  <path d="M315 180 Q315 220 300 260 L280 260 Q305 220 305 180 Z" fill="#1a1a1a"/>
+  
+  <!-- Eyebrows -->
+  <path d="M145 150 Q170 140 195 150" stroke="#1a1a1a" stroke-width="3" fill="none"/>
+  <path d="M205 150 Q230 140 255 150" stroke="#1a1a1a" stroke-width="3" fill="none"/>
+  
+  <!-- Eyes - almond shaped for Asian features -->
+  <g>
+    <!-- Left eye -->
+    <path d="M150 170 Q170 160 190 170 Q170 180 150 170 Z" fill="#1a1a1a"/>
+    <circle cx="170" cy="167" r="3" fill="#ffffff"/>
+    
+    <!-- Right eye -->
+    <path d="M210 170 Q230 160 250 170 Q230 180 210 170 Z" fill="#1a1a1a"/>
+    <circle cx="230" cy="167" r="3" fill="#ffffff"/>
+  </g>
+  
+  <!-- Nose -->
+  <path d="M195 180 L190 210 L210 210 Z" fill="#e0b088" opacity="0.5"/>
+  
+  <!-- Mouth -->
+  <path d="M170 230 Q200 245 230 230" stroke="#c13646" stroke-width="2" fill="none"/>
+  <path d="M170 231 Q200 245 230 231" fill="#c13646" opacity="0.5"/>
+  
+  <!-- Ears -->
+  <path d="M85 180 Q80 190 85 200 Q90 205 95 200 Q100 190 95 180 Z" fill="#f2d2bd"/>
+  <path d="M315 180 Q320 190 315 200 Q310 205 305 200 Q300 190 305 180 Z" fill="#f2d2bd"/>
+  
+  <!-- Pearl earrings -->
+  <circle cx="90" cy="195" r="5" fill="#ffffff" stroke="#cccccc" stroke-width="1"/>
+  <circle cx="310" cy="195" r="5" fill="#ffffff" stroke="#cccccc" stroke-width="1"/>
+  
+  <!-- Necklace -->
+  <path d="M160 320 Q200 335 240 320" stroke="#f0c420" stroke-width="2" fill="none"/>
+  <circle cx="200" cy="328" r="3" fill="#f0c420"/>
+</svg>

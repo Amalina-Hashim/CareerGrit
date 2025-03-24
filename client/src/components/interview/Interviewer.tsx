@@ -6,6 +6,7 @@ interface InterviewerProps {
   speaking?: boolean;
   onFinishedSpeaking?: () => void;
   className?: string;
+  avatarType?: "svg" | "photo" | "video";
 }
 
 export const Interviewer: React.FC<InterviewerProps> = ({
@@ -13,6 +14,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   speaking = true,
   onFinishedSpeaking,
   className = "",
+  avatarType = "photo"
 }) => {
   const [displayedText, setDisplayedText] = useState("");
   const [isSpeaking, setIsSpeaking] = useState(speaking);
@@ -50,11 +52,15 @@ export const Interviewer: React.FC<InterviewerProps> = ({
 
   return (
     <div className={`flex flex-col items-center ${className}`}>
-      <InterviewerAvatar speaking={isSpeaking} className="w-32 h-32 mb-4" />
+      <InterviewerAvatar 
+        speaking={isSpeaking} 
+        className="w-32 h-32 mb-4"
+        avatarType={avatarType}
+      />
       
       <div className="p-4 bg-blue-50 rounded-lg max-w-lg w-full relative">
         {/* Singaporean interviewer name & role */}
-        <div className="font-medium text-blue-700 mb-2">Mei Lin | Interviewer</div>
+        <div className="font-medium text-blue-700 mb-2">Mei Lin | Career Coach</div>
         
         <div className="text-gray-800">
           {displayedText}
