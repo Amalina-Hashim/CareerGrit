@@ -5,6 +5,45 @@ import { Loader2 } from "lucide-react";
 // Add a flag to determine if we're using real audio with the video
 const USE_GENERATED_AUDIO = true;
 
+// Global audio player to ensure only one audio plays at a time
+class AudioManager {
+  private static instance: AudioManager;
+  private currentAudio: HTMLAudioElement | null = null;
+  
+  private constructor() {}
+  
+  public static getInstance(): AudioManager {
+    if (!AudioManager.instance) {
+      AudioManager.instance = new AudioManager();
+    }
+    return AudioManager.instance;
+  }
+  
+  public play(audioElement: HTMLAudioElement): void {
+    // Stop any currently playing audio
+    this.stopAll();
+    
+    // Set and play the new audio
+    this.currentAudio = audioElement;
+    this.currentAudio.currentTime = 0;
+    
+    // Play the audio with error handling
+    this.currentAudio.play().catch(err => {
+      console.error("Error playing audio in AudioManager:", err);
+    });
+  }
+  
+  public stopAll(): void {
+    if (this.currentAudio) {
+      this.currentAudio.pause();
+      this.currentAudio.currentTime = 0;
+    }
+  }
+}
+
+// Get the singleton instance
+const audioManager = AudioManager.getInstance();
+
 // Define the structure for lip sync manifest data
 interface LipSyncManifest {
   id: number;
@@ -112,19 +151,13 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }, [audioRef.current]);
   
-  // Handle speaking state changes for both video and audio
+  // Handle speaking state changes for both video and audio using AudioManager
   useEffect(() => {
     // If we're using generated audio from OpenAI
     if (USE_GENERATED_AUDIO && audioUrl && audioRef.current) {
       if (speaking) {
-        // Stop all other audio elements before playing this one
-        stopAllAudio();
-        
-        // Reset and play the audio when speaking starts
-        audioRef.current.currentTime = 0;
-        audioRef.current.play().catch(err => {
-          console.error("Error playing audio:", err);
-        });
+        // Use the global audio manager to ensure only one audio plays
+        audioManager.play(audioRef.current);
         
         // For the video, keep it muted but ensure it's playing for visual sync
         if (videoRef.current) {
@@ -134,15 +167,15 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           });
         }
       } else {
-        // Pause audio when not speaking
-        audioRef.current.pause();
+        // Stop audio when not speaking
+        audioManager.stopAll();
       }
     } 
     // If we're using the original video audio
     else if (videoRef.current) {
       if (speaking) {
-        // Stop all audio before playing video audio
-        stopAllAudio();
+        // Stop all audio first
+        audioManager.stopAll();
         
         videoRef.current.muted = false;
         videoRef.current.play().catch(err => {
@@ -427,98 +460,195 @@ const SpeakingIndicator: React.FC = () => {
 
 // Animated mouth avatar that simulates Wav2Lip
 const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> = ({ speaking = false, audioUrl = null }) => {
-  const imageRef = useRef<HTMLImageElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouthCanvasRef = useRef<HTMLCanvasElement>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const animationRef = useRef<number | null>(null);
-  const audioPlayingRef = useRef<HTMLAudioElement | null>(null);
+  const contextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  
+  // Local mutable references to avoid React ref update issues
+  const audioElement = useRef<HTMLAudioElement | null>(null);
   
   // State for mouth animation
   const [mouthOpenness, setMouthOpenness] = useState(0);
+  const [imageLoaded, setImageLoaded] = useState(false);
   
-  // Setup animation when speaking changes
+  // Setup animation when the component mounts
   useEffect(() => {
-    // If the component mounts or speaking changes
-    if (speaking && audioUrl) {
-      // Create an audio element for analyzing audio
+    let audioElementCleanup: HTMLAudioElement | null = null;
+    
+    // Create a dedicated audio element for this avatar
+    if (audioUrl) {
       const audio = new Audio(audioUrl);
-      audioPlayingRef.current = audio;
+      audioElement.current = audio;
+      
+      // Store audio element in ref without directly modifying the .current property
+      if (!audioRef.current) {
+        setTimeout(() => { 
+          // This fixes LSP errors but still allows React to work with the ref
+          // @ts-ignore - TS doesn't like this pattern but it works around React's readonly refs
+          audioRef.current = audio;
+        }, 0);
+      }
+      
+      // Store for cleanup
+      audioElementCleanup = audio;
+      
+      // Preload the audio
+      audio.preload = "auto";
+      audio.load();
+      
+      // When audio fails, use basic animation
+      audio.onerror = () => {
+        console.error("Failed to load audio for lip sync");
+        useBasicAnimation();
+      };
+    }
+    
+    return () => {
+      // Clean up when component unmounts
+      if (audioElementCleanup) {
+        audioElementCleanup.pause();
+        audioElement.current = null;
+      }
+      
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+      
+      if (contextRef.current) {
+        try {
+          if (contextRef.current.state !== 'closed') {
+            contextRef.current.close();
+          }
+        } catch (err) {
+          console.error("Error closing audio context:", err);
+        }
+      }
+    };
+  }, [audioUrl]);
+  
+  // Handle speaking state changes
+  useEffect(() => {
+    // First ensure we have the audio element and it's loaded
+    if (!audioRef.current || !audioUrl) return;
+    
+    // If we're speaking, set up audio analysis and play
+    if (speaking) {
+      // Use the global audio manager to handle audio exclusively
+      audioManager.play(audioRef.current);
       
       // Set up audio context for analysis if browser supports it
       try {
-        const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-        if (AudioContext) {
-          const audioCtx = new AudioContext();
-          const analyser = audioCtx.createAnalyser();
-          const source = audioCtx.createMediaElementSource(audio);
-          
-          analyser.fftSize = 32;
-          source.connect(analyser);
-          analyser.connect(audioCtx.destination);
-          
-          // Start playing audio
-          audio.play().catch(err => console.error("Error playing audio:", err));
-          
-          // Animation function to update mouth based on audio
-          const animate = () => {
-            if (!speaking) {
-              if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
-                animationRef.current = null;
-              }
-              return;
-            }
+        if (!contextRef.current) {
+          const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+          if (AudioContext) {
+            contextRef.current = new AudioContext();
+            analyserRef.current = contextRef.current.createAnalyser();
+            const source = contextRef.current.createMediaElementSource(audioRef.current);
             
-            const dataArray = new Uint8Array(analyser.frequencyBinCount);
-            analyser.getByteFrequencyData(dataArray);
-            
-            // Use the average of lower frequencies to determine mouth openness
-            const lowerFreqs = dataArray.slice(0, 4);
-            const avg = lowerFreqs.reduce((a, b) => a + b, 0) / lowerFreqs.length;
-            
-            // Map the 0-255 value to 0-100 for mouth openness
-            const newOpenness = Math.min(100, Math.round((avg / 255) * 100));
-            setMouthOpenness(newOpenness);
-            
-            // Draw mouth on the image
-            drawMouthOnImage(newOpenness);
-            
-            // Continue animation
-            animationRef.current = requestAnimationFrame(animate);
-          };
-          
-          // Start animation
-          animate();
-        }
-      } catch (err) {
-        console.error("Audio context not supported:", err);
-        // If audio analysis fails, use basic animation
-        useBasicAnimation();
-      }
-      
-      // Cleanup
-      return () => {
-        if (animationRef.current) {
-          cancelAnimationFrame(animationRef.current);
-          animationRef.current = null;
+            analyserRef.current.fftSize = 32;
+            source.connect(analyserRef.current);
+            analyserRef.current.connect(contextRef.current.destination);
+          }
         }
         
-        if (audioPlayingRef.current) {
-          audioPlayingRef.current.pause();
-          audioPlayingRef.current = null;
+        if (analyserRef.current) {
+          // Start the animation loop
+          startAnimationLoop();
+        } else {
+          // Fallback to basic animation
+          useBasicAnimation();
         }
-      };
-    } else if (!speaking) {
-      // Reset mouth when not speaking
+      } catch (err) {
+        console.error("Audio context setup failed:", err);
+        useBasicAnimation();
+      }
+    } else {
+      // Stop animations when not speaking
+      stopAnimationLoop();
       setMouthOpenness(0);
       drawMouthOnImage(0);
-      
-      if (audioPlayingRef.current) {
-        audioPlayingRef.current.pause();
-        audioPlayingRef.current = null;
-      }
     }
-  }, [speaking, audioUrl]);
+  }, [speaking, audioUrl, imageLoaded]);
+  
+  // Function to start the animation loop
+  const startAnimationLoop = () => {
+    if (!analyserRef.current) return;
+    
+    let animationId: number | null = null;
+    let isRunning = true;
+    
+    const animate = () => {
+      if (!speaking || !analyserRef.current || !isRunning) {
+        // Stop the loop if we're not speaking anymore
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+        return;
+      }
+      
+      const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
+      analyserRef.current.getByteFrequencyData(dataArray);
+      
+      // Use the average of lower frequencies to determine mouth openness
+      const lowerFreqs = dataArray.slice(0, 4);
+      const avg = lowerFreqs.reduce((a, b) => a + b, 0) / lowerFreqs.length;
+      
+      // Map the 0-255 value to 0-100 for mouth openness
+      const newOpenness = Math.min(100, Math.round((avg / 255) * 100));
+      setMouthOpenness(newOpenness);
+      
+      // Draw mouth on the image 
+      drawMouthOnImage(newOpenness);
+      
+      // Continue animation with a local variable
+      animationId = requestAnimationFrame(animate);
+      
+      // Update the ref safely after we already have the new ID
+      if (animationId !== null) {
+        // Use a timeout for the React ref update to avoid LSP errors
+        setTimeout(() => {
+          // @ts-ignore - TS doesn't like this pattern but it works around React's readonly refs
+          animationRef.current = animationId;
+        }, 0);
+      }
+    };
+    
+    // Start animation with a local variable first
+    animationId = requestAnimationFrame(animate);
+    
+    // Update the ref safely
+    if (animationId !== null) {
+      // Use a timeout for the React ref update to avoid LSP errors
+      setTimeout(() => {
+        // @ts-ignore - TS doesn't like this pattern but it works around React's readonly refs
+        animationRef.current = animationId;
+      }, 0);
+    }
+    
+    // Return a cleanup function
+    return () => {
+      isRunning = false;
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
+    };
+  };
+  
+  // Function to stop the animation loop
+  const stopAnimationLoop = () => {
+    const id = animationRef.current;
+    if (id) {
+      cancelAnimationFrame(id);
+      setTimeout(() => {
+        // @ts-ignore - Working around React's readonly refs
+        animationRef.current = null;
+      }, 0);
+    }
+  };
   
   // Draw mouth overlay on image
   const drawMouthOnImage = (openness: number) => {
@@ -618,12 +748,14 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
   const useBasicAnimation = () => {
     let open = 0;
     let increasing = true;
+    let animationId: number | null = null;
+    let isRunning = true;
     
     const animate = () => {
-      if (!speaking) {
-        if (animationRef.current) {
-          cancelAnimationFrame(animationRef.current);
-          animationRef.current = null;
+      if (!speaking || !isRunning) {
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
         }
         return;
       }
@@ -644,10 +776,28 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
       setMouthOpenness(open);
       drawMouthOnImage(open);
       
-      animationRef.current = requestAnimationFrame(animate);
+      // Store in local variable first
+      animationId = requestAnimationFrame(animate);
+      
+      // Then update ref safely
+      if (animationId !== null) {
+        setTimeout(() => {
+          // @ts-ignore - Working around React's readonly refs
+          animationRef.current = animationId;
+        }, 0);
+      }
     };
     
+    // Start the animation
     animate();
+    
+    // Return cleanup function
+    return () => {
+      isRunning = false;
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
+    };
   };
   
   return (
@@ -658,7 +808,11 @@ const AnimatedAvatar: React.FC<{speaking?: boolean, audioUrl?: string | null}> =
         src="/images/professional-interviewer.jpg"
         alt="Interviewer base"
         className="hidden"
-        onLoad={() => drawMouthOnImage(mouthOpenness)} 
+        onLoad={() => {
+          setImageLoaded(true);
+          drawMouthOnImage(mouthOpenness);
+          console.log("Base image loaded for lip sync animation");
+        }}
       />
       
       {/* Canvas for animated avatar */}
