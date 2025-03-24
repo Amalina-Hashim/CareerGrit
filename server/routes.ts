@@ -41,7 +41,7 @@ const validateRequest = (schema: any) => {
   };
 };
 
-// Mock authentication middleware
+// JWT Authentication middleware
 const authenticate = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -50,18 +50,12 @@ const authenticate = async (req: AuthenticatedRequest, res: Response, next: Next
 
   const token = authHeader.split(" ")[1];
   try {
-    // For demo purposes, we'll use a simple token format: userId:role
-    const [userId, role] = token.split(":");
-    if (!userId || !role) {
+    const decoded = await storage.verifyToken(token);
+    if (!decoded) {
       return res.status(401).json({ message: "Invalid token" });
     }
 
-    const user = await storage.getUser(parseInt(userId));
-    if (!user || user.role !== role) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
-
-    req.user = { id: user.id, role: user.role };
+    req.user = { id: decoded.id, role: decoded.role };
     next();
   } catch (error) {
     return res.status(401).json({ message: "Authentication failed" });
@@ -94,7 +88,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      const token = `${user.id}:${user.role}`;
+      // Generate JWT token
+      const token = storage.generateToken(user);
+      
       res.json({
         token,
         user: {
@@ -121,7 +117,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const user = await storage.createUser(userData);
-      const token = `${user.id}:${user.role}`;
+      // Generate JWT token
+      const token = storage.generateToken(user);
       
       res.status(201).json({
         token,

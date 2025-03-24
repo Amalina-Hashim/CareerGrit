@@ -1,25 +1,24 @@
-import {
-  User,
-  InsertUser,
-  Assessment,
-  InsertAssessment,
-  AssessmentResult,
-  InsertAssessmentResult,
-  Recommendation,
-  InsertRecommendation,
-  UserRecommendation,
-  InsertUserRecommendation,
-  Achievement,
-  InsertAchievement,
-  UserAchievement,
-  InsertUserAchievement,
-  CoachProfile,
-  InsertCoachProfile,
-  Appointment,
-  InsertAppointment,
+import { 
+  User, users, InsertUser, 
+  Assessment, assessments, InsertAssessment,
+  AssessmentResult, assessmentResults, InsertAssessmentResult,
+  Recommendation, recommendations, InsertRecommendation,
+  UserRecommendation, userRecommendations, InsertUserRecommendation,
+  Achievement, achievements, InsertAchievement,
+  UserAchievement, userAchievements, InsertUserAchievement,
+  CoachProfile, coachProfiles, InsertCoachProfile,
+  Appointment, appointments, InsertAppointment,
   LoginCredentials
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, isNull } from "drizzle-orm";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
+// Secret key for JWT signing
+const JWT_SECRET = process.env.JWT_SECRET || "career-grit-secret-key";
+
+// Storage interface defining all operations
 export interface IStorage {
   // User Management
   getUsers(): Promise<User[]>;
@@ -29,6 +28,8 @@ export interface IStorage {
   updateUser(id: number, userData: Partial<User>): Promise<User | undefined>;
   deleteUser(id: number): Promise<boolean>;
   authenticateUser(credentials: LoginCredentials): Promise<User | undefined>;
+  verifyToken(token: string): Promise<{ id: number, role: string } | null>;
+  generateToken(user: User): string;
 
   // Assessment Management
   getAssessments(): Promise<Assessment[]>;
@@ -84,485 +85,327 @@ export interface IStorage {
   deleteAppointment(id: number): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private assessments: Map<number, Assessment>;
-  private assessmentResults: Map<number, AssessmentResult>;
-  private recommendations: Map<number, Recommendation>;
-  private userRecommendations: Map<number, UserRecommendation>;
-  private achievements: Map<number, Achievement>;
-  private userAchievements: Map<number, UserAchievement>;
-  private coachProfiles: Map<number, CoachProfile>;
-  private appointments: Map<number, Appointment>;
-  
-  private currentIds: {
-    users: number;
-    assessments: number;
-    assessmentResults: number;
-    recommendations: number;
-    userRecommendations: number;
-    achievements: number;
-    userAchievements: number;
-    coachProfiles: number;
-    appointments: number;
-  };
-
-  constructor() {
-    this.users = new Map();
-    this.assessments = new Map();
-    this.assessmentResults = new Map();
-    this.recommendations = new Map();
-    this.userRecommendations = new Map();
-    this.achievements = new Map();
-    this.userAchievements = new Map();
-    this.coachProfiles = new Map();
-    this.appointments = new Map();
-    
-    this.currentIds = {
-      users: 1,
-      assessments: 1,
-      assessmentResults: 1,
-      recommendations: 1,
-      userRecommendations: 1,
-      achievements: 1,
-      userAchievements: 1,
-      coachProfiles: 1,
-      appointments: 1
-    };
-    
-    // Initialize with seed data
-    this.initializeSeedData();
-  }
-  
-  private initializeSeedData() {
-    // Create admin user
-    this.createUser({
-      email: "admin@careergrit.com",
-      password: "admin123",
-      firstName: "Admin",
-      lastName: "User",
-      role: "admin"
-    });
-    
-    // Create coach user
-    const coach = this.createUser({
-      email: "coach@careergrit.com",
-      password: "coach123",
-      firstName: "Career",
-      lastName: "Coach",
-      role: "coach"
-    });
-    
-    // Create coach profile
-    this.createCoachProfile({
-      userId: coach.id,
-      bio: "Experienced career coach with 10+ years in the industry",
-      specialties: ["Resume Review", "Interview Preparation", "Career Transitions"],
-      availability: {
-        monday: ["9:00", "10:00", "11:00", "13:00", "14:00", "15:00"],
-        tuesday: ["9:00", "10:00", "11:00", "13:00", "14:00", "15:00"],
-        wednesday: ["9:00", "10:00", "11:00", "13:00", "14:00", "15:00"],
-        thursday: ["9:00", "10:00", "11:00", "13:00", "14:00", "15:00"],
-        friday: ["9:00", "10:00", "11:00", "13:00", "14:00"]
-      }
-    });
-    
-    // Create regular user
-    this.createUser({
-      email: "user@example.com",
-      password: "user123",
-      firstName: "John",
-      lastName: "Smith",
-      role: "user"
-    });
-    
-    // Create assessments
-    this.createAssessment({
-      title: "Career Readiness Assessment",
-      description: "Evaluate your career readiness across multiple dimensions",
-      questions: [
-        {
-          id: 1,
-          text: "How comfortable are you with public speaking?",
-          type: "radio",
-          options: [
-            { id: 1, text: "Very comfortable - I enjoy it", value: 5 },
-            { id: 2, text: "Somewhat comfortable", value: 4 },
-            { id: 3, text: "Neutral", value: 3 },
-            { id: 4, text: "Somewhat uncomfortable", value: 2 },
-            { id: 5, text: "Very uncomfortable - I avoid it", value: 1 }
-          ]
-        },
-        {
-          id: 2,
-          text: "Rate your ability to analyze complex data:",
-          type: "radio",
-          options: [
-            { id: 1, text: "Highly proficient", value: 5 },
-            { id: 2, text: "Above average", value: 4 },
-            { id: 3, text: "Average", value: 3 },
-            { id: 4, text: "Below average", value: 2 },
-            { id: 5, text: "Not proficient", value: 1 }
-          ]
-        },
-        {
-          id: 3,
-          text: "Which skills would you like to develop further?",
-          type: "checkbox",
-          options: [
-            { id: 1, text: "Leadership", value: "leadership" },
-            { id: 2, text: "Technical skills", value: "technical" },
-            { id: 3, text: "Communication", value: "communication" },
-            { id: 4, text: "Project management", value: "project_management" },
-            { id: 5, text: "Creativity/innovation", value: "creativity" },
-            { id: 6, text: "Problem-solving", value: "problem_solving" }
-          ]
-        }
-      ],
-      enabled: true
-    });
-    
-    // Create recommendations
-    this.createRecommendation({
-      title: "Complete Resume Review",
-      description: "Get personalized feedback on your resume from AI and career experts.",
-      category: "skills",
-      priority: "high",
-      estimatedTimeMinutes: 20,
-      enabled: true
-    });
-    
-    this.createRecommendation({
-      title: "Practice Interview Skills",
-      description: "Schedule a mock interview session to prepare for your upcoming interviews.",
-      category: "skills",
-      priority: "critical",
-      estimatedTimeMinutes: 45,
-      enabled: true
-    });
-    
-    this.createRecommendation({
-      title: "Update LinkedIn Profile",
-      description: "Follow our guide to optimize your LinkedIn profile for better visibility.",
-      category: "networking",
-      priority: "high",
-      estimatedTimeMinutes: 30,
-      enabled: true
-    });
-    
-    // Create achievements
-    this.createAchievement({
-      title: "Assessment Completer",
-      description: "Completed your career assessment",
-      icon: "star",
-      criteria: { type: "assessment_completed", count: 1 }
-    });
-    
-    this.createAchievement({
-      title: "First Coaching Session",
-      description: "Completed your first coaching session",
-      icon: "calendar-check",
-      criteria: { type: "coaching_session_completed", count: 1 }
-    });
-    
-    this.createAchievement({
-      title: "Resume Master",
-      description: "Complete resume optimization",
-      icon: "file-alt",
-      criteria: { type: "resume_optimized", count: 1 }
-    });
-  }
-
+// PostgreSQL Database Storage implementation
+export class DatabaseStorage implements IStorage {
   // User Management
   async getUsers(): Promise<User[]> {
-    return Array.from(this.users.values());
+    return await db.select().from(users);
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.email.toLowerCase() === email.toLowerCase()
-    );
+    const result = await db.select().from(users).where(eq(users.email, email));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createUser(user: InsertUser): Promise<User> {
-    const id = this.currentIds.users++;
-    const timestamp = new Date();
-    const newUser: User = {
-      ...user,
-      id,
-      careerReadinessScore: 0,
-      createdAt: timestamp
-    };
-    this.users.set(id, newUser);
-    return newUser;
+  async createUser(userData: InsertUser): Promise<User> {
+    // Hash password before storing
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    
+    const result = await db.insert(users).values({
+      ...userData,
+      password: hashedPassword
+    }).returning();
+    
+    return result[0];
   }
 
   async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
-    const user = this.users.get(id);
-    if (!user) return undefined;
+    // If password is being updated, hash it
+    if (userData.password) {
+      userData.password = await bcrypt.hash(userData.password, 10);
+    }
     
-    const updatedUser = { ...user, ...userData };
-    this.users.set(id, updatedUser);
-    return updatedUser;
+    const result = await db
+      .update(users)
+      .set(userData)
+      .where(eq(users.id, id))
+      .returning();
+    
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async deleteUser(id: number): Promise<boolean> {
-    return this.users.delete(id);
+    const result = await db
+      .delete(users)
+      .where(eq(users.id, id))
+      .returning({ id: users.id });
+    
+    return result.length > 0;
   }
 
   async authenticateUser(credentials: LoginCredentials): Promise<User | undefined> {
     const user = await this.getUserByEmail(credentials.email);
-    if (user && user.password === credentials.password) {
-      return user;
+    
+    if (!user) {
+      return undefined;
     }
-    return undefined;
+    
+    const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
+    
+    return isPasswordValid ? user : undefined;
+  }
+
+  // JWT Token methods
+  generateToken(user: User): string {
+    return jwt.sign(
+      { id: user.id, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+  }
+
+  async verifyToken(token: string): Promise<{ id: number, role: string } | null> {
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET) as { id: number, role: string };
+      // Verify the user exists
+      const user = await this.getUser(decoded.id);
+      if (!user) {
+        return null;
+      }
+      return { id: decoded.id, role: decoded.role };
+    } catch (error) {
+      return null;
+    }
   }
 
   // Assessment Management
   async getAssessments(): Promise<Assessment[]> {
-    return Array.from(this.assessments.values());
+    return await db.select().from(assessments);
   }
 
   async getAssessment(id: number): Promise<Assessment | undefined> {
-    return this.assessments.get(id);
+    const result = await db.select().from(assessments).where(eq(assessments.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createAssessment(assessment: InsertAssessment): Promise<Assessment> {
-    const id = this.currentIds.assessments++;
-    const newAssessment: Assessment = { ...assessment, id };
-    this.assessments.set(id, newAssessment);
-    return newAssessment;
+  async createAssessment(assessmentData: InsertAssessment): Promise<Assessment> {
+    const result = await db.insert(assessments).values(assessmentData).returning();
+    return result[0];
   }
 
   async updateAssessment(id: number, assessmentData: Partial<Assessment>): Promise<Assessment | undefined> {
-    const assessment = this.assessments.get(id);
-    if (!assessment) return undefined;
+    const result = await db
+      .update(assessments)
+      .set(assessmentData)
+      .where(eq(assessments.id, id))
+      .returning();
     
-    const updatedAssessment = { ...assessment, ...assessmentData };
-    this.assessments.set(id, updatedAssessment);
-    return updatedAssessment;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async deleteAssessment(id: number): Promise<boolean> {
-    return this.assessments.delete(id);
+    const result = await db
+      .delete(assessments)
+      .where(eq(assessments.id, id))
+      .returning({ id: assessments.id });
+    
+    return result.length > 0;
   }
 
   // Assessment Results
   async getAssessmentResults(): Promise<AssessmentResult[]> {
-    return Array.from(this.assessmentResults.values());
+    return await db.select().from(assessmentResults);
   }
 
   async getUserAssessmentResults(userId: number): Promise<AssessmentResult[]> {
-    return Array.from(this.assessmentResults.values()).filter(
-      (result) => result.userId === userId
-    );
+    return await db.select().from(assessmentResults).where(eq(assessmentResults.userId, userId));
   }
 
   async getAssessmentResult(id: number): Promise<AssessmentResult | undefined> {
-    return this.assessmentResults.get(id);
+    const result = await db.select().from(assessmentResults).where(eq(assessmentResults.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createAssessmentResult(result: InsertAssessmentResult): Promise<AssessmentResult> {
-    const id = this.currentIds.assessmentResults++;
-    const newResult: AssessmentResult = { ...result, id, completedAt: null };
-    this.assessmentResults.set(id, newResult);
-    return newResult;
+  async createAssessmentResult(resultData: InsertAssessmentResult): Promise<AssessmentResult> {
+    const result = await db.insert(assessmentResults).values(resultData).returning();
+    return result[0];
   }
 
   async updateAssessmentResult(id: number, resultData: Partial<AssessmentResult>): Promise<AssessmentResult | undefined> {
-    const result = this.assessmentResults.get(id);
-    if (!result) return undefined;
+    const result = await db
+      .update(assessmentResults)
+      .set(resultData)
+      .where(eq(assessmentResults.id, id))
+      .returning();
     
-    const updatedResult = { ...result, ...resultData };
-    this.assessmentResults.set(id, updatedResult);
-    return updatedResult;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   // Recommendations Management
   async getRecommendations(): Promise<Recommendation[]> {
-    return Array.from(this.recommendations.values());
+    return await db.select().from(recommendations);
   }
 
   async getRecommendation(id: number): Promise<Recommendation | undefined> {
-    return this.recommendations.get(id);
+    const result = await db.select().from(recommendations).where(eq(recommendations.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createRecommendation(recommendation: InsertRecommendation): Promise<Recommendation> {
-    const id = this.currentIds.recommendations++;
-    const newRecommendation: Recommendation = { ...recommendation, id };
-    this.recommendations.set(id, newRecommendation);
-    return newRecommendation;
+  async createRecommendation(recommendationData: InsertRecommendation): Promise<Recommendation> {
+    const result = await db.insert(recommendations).values(recommendationData).returning();
+    return result[0];
   }
 
   async updateRecommendation(id: number, recommendationData: Partial<Recommendation>): Promise<Recommendation | undefined> {
-    const recommendation = this.recommendations.get(id);
-    if (!recommendation) return undefined;
+    const result = await db
+      .update(recommendations)
+      .set(recommendationData)
+      .where(eq(recommendations.id, id))
+      .returning();
     
-    const updatedRecommendation = { ...recommendation, ...recommendationData };
-    this.recommendations.set(id, updatedRecommendation);
-    return updatedRecommendation;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async deleteRecommendation(id: number): Promise<boolean> {
-    return this.recommendations.delete(id);
+    const result = await db
+      .delete(recommendations)
+      .where(eq(recommendations.id, id))
+      .returning({ id: recommendations.id });
+    
+    return result.length > 0;
   }
 
   // User Recommendations
   async getUserRecommendations(userId: number): Promise<UserRecommendation[]> {
-    return Array.from(this.userRecommendations.values()).filter(
-      (userRec) => userRec.userId === userId
-    );
+    return await db.select().from(userRecommendations).where(eq(userRecommendations.userId, userId));
   }
 
-  async createUserRecommendation(userRecommendation: InsertUserRecommendation): Promise<UserRecommendation> {
-    const id = this.currentIds.userRecommendations++;
-    const newUserRecommendation: UserRecommendation = { ...userRecommendation, id, completedAt: null };
-    this.userRecommendations.set(id, newUserRecommendation);
-    return newUserRecommendation;
+  async createUserRecommendation(userRecommendationData: InsertUserRecommendation): Promise<UserRecommendation> {
+    const result = await db.insert(userRecommendations).values(userRecommendationData).returning();
+    return result[0];
   }
 
   async updateUserRecommendation(id: number, userRecommendationData: Partial<UserRecommendation>): Promise<UserRecommendation | undefined> {
-    const userRecommendation = this.userRecommendations.get(id);
-    if (!userRecommendation) return undefined;
+    const result = await db
+      .update(userRecommendations)
+      .set(userRecommendationData)
+      .where(eq(userRecommendations.id, id))
+      .returning();
     
-    const updatedUserRecommendation = { ...userRecommendation, ...userRecommendationData };
-    this.userRecommendations.set(id, updatedUserRecommendation);
-    return updatedUserRecommendation;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   // Achievements
   async getAchievements(): Promise<Achievement[]> {
-    return Array.from(this.achievements.values());
+    return await db.select().from(achievements);
   }
 
   async getAchievement(id: number): Promise<Achievement | undefined> {
-    return this.achievements.get(id);
+    const result = await db.select().from(achievements).where(eq(achievements.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createAchievement(achievement: InsertAchievement): Promise<Achievement> {
-    const id = this.currentIds.achievements++;
-    const newAchievement: Achievement = { ...achievement, id };
-    this.achievements.set(id, newAchievement);
-    return newAchievement;
+  async createAchievement(achievementData: InsertAchievement): Promise<Achievement> {
+    const result = await db.insert(achievements).values(achievementData).returning();
+    return result[0];
   }
 
   async updateAchievement(id: number, achievementData: Partial<Achievement>): Promise<Achievement | undefined> {
-    const achievement = this.achievements.get(id);
-    if (!achievement) return undefined;
+    const result = await db
+      .update(achievements)
+      .set(achievementData)
+      .where(eq(achievements.id, id))
+      .returning();
     
-    const updatedAchievement = { ...achievement, ...achievementData };
-    this.achievements.set(id, updatedAchievement);
-    return updatedAchievement;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async deleteAchievement(id: number): Promise<boolean> {
-    return this.achievements.delete(id);
+    const result = await db
+      .delete(achievements)
+      .where(eq(achievements.id, id))
+      .returning({ id: achievements.id });
+    
+    return result.length > 0;
   }
 
   // User Achievements
   async getUserAchievements(userId: number): Promise<UserAchievement[]> {
-    return Array.from(this.userAchievements.values()).filter(
-      (userAchievement) => userAchievement.userId === userId
-    );
+    return await db.select().from(userAchievements).where(eq(userAchievements.userId, userId));
   }
 
-  async createUserAchievement(userAchievement: InsertUserAchievement): Promise<UserAchievement> {
-    const id = this.currentIds.userAchievements++;
-    const timestamp = new Date();
-    const newUserAchievement: UserAchievement = { 
-      ...userAchievement, 
-      id, 
-      earnedAt: timestamp 
-    };
-    this.userAchievements.set(id, newUserAchievement);
-    return newUserAchievement;
+  async createUserAchievement(userAchievementData: InsertUserAchievement): Promise<UserAchievement> {
+    const result = await db.insert(userAchievements).values(userAchievementData).returning();
+    return result[0];
   }
 
   // Coach Profiles
   async getCoachProfiles(): Promise<CoachProfile[]> {
-    return Array.from(this.coachProfiles.values());
+    return await db.select().from(coachProfiles);
   }
 
   async getCoachProfile(id: number): Promise<CoachProfile | undefined> {
-    return this.coachProfiles.get(id);
+    const result = await db.select().from(coachProfiles).where(eq(coachProfiles.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async getCoachProfileByUserId(userId: number): Promise<CoachProfile | undefined> {
-    return Array.from(this.coachProfiles.values()).find(
-      (profile) => profile.userId === userId
-    );
+    const result = await db.select().from(coachProfiles).where(eq(coachProfiles.userId, userId));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createCoachProfile(coachProfile: InsertCoachProfile): Promise<CoachProfile> {
-    const id = this.currentIds.coachProfiles++;
-    const newCoachProfile: CoachProfile = { 
-      ...coachProfile, 
-      id, 
-      rating: 0,
-      isApproved: false
-    };
-    this.coachProfiles.set(id, newCoachProfile);
-    return newCoachProfile;
+  async createCoachProfile(coachProfileData: InsertCoachProfile): Promise<CoachProfile> {
+    const result = await db.insert(coachProfiles).values(coachProfileData).returning();
+    return result[0];
   }
 
   async updateCoachProfile(id: number, coachProfileData: Partial<CoachProfile>): Promise<CoachProfile | undefined> {
-    const coachProfile = this.coachProfiles.get(id);
-    if (!coachProfile) return undefined;
+    const result = await db
+      .update(coachProfiles)
+      .set(coachProfileData)
+      .where(eq(coachProfiles.id, id))
+      .returning();
     
-    const updatedCoachProfile = { ...coachProfile, ...coachProfileData };
-    this.coachProfiles.set(id, updatedCoachProfile);
-    return updatedCoachProfile;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   // Appointments
   async getAppointments(): Promise<Appointment[]> {
-    return Array.from(this.appointments.values());
+    return await db.select().from(appointments);
   }
 
   async getUserAppointments(userId: number): Promise<Appointment[]> {
-    return Array.from(this.appointments.values()).filter(
-      (appointment) => appointment.userId === userId
-    );
+    return await db.select().from(appointments).where(eq(appointments.userId, userId));
   }
 
   async getCoachAppointments(coachId: number): Promise<Appointment[]> {
-    return Array.from(this.appointments.values()).filter(
-      (appointment) => appointment.coachId === coachId
-    );
+    return await db.select().from(appointments).where(eq(appointments.coachId, coachId));
   }
 
   async getAppointment(id: number): Promise<Appointment | undefined> {
-    return this.appointments.get(id);
+    const result = await db.select().from(appointments).where(eq(appointments.id, id));
+    return result.length > 0 ? result[0] : undefined;
   }
 
-  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
-    const id = this.currentIds.appointments++;
-    const newAppointment: Appointment = { 
-      ...appointment, 
-      id, 
-      notes: "",
-      feedback: ""
-    };
-    this.appointments.set(id, newAppointment);
-    return newAppointment;
+  async createAppointment(appointmentData: InsertAppointment): Promise<Appointment> {
+    const result = await db.insert(appointments).values(appointmentData).returning();
+    return result[0];
   }
 
   async updateAppointment(id: number, appointmentData: Partial<Appointment>): Promise<Appointment | undefined> {
-    const appointment = this.appointments.get(id);
-    if (!appointment) return undefined;
+    const result = await db
+      .update(appointments)
+      .set(appointmentData)
+      .where(eq(appointments.id, id))
+      .returning();
     
-    const updatedAppointment = { ...appointment, ...appointmentData };
-    this.appointments.set(id, updatedAppointment);
-    return updatedAppointment;
+    return result.length > 0 ? result[0] : undefined;
   }
 
   async deleteAppointment(id: number): Promise<boolean> {
-    return this.appointments.delete(id);
+    const result = await db
+      .delete(appointments)
+      .where(eq(appointments.id, id))
+      .returning({ id: appointments.id });
+    
+    return result.length > 0;
   }
 }
 
-export const storage = new MemStorage();
+// Export an instance of the database storage for use in the application
+export const storage = new DatabaseStorage();
