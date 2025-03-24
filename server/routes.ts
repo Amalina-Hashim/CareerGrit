@@ -679,7 +679,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
-      const { jobTitle, industry, interviewType, questions, responses, videoResponseUrls, feedback } = req.body;
+      const { jobTitle, industry, interviewType, questions, responses, videoResponseUrls, feedback, score } = req.body;
       
       const interviewData = {
         userId: req.user.id,
@@ -690,6 +690,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         responses,
         videoResponseUrls: videoResponseUrls || undefined,
         feedback: feedback || "",
+        score: score || 0,
       };
       
       const savedInterview = await storage.createUserInterview(interviewData);

@@ -100,7 +100,8 @@ export default function MockInterview() {
         questions: activeQuestions,
         responses,
         videoResponseUrls: Object.keys(videoResponseUrls).length > 0 ? videoResponseUrls : undefined,
-        feedback
+        feedback,
+        score: interviewScore
       };
       
       const res = await apiRequest("POST", "/api/tools/save-interview", data);
