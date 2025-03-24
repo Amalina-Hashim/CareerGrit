@@ -1,0 +1,378 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+export default function MockInterview() {
+  const { toast } = useToast();
+  const [step, setStep] = useState("prep");
+  const [jobTitle, setJobTitle] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [experience, setExperience] = useState("");
+  const [interviewType, setInterviewType] = useState("behavioral");
+  const [isRecording, setIsRecording] = useState(false);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [responses, setResponses] = useState<Record<number, string>>({});
+  const [feedback, setFeedback] = useState("");
+
+  // Mock interview questions by type
+  const interviewQuestions = {
+    behavioral: [
+      "Tell me about yourself and your background.",
+      "What are your greatest strengths and weaknesses?",
+      "Describe a challenging situation you faced at work and how you handled it.",
+      "Why are you interested in this position?",
+      "Where do you see yourself in 5 years?"
+    ],
+    technical: [
+      "Describe your technical skillset and experience with relevant technologies.",
+      "What development methodologies are you familiar with?",
+      "Describe a complex technical problem you solved recently.",
+      "How do you stay updated with industry trends and new technologies?",
+      "Explain how you would design a solution for [technical scenario]."
+    ],
+    situational: [
+      "How would you handle a disagreement with a team member?",
+      "Describe how you would prioritize multiple deadlines.",
+      "If you noticed a process that could be improved, how would you approach it?",
+      "How would you handle negative feedback from a manager?",
+      "Describe how you would handle an upset client or customer."
+    ]
+  };
+
+  const activeQuestions = interviewQuestions[interviewType as keyof typeof interviewQuestions];
+
+  // Generate mock interview mutation
+  const generateInterview = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/tools/mock-interview", data);
+      return await res.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Interview Generated",
+        description: "Your mock interview is ready to begin.",
+        variant: "default",
+      });
+      setStep("interview");
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to generate mock interview. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleStartInterview = () => {
+    if (!jobTitle) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter a job title.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    generateInterview.mutate({
+      jobTitle,
+      industry,
+      experience,
+      interviewType
+    });
+  };
+
+  const handleToggleRecording = () => {
+    setIsRecording(!isRecording);
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestion < activeQuestions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+      setIsRecording(false);
+    } else {
+      // End interview
+      setStep("feedback");
+      setFeedback("Your interview responses show confidence and clarity. Work on providing more specific examples of your achievements and quantifiable results. Your answers to behavioral questions were strong, but technical explanations could be more concise. Overall, you demonstrated good communication skills and a professional demeanor.");
+    }
+  };
+
+  const handleTextResponse = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setResponses({
+      ...responses,
+      [currentQuestion]: e.target.value
+    });
+  };
+
+  const handleStartOver = () => {
+    setStep("prep");
+    setCurrentQuestion(0);
+    setResponses({});
+    setFeedback("");
+    setIsRecording(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <h1 className="text-2xl font-bold text-[#4A4A4A]">Mock Interview Simulator</h1>
+      </div>
+
+      <Card>
+        <CardContent className="p-6">
+          {step === "prep" && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">Set Up Your Mock Interview</h2>
+                <p className="text-gray-600 mb-6">
+                  Prepare for your upcoming interviews by practicing with our AI-powered mock interview simulator. 
+                  Customize your session below to get targeted practice.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="job-title" className="text-[#4A4A4A]">Job Title</Label>
+                    <input
+                      id="job-title"
+                      type="text"
+                      value={jobTitle}
+                      onChange={(e) => setJobTitle(e.target.value)}
+                      className="w-full p-2 mt-1 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#4A90E2]"
+                      placeholder="e.g. Software Engineer"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="industry" className="text-[#4A4A4A]">Industry</Label>
+                    <input
+                      id="industry"
+                      type="text"
+                      value={industry}
+                      onChange={(e) => setIndustry(e.target.value)}
+                      className="w-full p-2 mt-1 border rounded-md focus:outline-none focus:ring-2 focus:ring-[#4A90E2]"
+                      placeholder="e.g. Technology"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="experience" className="text-[#4A4A4A]">Experience Level</Label>
+                    <Select value={experience} onValueChange={setExperience}>
+                      <SelectTrigger id="experience" className="w-full">
+                        <SelectValue placeholder="Select experience level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="entry">Entry Level (0-2 years)</SelectItem>
+                        <SelectItem value="mid">Mid Level (3-5 years)</SelectItem>
+                        <SelectItem value="senior">Senior Level (6+ years)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="interview-type" className="text-[#4A4A4A]">Interview Type</Label>
+                    <Select value={interviewType} onValueChange={setInterviewType}>
+                      <SelectTrigger id="interview-type" className="w-full">
+                        <SelectValue placeholder="Select interview type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="behavioral">Behavioral Interview</SelectItem>
+                        <SelectItem value="technical">Technical Interview</SelectItem>
+                        <SelectItem value="situational">Situational Interview</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
+                <h3 className="text-[#4A4A4A] font-medium mb-2">Interview Tips</h3>
+                <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
+                  <li>Prepare in a quiet environment with good lighting and a stable internet connection.</li>
+                  <li>Dress professionally as you would for an actual interview.</li>
+                  <li>Speak clearly and at a moderate pace.</li>
+                  <li>Use the STAR method (Situation, Task, Action, Result) for behavioral questions.</li>
+                  <li>Be prepared to provide specific examples from your experience.</li>
+                </ul>
+              </div>
+
+              <div className="flex justify-end">
+                <Button 
+                  onClick={handleStartInterview}
+                  className="bg-[#4A90E2] hover:bg-opacity-90"
+                  disabled={generateInterview.isPending}
+                >
+                  {generateInterview.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
+                      Generating Interview...
+                    </>
+                  ) : (
+                    <>
+                      Start Mock Interview
+                      <Play className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === "interview" && (
+            <div className="space-y-6">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-semibold text-[#4A4A4A]">
+                    {jobTitle} Interview - Question {currentQuestion + 1}/{activeQuestions.length}
+                  </h2>
+                  <span className="text-sm bg-blue-100 text-blue-800 py-1 px-3 rounded-full">
+                    {interviewType.charAt(0).toUpperCase() + interviewType.slice(1)} Question
+                  </span>
+                </div>
+                <Progress value={(currentQuestion / activeQuestions.length) * 100} />
+              </div>
+
+              <div className="bg-gray-50 p-6 rounded-lg my-6">
+                <h3 className="font-medium text-lg text-[#4A4A4A] mb-2">
+                  {activeQuestions[currentQuestion]}
+                </h3>
+              </div>
+
+              <Tabs defaultValue="voice" className="w-full">
+                <TabsList className="mb-4">
+                  <TabsTrigger value="voice">Voice Response</TabsTrigger>
+                  <TabsTrigger value="text">Text Response</TabsTrigger>
+                </TabsList>
+                <TabsContent value="voice" className="space-y-4">
+                  <div className="flex flex-col items-center justify-center py-12 bg-gray-50 rounded-lg">
+                    <Button
+                      onClick={handleToggleRecording}
+                      className={`rounded-full w-16 h-16 flex items-center justify-center mb-4 ${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
+                    >
+                      {isRecording ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+                    </Button>
+                    <p className="text-gray-600 text-sm">
+                      {isRecording ? 'Recording... Click to stop' : 'Click to start recording your answer'}
+                    </p>
+                  </div>
+
+                  <Alert className={isRecording ? 'bg-red-50 border-red-200' : 'hidden'}>
+                    <AlertDescription>
+                      Your answer is being recorded. Try to speak clearly and provide specific examples.
+                    </AlertDescription>
+                  </Alert>
+                </TabsContent>
+                <TabsContent value="text" className="space-y-4">
+                  <Textarea
+                    placeholder="Type your response here..."
+                    className="min-h-[150px]"
+                    value={responses[currentQuestion] || ''}
+                    onChange={handleTextResponse}
+                  />
+                </TabsContent>
+              </Tabs>
+
+              <div className="flex justify-between mt-8">
+                <Button variant="outline" onClick={handleStartOver}>
+                  Start Over
+                </Button>
+                <Button
+                  onClick={handleNextQuestion}
+                  className="bg-[#4A90E2] hover:bg-opacity-90"
+                >
+                  {currentQuestion < activeQuestions.length - 1 ? (
+                    <>
+                      Next Question
+                      <SkipForward className="ml-2 h-4 w-4" />
+                    </>
+                  ) : (
+                    'Finish Interview'
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === "feedback" && (
+            <div className="space-y-6">
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center p-4 bg-green-100 rounded-full mb-4">
+                  <CheckCircle className="h-10 w-10 text-green-600" />
+                </div>
+                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">
+                  Interview Completed!
+                </h2>
+                <p className="text-gray-600">
+                  Great job! Here's your personalized feedback.
+                </p>
+              </div>
+
+              <div className="bg-gray-50 p-6 rounded-lg my-6">
+                <div className="flex items-center mb-4">
+                  <MessageSquare className="h-5 w-5 text-[#4A90E2] mr-2" />
+                  <h3 className="font-medium text-lg text-[#4A4A4A]">
+                    Feedback Summary
+                  </h3>
+                </div>
+                <p className="text-gray-600 whitespace-pre-line">{feedback}</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
+                  <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
+                  <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
+                    <li>Clear and confident communication style</li>
+                    <li>Good eye contact and professional demeanor</li>
+                    <li>Strong responses to behavioral questions</li>
+                    <li>Demonstrated enthusiasm for the role</li>
+                  </ul>
+                </div>
+
+                <div className="bg-amber-50 p-4 rounded-md border border-amber-100">
+                  <h3 className="text-[#4A4A4A] font-medium mb-2">Areas for Improvement</h3>
+                  <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
+                    <li>Provide more quantifiable results and metrics</li>
+                    <li>Be more concise with technical explanations</li>
+                    <li>Further develop industry-specific terminology</li>
+                    <li>Prepare more varied examples of past experiences</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="flex justify-between mt-8">
+                <Button variant="outline" onClick={handleStartOver}>
+                  Start New Interview
+                </Button>
+                <Button className="bg-[#4A90E2] hover:bg-opacity-90">
+                  Save Results
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Helper component for progress bar (missing from imports)
+function Progress({ value }: { value: number }) {
+  return (
+    <div className="w-full bg-gray-200 rounded-full h-2.5">
+      <div 
+        className="bg-[#4A90E2] h-2.5 rounded-full" 
+        style={{ width: `${value}%` }}
+      ></div>
+    </div>
+  );
+}

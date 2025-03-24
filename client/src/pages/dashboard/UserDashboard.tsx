@@ -1,0 +1,280 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { Link } from "wouter";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Calendar,
+  Clipboard,
+  Mic,
+  FileText,
+  Briefcase,
+  Star,
+  CalendarCheck,
+  Lock
+} from "lucide-react";
+import { getAuthToken } from "@/lib/auth";
+
+export default function UserDashboard() {
+  const { user } = useAuth();
+  
+  // Fetch user recommendations
+  const { data: recommendations, isLoading: recommendationsLoading } = useQuery({
+    queryKey: ["/api/recommendations"],
+    enabled: !!user,
+  });
+
+  // Fetch user achievements
+  const { data: achievements, isLoading: achievementsLoading } = useQuery({
+    queryKey: user ? [`/api/users/${user.id}/achievements`] : null,
+    enabled: !!user,
+  });
+
+  // Progress circle SVG component
+  const ProgressCircle = ({ percentage = 60 }: { percentage?: number }) => (
+    <svg className="w-full h-full" viewBox="0 0 36 36">
+      <path 
+        className="stroke-current text-gray-200" 
+        strokeWidth="3" 
+        fill="none" 
+        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+      />
+      <path 
+        className="stroke-current text-[#4A90E2]" 
+        strokeWidth="3" 
+        fill="none" 
+        strokeDasharray={`${percentage}, 100`} 
+        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" 
+      />
+      <text 
+        x="18" 
+        y="21" 
+        className="text-3xl font-bold" 
+        textAnchor="middle" 
+        fill="#4A4A4A"
+      >
+        {percentage}%
+      </text>
+    </svg>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <h1 className="text-2xl font-bold text-[#4A4A4A]">Your Dashboard</h1>
+        <div className="mt-4 md:mt-0">
+          <Link href="/tools/coach-scheduler">
+            <Button className="bg-[#FF6F61] text-white hover:bg-opacity-90">
+              <Calendar className="mr-2 h-4 w-4" />
+              Schedule Coaching
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Overall Progress Section */}
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">
+            Your Career Journey
+          </h2>
+          <div className="flex flex-col md:flex-row md:items-center">
+            <div className="relative h-36 w-36 mx-auto md:mx-0">
+              <ProgressCircle percentage={60} />
+            </div>
+            <div className="ml-0 md:ml-8 mt-4 md:mt-0">
+              <h3 className="text-lg font-medium text-[#4A4A4A]">
+                Career Readiness Score
+              </h3>
+              <p className="text-gray-600 mb-4">
+                You're making good progress on your career journey!
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  Assessment: Complete
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                  Resume: In Progress
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                  Mock Interview: Not Started
+                </span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Priority Tasks */}
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">
+            Priority Actions
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {recommendationsLoading ? (
+              Array(3).fill(0).map((_, i) => (
+                <div key={i} className="border rounded-lg overflow-hidden shadow-sm animate-pulse">
+                  <div className="bg-gray-200 h-2"></div>
+                  <div className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div className="h-4 bg-gray-200 w-3/4 rounded"></div>
+                      <div className="h-4 bg-gray-200 w-1/4 rounded"></div>
+                    </div>
+                    <div className="h-12 bg-gray-200 w-full rounded mt-2"></div>
+                    <div className="mt-4 flex justify-between items-center">
+                      <div className="h-3 bg-gray-200 w-1/4 rounded"></div>
+                      <div className="h-6 bg-gray-200 w-1/4 rounded"></div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="border rounded-lg overflow-hidden shadow-sm">
+                  <div className="bg-[#4A90E2] h-2"></div>
+                  <div className="p-4">
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-semibold text-[#4A4A4A]">Complete Resume Review</h3>
+                      <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">High Priority</span>
+                    </div>
+                    <p className="text-sm text-gray-600 mt-2">Get personalized feedback on your resume from AI and career experts.</p>
+                    <div className="mt-4 flex justify-between items-center">
+                      <span className="text-xs text-gray-500">Est. time: 20 min</span>
+                      <Link href="/tools/resume-builder">
+                        <Button size="sm" className="bg-[#4A90E2] text-white hover:bg-opacity-90">Start Now</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg overflow-hidden shadow-sm">
+                  <div className="bg-[#FF6F61] h-2"></div>
+                  <div className="p-4">
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-semibold text-[#4A4A4A]">Practice Interview Skills</h3>
+                      <span className="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded">Critical</span>
+                    </div>
+                    <p className="text-sm text-gray-600 mt-2">Schedule a mock interview session to prepare for your upcoming interviews.</p>
+                    <div className="mt-4 flex justify-between items-center">
+                      <span className="text-xs text-gray-500">Est. time: 45 min</span>
+                      <Link href="/tools/mock-interview">
+                        <Button size="sm" className="bg-[#FF6F61] text-white hover:bg-opacity-90">Schedule</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border rounded-lg overflow-hidden shadow-sm">
+                  <div className="bg-[#4A90E2] h-2"></div>
+                  <div className="p-4">
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-semibold text-[#4A4A4A]">Update LinkedIn Profile</h3>
+                      <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">High Priority</span>
+                    </div>
+                    <p className="text-sm text-gray-600 mt-2">Follow our guide to optimize your LinkedIn profile for better visibility.</p>
+                    <div className="mt-4 flex justify-between items-center">
+                      <span className="text-xs text-gray-500">Est. time: 30 min</span>
+                      <Link href="/recommendations">
+                        <Button size="sm" className="bg-[#4A90E2] text-white hover:bg-opacity-90">View Guide</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quick Access Tools */}
+      <Card>
+        <CardContent className="p-6">
+          <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">
+            Career Toolkit
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <Link href="/assessment">
+              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+                <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center text-[#4A90E2] mb-3">
+                  <Clipboard className="h-6 w-6" />
+                </div>
+                <span className="text-center font-medium text-[#4A4A4A]">Assessment</span>
+              </a>
+            </Link>
+
+            <Link href="/tools/mock-interview">
+              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+                <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-3">
+                  <Mic className="h-6 w-6" />
+                </div>
+                <span className="text-center font-medium text-[#4A4A4A]">Mock Interview</span>
+              </a>
+            </Link>
+
+            <Link href="/tools/resume-builder">
+              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+                <div className="h-12 w-12 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mb-3">
+                  <FileText className="h-6 w-6" />
+                </div>
+                <span className="text-center font-medium text-[#4A4A4A]">Resume Builder</span>
+              </a>
+            </Link>
+
+            <Link href="/tools/job-recommender">
+              <a className="flex flex-col items-center p-4 border rounded-lg hover:bg-[#F4F4F4] transition">
+                <div className="h-12 w-12 bg-amber-100 rounded-full flex items-center justify-center text-amber-600 mb-3">
+                  <Briefcase className="h-6 w-6" />
+                </div>
+                <span className="text-center font-medium text-[#4A4A4A]">Job Finder</span>
+              </a>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Achievements Section */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold text-[#4A4A4A]">
+              Your Achievements
+            </h2>
+            <Link href="/achievements">
+              <a className="text-[#4A90E2] hover:underline text-sm">View All</a>
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-4">
+            <div className="flex items-center space-x-3">
+              <div className="h-12 w-12 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600">
+                <Star className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="font-medium text-[#4A4A4A]">Assessment Completer</p>
+                <p className="text-xs text-gray-500">Completed your career assessment</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
+                <CalendarCheck className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="font-medium text-[#4A4A4A]">First Coaching Session</p>
+                <p className="text-xs text-gray-500">Completed your first coaching session</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <div className="h-12 w-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-400">
+                <Lock className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="font-medium text-gray-400">Resume Master</p>
+                <p className="text-xs text-gray-500">Complete resume optimization</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
