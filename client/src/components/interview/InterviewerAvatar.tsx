@@ -65,8 +65,14 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         }
       });
       
-      if (response) {
+      console.log("API response:", response);
+      
+      if (response && response.url) {
+        console.log("Setting video URL to:", response.url);
         setVideoUrl(response.url);
+      } else {
+        console.error("No valid URL in response:", response);
+        setError("Invalid response from server");
       }
     } catch (err) {
       console.error("Error generating interviewer video:", err);
@@ -110,20 +116,29 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             <span className="ml-2 text-sm text-gray-600">Generating video...</span>
           </div>
         ) : videoUrl ? (
-          <video 
-            src={videoUrl}
-            className="w-full h-full object-cover"
-            autoPlay={speaking}
-            loop
-            muted
-            onError={(e) => {
-              // Fallback to photo if video fails to load
-              e.currentTarget.style.display = "none";
-              setError("Video playback failed");
-              // Revert to photo mode
-              (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
-            }}
-          />
+          <>
+            <video 
+              key={videoUrl} /* Add key to force re-render when URL changes */
+              src={videoUrl}
+              className="w-full h-full object-cover"
+              autoPlay={true}
+              controls /* Add controls for debugging */
+              loop
+              muted={!speaking} /* Only mute when not speaking */
+              onError={(e) => {
+                console.error("Video error:", e);
+                // Fallback to photo if video fails to load
+                e.currentTarget.style.display = "none";
+                setError("Video playback failed");
+                // Revert to photo mode
+                (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
+              }}
+              onLoad={() => console.log("Video loaded successfully")}
+            />
+            <div className="absolute bottom-0 left-0 bg-black bg-opacity-50 text-white text-xs p-1">
+              {videoUrl}
+            </div>
+          </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100">
             {error ? (
