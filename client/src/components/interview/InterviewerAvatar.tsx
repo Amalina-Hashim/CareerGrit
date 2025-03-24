@@ -1,14 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 
 interface InterviewerAvatarProps {
   speaking?: boolean;
   className?: string;
-  avatarType?: "svg" | "photo" | "video";
+  avatarType?: "svg" | "photo" | "video" | "human";
+  question?: string;
 }
 
-interface SoraVideoResponse {
+interface VideoResponse {
   url: string;
   duration: number;
   prompt: string;
@@ -22,46 +23,50 @@ interface SoraVideoResponse {
 export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ 
   speaking = false,
   className = "",
-  avatarType = "photo"
+  avatarType = "human", // Default to human avatar now
+  question = ""
 }) => {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   
   // Realistic Singapore-based interviewer photo (using SVG as a placeholder)
   const photoUrl = "/interviewer-mei-lin.svg";
 
-  // Generate video with Sora if in video mode
+  // Generate video with real human lip sync if in human mode
   useEffect(() => {
-    if (avatarType === "video" && !videoUrl && !isGenerating) {
+    if ((avatarType === "video" || avatarType === "human") && !videoUrl && !isGenerating && question) {
       generateInterviewerVideo();
     }
-  }, [avatarType]);
+  }, [avatarType, question]);
+  
+  // Handle speaking state changes
+  useEffect(() => {
+    if (videoRef.current) {
+      if (speaking) {
+        videoRef.current.muted = false;
+        videoRef.current.play().catch(err => {
+          console.error("Error playing video:", err);
+        });
+      } else {
+        videoRef.current.muted = true;
+      }
+    }
+  }, [speaking]);
   
   async function generateInterviewerVideo() {
     try {
       setIsGenerating(true);
       setError(null);
       
-      // Generate realistic Singaporean Chinese female interviewer video
-      const response = await apiRequest({
+      // Generate realistic human interviewer with lip sync
+      const response = await apiRequest<VideoResponse>({
         url: "/api/tools/generate-interviewer-video",
         method: "POST",
         body: {
-          prompt: "A professional Chinese Singaporean female interviewer in her 30s speaking to the camera in a corporate office environment. She is wearing formal business attire and looks confident and approachable. The video should appear natural and realistic, with subtle head movements and facial expressions typical of someone conducting a job interview.",
-          duration: 10,
-          resolution: "720p",
-          style: "realistic",
-          context: {
-            interviewType: "behavioral",
-            setting: "office",
-            interviewer: {
-              gender: "female",
-              ethnicity: "chinese",
-              age: "middle-aged",
-              style: "professional"
-            }
-          }
+          prompt: "A professional Chinese Singaporean female interviewer in her 30s speaking to the camera in a corporate office environment. She is wearing formal business attire and looks confident and approachable.",
+          question: question || "Tell me about yourself and your experience.",
         }
       });
       
@@ -82,8 +87,75 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }
 
-  // Render different avatar types
-  if (avatarType === "photo") {
+  // Human avatar with lip sync
+  if (avatarType === "human") {
+    return (
+      <div className={`relative rounded-md overflow-hidden ${className}`}>
+        {isGenerating ? (
+          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <span className="ml-2 text-sm text-gray-600">Generating human interviewer...</span>
+          </div>
+        ) : videoUrl ? (
+          <div className="relative">
+            <video 
+              ref={videoRef}
+              key={videoUrl} /* Add key to force re-render when URL changes */
+              src={videoUrl}
+              className="w-full h-full object-cover"
+              autoPlay={true}
+              controls={false} /* Hide controls in production */
+              loop
+              muted={!speaking} /* Only mute when not speaking */
+              onError={(e) => {
+                console.error("Video error:", e);
+                // Fallback to photo if video fails to load
+                e.currentTarget.style.display = "none";
+                setError("Video playback failed");
+                (e.currentTarget.parentElement?.parentElement as HTMLElement).dataset.fallback = "photo";
+              }}
+            />
+            {/* Speaking indicator */}
+            {speaking && <SpeakingIndicator />}
+          </div>
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100">
+            {error ? (
+              <>
+                <p className="text-sm text-red-500 mb-2">{error}</p>
+                <button 
+                  onClick={generateInterviewerVideo}
+                  className="px-2 py-1 text-xs bg-primary text-white rounded-md"
+                >
+                  Try Again
+                </button>
+              </>
+            ) : (
+              <img 
+                src={photoUrl} 
+                alt="Mei Lin - Interviewer"
+                className="w-full h-full object-cover"
+              />
+            )}
+          </div>
+        )}
+        
+        {/* Fallback photo if video fails */}
+        {document.querySelector(`[data-fallback="photo"]`) && (
+          <div className="absolute inset-0">
+            <img 
+              src={photoUrl} 
+              alt="Mei Lin - Interviewer"
+              className="w-full h-full object-cover"
+            />
+            {speaking && <SpeakingIndicator />}
+          </div>
+        )}
+      </div>
+    );
+  }
+  // Photo avatar
+  else if (avatarType === "photo") {
     return (
       <div className={`relative rounded-full overflow-hidden ${className}`}>
         <img 
@@ -107,7 +179,9 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         {speaking && <SpeakingIndicator />}
       </div>
     );
-  } else if (avatarType === "video") {
+  } 
+  // Video avatar (old implementation, keeping for fallback)
+  else if (avatarType === "video") {
     return (
       <div className={`relative rounded-full overflow-hidden ${className}`}>
         {isGenerating ? (
@@ -118,11 +192,12 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         ) : videoUrl ? (
           <>
             <video 
+              ref={videoRef}
               key={videoUrl} /* Add key to force re-render when URL changes */
               src={videoUrl}
               className="w-full h-full object-cover"
               autoPlay={true}
-              controls /* Add controls for debugging */
+              controls={false} /* Hide controls in production */
               loop
               muted={!speaking} /* Only mute when not speaking */
               onError={(e) => {
@@ -133,11 +208,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 // Revert to photo mode
                 (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
               }}
-              onLoad={() => console.log("Video loaded successfully")}
             />
-            <div className="absolute bottom-0 left-0 bg-black bg-opacity-50 text-white text-xs p-1">
-              {videoUrl}
-            </div>
           </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100">
@@ -174,7 +245,9 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         {speaking && <SpeakingIndicator />}
       </div>
     );
-  } else {
+  } 
+  // SVG avatar
+  else {
     // Default to SVG avatar
     return (
       <div className={`relative ${className}`}>

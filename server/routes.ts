@@ -847,43 +847,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
-      // Check if we have the OpenAI API key
+      // Check if we have the OpenAI API key for text-to-speech
       if (!process.env.OPENAI_API_KEY) {
         return res.status(500).json({ 
           error: "OpenAI API key not configured",
-          message: "API key is required for video generation"
+          message: "API key is required for speech generation"
         });
       }
       
-      // Import the necessary functions from openai.ts
-      const { generateSoraVideo, soraVideoGenerationSchema } = await import("./openai");
+      const { prompt, question } = req.body;
       
-      try {
-        // Validate request data
-        const validationResult = soraVideoGenerationSchema.safeParse(req.body);
-        
-        if (!validationResult.success) {
-          return res.status(400).json({ 
-            error: "Invalid request data",
-            details: validationResult.error.format()
-          });
-        }
-        
-        // Generate the video
-        const videoData = await generateSoraVideo(validationResult.data);
-        
-        res.json(videoData);
-      } catch (err) {
-        if (err instanceof Error) {
-          // Return a more specific error message
-          res.status(500).json({ 
-            error: "Video generation failed", 
-            message: err.message 
-          });
-        } else {
-          res.status(500).json({ error: "Video generation failed" });
-        }
+      if (!question) {
+        return res.status(400).json({ error: "Question text is required" });
       }
+      
+      // Step 1: Generate text-to-speech audio for the question
+      const { generateSpeech } = await import("./openai");
+      const speechResult = await generateSpeech(question, 'nova'); // Using female voice
+      
+      // Step 2: Generate lip-synced video with Wav2Lip
+      const { generateLipSyncVideo } = await import("./wav2lipService");
+      const faceImage = "/interviewer-mei-lin.svg"; // Default interviewer face
+      
+      const videoResult = await generateLipSyncVideo({
+        audioPath: speechResult.audioPath,
+        faceImage: faceImage,
+        outputFormat: 'mp4'
+      });
+      
+      // Return the generated video URL and metadata
+      res.json({
+        url: videoResult.videoUrl,
+        duration: videoResult.duration,
+        prompt: prompt || "Professional interviewer speaking naturally",
+        metadata: {
+          resolution: "720p",
+          format: "mp4",
+          fileSize: 1500000 // Approximate file size in bytes
+        }
+      });
     } catch (error) {
       console.error("Error generating interviewer video:", error);
       res.status(500).json({ error: "Failed to generate interviewer video" });

@@ -8,7 +8,7 @@ interface InterviewerProps {
   speaking?: boolean;
   onFinishedSpeaking?: () => void;
   className?: string;
-  avatarType?: "svg" | "photo" | "video";
+  avatarType?: "svg" | "photo" | "video" | "human";
 }
 
 export const Interviewer: React.FC<InterviewerProps> = ({
@@ -16,12 +16,12 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   speaking = true,
   onFinishedSpeaking,
   className = "",
-  avatarType = "photo"
+  avatarType = "human" // Default to human avatar
 }) => {
   const [displayedText, setDisplayedText] = useState("");
   const [isSpeaking, setIsSpeaking] = useState(speaking);
-  const [preferredAvatarType, setPreferredAvatarType] = useState<"svg" | "photo" | "video">(avatarType);
-  const [useGeneratedVideo, setUseGeneratedVideo] = useState(avatarType === "video");
+  const [preferredAvatarType, setPreferredAvatarType] = useState<"svg" | "photo" | "video" | "human">(avatarType);
+  const [useRealisticAvatar, setUseRealisticAvatar] = useState(avatarType === "human");
   const typingSpeed = 40; // milliseconds per character (adjust for faster/slower typing)
 
   // Simulate typing/speaking effect
@@ -56,8 +56,8 @@ export const Interviewer: React.FC<InterviewerProps> = ({
 
   // Handle avatar type change
   const handleAvatarTypeChange = useCallback(() => {
-    setUseGeneratedVideo(prev => !prev);
-    setPreferredAvatarType(prev => prev === "video" ? "photo" : "video");
+    setUseRealisticAvatar(prev => !prev);
+    setPreferredAvatarType(prev => prev === "human" ? "photo" : "human");
   }, []);
 
   return (
@@ -65,18 +65,19 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       <div className="relative mb-2 w-full flex justify-center">
         <InterviewerAvatar 
           speaking={isSpeaking} 
-          className="w-32 h-32 mb-1"
-          avatarType={useGeneratedVideo ? "video" : "photo"}
+          className="w-48 h-48 mb-1" // Increased size for better visibility of human features
+          avatarType={useRealisticAvatar ? "human" : "photo"}
+          question={question} // Pass the question text for lip syncing
         />
         
         <div className="absolute bottom-0 right-0 flex items-center space-x-2 bg-white p-1 rounded-md shadow-sm">
           <Switch 
-            id="use-ai-video" 
-            checked={useGeneratedVideo}
+            id="use-realistic-avatar" 
+            checked={useRealisticAvatar}
             onCheckedChange={handleAvatarTypeChange}
             className="data-[state=checked]:bg-primary-500"
           />
-          <Label htmlFor="use-ai-video" className="text-xs text-gray-600">AI Video</Label>
+          <Label htmlFor="use-realistic-avatar" className="text-xs text-gray-600">Human Avatar</Label>
         </div>
       </div>
       
