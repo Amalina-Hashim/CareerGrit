@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { Link } from "wouter";
@@ -80,6 +80,13 @@ export default function UserDashboard() {
     queryKey: user ? [`/api/users/${user.id}/interviews`] : ["no-interviews"],
     enabled: !!user,
   });
+  
+  // Debug interview data
+  useEffect(() => {
+    if (interviews) {
+      console.log("Interviews data:", interviews);
+    }
+  }, [interviews]);
 
   // Calculate career readiness score based on user's activities
   const calculateReadinessScore = () => {
