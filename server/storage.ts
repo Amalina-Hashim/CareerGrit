@@ -9,6 +9,7 @@ import {
   CoachProfile, coachProfiles, InsertCoachProfile,
   Appointment, appointments, InsertAppointment,
   UserResume, userResumes, InsertUserResume,
+  UserInterview, userInterviews, InsertUserInterview,
   LoginCredentials
 } from "@shared/schema";
 import { db } from "./db";
@@ -91,6 +92,12 @@ export interface IStorage {
   getLatestUserResume(userId: number): Promise<UserResume | undefined>;
   createUserResume(userResume: InsertUserResume): Promise<UserResume>;
   updateUserResume(id: number, userResumeData: Partial<UserResume>): Promise<UserResume | undefined>;
+  
+  // User Interviews
+  getUserInterviews(userId: number): Promise<UserInterview[]>;
+  getUserInterview(id: number): Promise<UserInterview | undefined>;
+  createUserInterview(userInterview: InsertUserInterview): Promise<UserInterview>;
+  updateUserInterview(id: number, userInterviewData: Partial<UserInterview>): Promise<UserInterview | undefined>;
 }
 
 // PostgreSQL Database Storage implementation
@@ -448,6 +455,31 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(userResumes.id, id))
+      .returning();
+    
+    return result.length > 0 ? result[0] : undefined;
+  }
+  
+  // User Interviews
+  async getUserInterviews(userId: number): Promise<UserInterview[]> {
+    return await db.select().from(userInterviews).where(eq(userInterviews.userId, userId));
+  }
+  
+  async getUserInterview(id: number): Promise<UserInterview | undefined> {
+    const result = await db.select().from(userInterviews).where(eq(userInterviews.id, id));
+    return result.length > 0 ? result[0] : undefined;
+  }
+  
+  async createUserInterview(userInterviewData: InsertUserInterview): Promise<UserInterview> {
+    const result = await db.insert(userInterviews).values(userInterviewData).returning();
+    return result[0];
+  }
+  
+  async updateUserInterview(id: number, userInterviewData: Partial<UserInterview>): Promise<UserInterview | undefined> {
+    const result = await db
+      .update(userInterviews)
+      .set(userInterviewData)
+      .where(eq(userInterviews.id, id))
       .returning();
     
     return result.length > 0 ? result[0] : undefined;

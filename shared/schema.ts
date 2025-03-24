@@ -9,6 +9,7 @@ export const recommendationCategoryEnum = pgEnum("recommendation_category", ["sk
 export const recommendationPriorityEnum = pgEnum("recommendation_priority", ["low", "medium", "high", "critical"]);
 export const appointmentStatusEnum = pgEnum("appointment_status", ["scheduled", "completed", "canceled"]);
 export const resumeStatusEnum = pgEnum("resume_status", ["not_started", "in_progress", "completed"]);
+export const interviewStatusEnum = pgEnum("interview_status", ["completed"]);
 
 // Users table
 export const users = pgTable("users", {
@@ -113,6 +114,21 @@ export const userResumes = pgTable("user_resumes", {
   updatedAt: timestamp("updated_at"),
 });
 
+// User Interviews table
+export const userInterviews = pgTable("user_interviews", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  jobTitle: text("job_title").notNull(),
+  industry: text("industry"),
+  interviewType: text("interview_type").notNull(),
+  questions: json("questions").notNull(),
+  responses: json("responses").notNull(),
+  videoResponseUrls: json("video_response_urls"),
+  feedback: text("feedback"),
+  status: interviewStatusEnum("status").notNull().default("completed"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Insert Schemas
 export const insertUserSchema = createInsertSchema(users)
   .omit({ id: true, createdAt: true, careerReadinessScore: true });
@@ -144,6 +160,9 @@ export const insertAppointmentSchema = createInsertSchema(appointments)
 export const insertUserResumeSchema = createInsertSchema(userResumes)
   .omit({ id: true, createdAt: true, updatedAt: true });
 
+export const insertUserInterviewSchema = createInsertSchema(userInterviews)
+  .omit({ id: true, createdAt: true });
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -174,6 +193,9 @@ export type CoachProfile = typeof coachProfiles.$inferSelect;
 
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type Appointment = typeof appointments.$inferSelect;
+
+export type InsertUserInterview = z.infer<typeof insertUserInterviewSchema>;
+export type UserInterview = typeof userInterviews.$inferSelect;
 
 // Authentication types
 export const loginSchema = z.object({
