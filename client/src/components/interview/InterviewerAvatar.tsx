@@ -86,13 +86,42 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }, [isGenerating, videoUrl, photoUrl, onReady]);
 
+  // Global audio reference to stop all other audios
+  const allAudioElements = useRef<HTMLAudioElement[]>([]);
+  
+  // Stop all other audio elements
+  const stopAllAudio = () => {
+    // Function to stop all audio elements
+    for (const audio of allAudioElements.current) {
+      if (audio && audio !== audioRef.current) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    }
+  };
+  
+  // Add current audio to the global list
+  useEffect(() => {
+    if (audioRef.current) {
+      allAudioElements.current.push(audioRef.current);
+      
+      // Clean up when unmounting
+      return () => {
+        allAudioElements.current = allAudioElements.current.filter(a => a !== audioRef.current);
+      };
+    }
+  }, [audioRef.current]);
+  
   // Handle speaking state changes for both video and audio
   useEffect(() => {
     // If we're using generated audio from OpenAI
     if (USE_GENERATED_AUDIO && audioUrl && audioRef.current) {
       if (speaking) {
-        // Play the audio when speaking starts
-        audioRef.current.currentTime = 0; // Reset audio to start
+        // Stop all other audio elements before playing this one
+        stopAllAudio();
+        
+        // Reset and play the audio when speaking starts
+        audioRef.current.currentTime = 0;
         audioRef.current.play().catch(err => {
           console.error("Error playing audio:", err);
         });
@@ -112,6 +141,9 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     // If we're using the original video audio
     else if (videoRef.current) {
       if (speaking) {
+        // Stop all audio before playing video audio
+        stopAllAudio();
+        
         videoRef.current.muted = false;
         videoRef.current.play().catch(err => {
           console.error("Error playing video:", err);
@@ -183,8 +215,27 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               />
             )}
             
-            {/* Use animated avatar that simulates lip sync with mouth movement */}
-            <AnimatedAvatar speaking={speaking} audioUrl={audioUrl} />
+            {/* Use video if available or fall back to animated avatar with lip sync */}
+            {videoUrl.includes(".mp4") || videoUrl.includes(".webm") ? (
+              <video 
+                ref={videoRef}
+                key={videoUrl}
+                src={videoUrl}
+                className="w-full h-full object-cover"
+                autoPlay={true}
+                controls={false}
+                loop
+                muted={USE_GENERATED_AUDIO ? true : !speaking}
+                onError={(e) => {
+                  console.error("Video error:", e);
+                  e.currentTarget.style.display = "none";
+                  setError("Video playback failed");
+                  (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
+                }}
+              />
+            ) : (
+              <AnimatedAvatar speaking={speaking} audioUrl={audioUrl} />
+            )}
             {/* Speaking indicator */}
             {speaking && <SpeakingIndicator />}
           </div>

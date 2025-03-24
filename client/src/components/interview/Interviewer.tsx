@@ -22,6 +22,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(speaking);
   const [preferredAvatarType, setPreferredAvatarType] = useState<"svg" | "photo" | "video" | "human">(avatarType);
   const [useRealisticAvatar, setUseRealisticAvatar] = useState(avatarType === "human");
+  const [avatarReady, setAvatarReady] = useState(false);
   const typingSpeed = 40; // milliseconds per character (adjust for faster/slower typing)
 
   // Reset and handle state when the question changes
@@ -39,8 +40,13 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     return () => clearTimeout(timer);
   }, [question]);
 
-  // Simulate typing/speaking effect
+  // Simulate typing/speaking effect - wait for avatar to be ready
   useEffect(() => {
+    // Don't start typing/speaking until the avatar is ready
+    if (!avatarReady) {
+      return;
+    }
+    
     if (!speaking) {
       setDisplayedText(question);
       setIsSpeaking(false);
@@ -50,22 +56,28 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     let currentIndex = 0;
     setDisplayedText("");
     setIsSpeaking(true);
+    let typingInterval: NodeJS.Timeout;
 
-    const typingInterval = setInterval(() => {
-      if (currentIndex < question.length) {
-        setDisplayedText(prev => prev + question[currentIndex]);
-        currentIndex++;
-      } else {
-        clearInterval(typingInterval);
-        setIsSpeaking(false);
-        if (onFinishedSpeaking) {
-          onFinishedSpeaking();
+    // Add small delay before starting to type
+    const startDelay = setTimeout(() => {
+      typingInterval = setInterval(() => {
+        if (currentIndex < question.length) {
+          setDisplayedText(prev => prev + question[currentIndex]);
+          currentIndex++;
+        } else {
+          clearInterval(typingInterval);
+          setIsSpeaking(false);
+          // Only call this if this isn't the initial setup
+          if (onFinishedSpeaking && currentIndex > 0) {
+            onFinishedSpeaking();
+          }
         }
-      }
-    }, typingSpeed);
-
+      }, typingSpeed);
+    }, 300);
+    
     return () => {
-      clearInterval(typingInterval);
+      clearTimeout(startDelay);
+      if (typingInterval) clearInterval(typingInterval);
     };
   }, [question, speaking, onFinishedSpeaking, typingSpeed]);
 
@@ -83,7 +95,14 @@ export const Interviewer: React.FC<InterviewerProps> = ({
           className="w-48 h-48 mb-1" // Increased size for better visibility of human features
           avatarType={useRealisticAvatar ? "human" : "photo"}
           question={question} // Pass the question text for lip syncing
-          onReady={onFinishedSpeaking} // Signal parent when avatar is loaded and ready
+          onReady={() => {
+            // Mark avatar as ready
+            setAvatarReady(true);
+            // Only call parent callback once avatar is ready
+            if (onFinishedSpeaking) {
+              onFinishedSpeaking();
+            }
+          }}
         />
         
         <div className="absolute bottom-0 right-0 flex items-center space-x-2 bg-white p-1 rounded-md shadow-sm">
