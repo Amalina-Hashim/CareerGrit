@@ -69,7 +69,7 @@ export function VideoReview({
         <p className="text-gray-600 text-sm">{questionText}</p>
       </div>
       
-      <div className="relative rounded-lg overflow-hidden bg-black aspect-video">
+      <div className="relative rounded-lg overflow-hidden bg-black" style={{ height: '384px' }}>
         <video 
           ref={videoRef} 
           src={videoUrl}

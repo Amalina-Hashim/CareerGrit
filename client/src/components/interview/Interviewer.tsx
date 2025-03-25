@@ -56,6 +56,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     }
     
     if (!speaking) {
+      // Just display the entire text immediately when not speaking
       setDisplayedText(question);
       setIsSpeaking(false);
       return;
@@ -73,35 +74,38 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     let currentIndex = 0;
     setDisplayedText("");
     setIsSpeaking(true);
-    let typingInterval: NodeJS.Timeout;
-
+    
+    console.log("Starting text animation for:", question);
+    
     // Add small delay before starting to type
     const startDelay = setTimeout(() => {
-      typingInterval = setInterval(() => {
+      const typingInterval = setInterval(() => {
         if (currentIndex < question.length) {
-          setDisplayedText(prev => prev + question[currentIndex]);
+          setDisplayedText(text => text + question[currentIndex]);
           currentIndex++;
         } else {
           clearInterval(typingInterval);
           setIsSpeaking(false);
+          // Mark that animation is done
+          setIsAnimating(false);
+          
           // Only call this if this isn't the initial setup and we've actually done animation
-          if (onFinishedSpeaking && currentIndex > 0) {
+          if (onFinishedSpeaking) {
             console.log("Animation finished, calling onFinishedSpeaking");
             onFinishedSpeaking();
           }
-          // Mark that animation is done
-          setIsAnimating(false);
         }
       }, typingSpeed);
+      
+      // Clean up the interval when component unmounts
+      return () => clearInterval(typingInterval);
     }, 300);
     
     return () => {
       clearTimeout(startDelay);
-      if (typingInterval) clearInterval(typingInterval);
-      // Mark animation as done on cleanup
       setIsAnimating(false);
     };
-  }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed, isAnimating]);
+  }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed]);
 
   // Handle avatar type change
   const handleAvatarTypeChange = useCallback(() => {

@@ -163,7 +163,7 @@ export function VideoRecorder({
 
   return (
     <div className="space-y-3">
-      <div className="relative rounded-lg overflow-hidden bg-black aspect-video flex items-center justify-center">
+      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center" style={{ height: '384px' }}>
         {isCameraOn ? (
           <video 
             ref={videoRef} 
