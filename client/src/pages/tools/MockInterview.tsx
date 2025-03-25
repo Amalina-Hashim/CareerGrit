@@ -419,10 +419,10 @@ export default function MockInterview() {
               </div>
 
               {/* Two column layout with interviewer on left, response on right */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 relative">
-                {/* Interviewer column */}
-                <div className="flex justify-center">
-                  <div className="w-full max-w-md">
+              <div className="flex flex-col md:flex-row justify-center items-center gap-6 my-6 relative">
+                {/* Interviewer column - fixed width */}
+                <div className="flex justify-center" style={{ width: "384px" }}>
+                  <div className="w-full">
                     <Interviewer 
                       question={activeQuestions[currentQuestion]}
                       speaking={showQuestions}
@@ -447,10 +447,10 @@ export default function MockInterview() {
                   </div>
                 </div>
                 
-                {/* Response area column */}
-                <div className="flex justify-center">
+                {/* Response area column - same fixed width */}
+                <div className="flex justify-center" style={{ width: "384px" }}>
                   {responseMode === "video" && !videoResponses[currentQuestion] ? (
-                    <div className="w-full max-w-md">
+                    <div className="w-full">
                       <VideoRecorder 
                         isRecording={isRecording}
                         onRecordingStateChange={setIsRecording}
@@ -463,7 +463,7 @@ export default function MockInterview() {
                       />
                     </div>
                   ) : responseMode === "video" && videoResponses[currentQuestion] ? (
-                    <div className="w-full max-w-md">
+                    <div className="w-full">
                       <VideoReview 
                         videoBlob={videoResponses[currentQuestion]}
                         questionText={activeQuestions[currentQuestion]}
