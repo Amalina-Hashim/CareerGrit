@@ -2,6 +2,24 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
+// Create a global cache for avatar video and audio resources
+// This ensures we only load these resources once per session
+type VideoCache = {
+  videoUrl: string | null;
+  audioUrl: string | null;
+  loaded: boolean;
+  loading: boolean;
+  onLoadCallbacks: Array<() => void>;
+};
+
+const interviewerVideoCache: VideoCache = {
+  videoUrl: null,
+  audioUrl: null,
+  loaded: false,
+  loading: false,
+  onLoadCallbacks: [],
+};
+
 // Global audio manager to prevent multiple audio playback
 class AudioManager {
   private static instance: AudioManager;
@@ -87,14 +105,14 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   // Fallback to another photo if the professional photo fails to load
   const fallbackPhotoUrl = "/images/professional-interviewer.jpg"; // Second real human photo as fallback
 
-  // Reset audio/video URLs and generate new video when question changes
+  // When question changes, only reset audio, keep video loaded
   useEffect(() => {
     if (question) {
-      // Reset video and audio URLs when the question changes
-      setVideoUrl(null);
+      // Only reset audio URL when the question changes
+      // Keep video URL to reuse the same video for performance
       setAudioUrl(null);
       
-      // Generate a new video for the new question
+      // Generate new audio for the new question
       if ((avatarType === "video" || avatarType === "human") && !isGenerating) {
         generateInterviewerVideo();
       }
@@ -215,7 +233,60 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
       // Use the HD video of the Asian interviewer directly
       const useDirectVideo = true; // Set to true to use the direct video from public folder
       
-      if (useDirectVideo) {
+      // Check if we already have video loaded in cache
+      if (interviewerVideoCache.loaded) {
+        console.log("Using cached video:", interviewerVideoCache.videoUrl);
+        // Use cached video and audio URLs
+        setVideoUrl(interviewerVideoCache.videoUrl);
+        
+        // Only generate new audio for this question
+        const response = await apiRequest<VideoResponse>({
+          url: "/api/tools/generate-interviewer-video",
+          method: "POST",
+          body: {
+            prompt: "Use audio only",
+            question: question || "Tell me about yourself and your experience.",
+          }
+        });
+        
+        // Set new audio URL for this question
+        if (response && response.audioUrl) {
+          console.log("Setting audio URL to:", response.audioUrl);
+          setAudioUrl(response.audioUrl);
+        }
+        
+        // Signal that avatar is ready immediately since video is already loaded
+        if (onReady) onReady();
+      }
+      // Check if someone else is already loading the video
+      else if (interviewerVideoCache.loading) {
+        console.log("Video is already being loaded, waiting...");
+        // Register callback for when video finishes loading
+        interviewerVideoCache.onLoadCallbacks.push(() => {
+          setVideoUrl(interviewerVideoCache.videoUrl);
+          
+          // Generate audio for this specific question
+          apiRequest<VideoResponse>({
+            url: "/api/tools/generate-interviewer-video",
+            method: "POST",
+            body: {
+              prompt: "Use audio only",
+              question: question || "Tell me about yourself and your experience.",
+            }
+          }).then(response => {
+            if (response && response.audioUrl) {
+              console.log("Setting audio URL to:", response.audioUrl);
+              setAudioUrl(response.audioUrl);
+            }
+            if (onReady) onReady();
+          });
+        });
+      }
+      // Need to load video for the first time
+      else if (useDirectVideo) {
+        // Mark that we're loading the video to prevent duplicates
+        interviewerVideoCache.loading = true;
+        
         // Use the Asian interviewer video directly without API call for video
         const videoPath = "/videos/asian-interviewer-talking.mp4";
         
@@ -233,15 +304,29 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         console.log("Using local Asian interviewer video:", videoPath);
         setVideoUrl(videoPath);
         
+        // Update cache with video URL
+        interviewerVideoCache.videoUrl = videoPath;
+        
         // If we have an audio URL from the server, set it
         if (response && response.audioUrl) {
           console.log("Setting audio URL to:", response.audioUrl);
           setAudioUrl(response.audioUrl);
         }
         
+        // Mark cache as loaded and no longer loading
+        interviewerVideoCache.loaded = true;
+        interviewerVideoCache.loading = false;
+        
+        // Notify any callbacks waiting for the video
+        interviewerVideoCache.onLoadCallbacks.forEach(callback => callback());
+        interviewerVideoCache.onLoadCallbacks = [];
+        
         // Signal that avatar is ready for interaction
         if (onReady) onReady();
       } else {
+        // Mark that we're loading the video
+        interviewerVideoCache.loading = true;
+        
         // Fallback to API-based approach if needed
         const response = await apiRequest<VideoResponse>({
           url: "/api/tools/generate-interviewer-video",
@@ -258,19 +343,36 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           console.log("Setting video URL to:", response.url);
           setVideoUrl(response.url);
           
+          // Update cache with video URL
+          interviewerVideoCache.videoUrl = response.url;
+          
           // If we have an audio URL from the server, set it
           if (response.audioUrl) {
             console.log("Setting audio URL to:", response.audioUrl);
             setAudioUrl(response.audioUrl);
           }
+          
+          // Mark cache as loaded and no longer loading
+          interviewerVideoCache.loaded = true;
+          interviewerVideoCache.loading = false;
+          
+          // Notify any callbacks waiting for the video
+          interviewerVideoCache.onLoadCallbacks.forEach(callback => callback());
+          interviewerVideoCache.onLoadCallbacks = [];
         } else {
           console.error("No valid URL in response:", response);
           setError("Invalid response from server");
+          
+          // Reset loading state
+          interviewerVideoCache.loading = false;
         }
       }
     } catch (err) {
       console.error("Error generating interviewer video:", err);
       setError("Failed to generate interviewer video");
+      
+      // Reset loading state on error
+      interviewerVideoCache.loading = false;
     } finally {
       setIsGenerating(false);
     }
