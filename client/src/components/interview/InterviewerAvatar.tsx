@@ -151,6 +151,18 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Use the global audio manager to ensure only one audio plays
         audioManager.play(audioRef.current);
         
+        // Setup audio event listeners for completion
+        const audioElement = audioRef.current;
+        
+        // Clear any previous event listeners
+        audioElement.onended = null;
+        
+        // Add event listener for when audio ends
+        audioElement.onended = () => {
+          console.log("Audio playback completed");
+          // Don't stop video when audio ends to prevent the mouth-moving-without-sound issue
+        };
+        
         // For the video, keep it muted but ensure it's playing for visual sync
         if (videoRef.current) {
           videoRef.current.muted = true; // Keep video muted when using external audio
@@ -177,6 +189,13 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         videoRef.current.muted = true;
       }
     }
+    
+    // Cleanup function to handle component unmount or speaking state change
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.onended = null;
+      }
+    };
   }, [speaking, audioUrl]);
   
   async function generateInterviewerVideo() {
