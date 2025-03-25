@@ -670,20 +670,24 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             )}
             
             {/* Use video if available or fall back to animated avatar with lip sync */}
-            {videoUrl.includes(".mp4") || videoUrl.includes(".webm") ? (
+            {(videoUrl.includes(".mp4") || videoUrl.includes(".webm") || videoUrl.includes("vimeo.com")) ? (
               <video 
                 ref={videoRef}
                 key={videoUrl}
                 src={videoUrl}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover rounded-md"
                 autoPlay={true}
                 controls={false}
                 loop
                 muted={USE_GENERATED_AUDIO ? true : !speaking}
+                crossOrigin="anonymous"
+                playsInline
+                onLoadStart={() => console.log("Video load started")}
+                onLoadedData={() => console.log("Video data loaded successfully")}
                 onError={(e) => {
                   console.error("Video error:", e);
                   e.currentTarget.style.display = "none";
-                  setError("Video playback failed");
+                  setError(`Video playback failed: ${(e.target as any).error?.message || 'Unknown error'}`);
                   (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
                 }}
               />

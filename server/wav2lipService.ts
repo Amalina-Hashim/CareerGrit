@@ -71,15 +71,31 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
     // Determine what to return based on available resources
     let videoUrl;
     
+    // Check if the locally downloaded video exists and is valid
     if (hasInterviewerVideo) {
-      // If we have a video of a person talking, use that for better visual quality
-      videoUrl = "/videos/interviewer-talking.mp4";
-      console.log("Using pre-recorded interviewer video for better lip-sync appearance");
-    } else {
-      // Otherwise, fall back to using the still image with animation
-      videoUrl = "/images/professional-interviewer.jpg";
-      console.log("No pre-recorded video found, using still image with animation");
+      const stats = fs.statSync(path.join(publicPath, '/videos/interviewer-talking.mp4'));
+      const fileSizeInBytes = stats.size;
       
+      // Only use the local file if it's large enough to be a valid video (> 100KB)
+      if (fileSizeInBytes > 100000) {
+        // If we have a valid video of a person talking, use that for better visual quality
+        videoUrl = "/videos/interviewer-talking.mp4";
+        console.log("Using pre-recorded interviewer video for better lip-sync appearance");
+      } else {
+        // If local file exists but is invalid (too small), use an external URL
+        console.log("Local video file exists but appears invalid, using external URL instead");
+        // Using the Cottonbro Studio woman talking video from Pexels
+        // We use the SD version which is more reliably served
+        videoUrl = "https://player.vimeo.com/external/537094746.sd.mp4?s=8a0c40d19f5582af58a001e0b0bc9a2ff3fc1e8d&profile_id=165&oauth2_token_id=57447761";
+      }
+    } else {
+      console.log("No pre-recorded video found, using external URL");
+      // Using the Cottonbro Studio woman talking video from Pexels
+      videoUrl = "https://player.vimeo.com/external/537094746.sd.mp4?s=8a0c40d19f5582af58a001e0b0bc9a2ff3fc1e8d&profile_id=165&oauth2_token_id=57447761";
+    }
+    
+    // If we're using the still image animation approach
+    if (videoUrl.includes('.jpg')) {
       // Create a more sophisticated animation manifest with frequency-based frames
       // This would simulate speech patterns better than fixed intervals
       const framesPerSecond = 24;
