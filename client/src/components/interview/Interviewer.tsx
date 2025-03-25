@@ -61,15 +61,15 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     }
 
     // Keep track of the current animation in progress to prevent starting multiple
-    const animationInProgress = useRef(false);
+    const animationInProgressRef = useRef(false);
     
     // If animation is already running, don't start another one
-    if (animationInProgress.current) {
+    if (animationInProgressRef.current) {
       return;
     }
     
     // Mark that animation is starting
-    animationInProgress.current = true;
+    animationInProgressRef.current = true;
     
     // Reset text before starting
     let currentIndex = 0;
@@ -92,7 +92,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
             onFinishedSpeaking();
           }
           // Mark that animation is done
-          animationInProgress.current = false;
+          animationInProgressRef.current = false;
         }
       }, typingSpeed);
     }, 300);
@@ -101,7 +101,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       clearTimeout(startDelay);
       if (typingInterval) clearInterval(typingInterval);
       // Mark animation as done on cleanup
-      animationInProgress.current = false;
+      animationInProgressRef.current = false;
     };
   }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed]);
 
