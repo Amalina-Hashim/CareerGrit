@@ -102,6 +102,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Serve images for the interviewer
   app.use('/images', express.static(path.join(__dirname, '../public/images')));
+  app.use('/videos', express.static(path.join(__dirname, '../public/videos')));
+  
+  // Set proper MIME types for video files
+  app.use((req, res, next) => {
+    if (req.path.endsWith('.mp4')) {
+      res.type('video/mp4');
+    }
+    next();
+  });
   // Authentication routes
   app.post("/api/auth/login", validateRequest(loginSchema), async (req, res) => {
     try {
