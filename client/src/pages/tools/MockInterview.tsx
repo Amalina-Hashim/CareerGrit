@@ -86,6 +86,15 @@ export default function MockInterview() {
       // Show loading state while interviewer is being prepared
       setInterviewerReady(false);
       setShowQuestions(false);
+      
+      // Force interviewer ready after a maximum timeout to prevent infinite loading
+      setTimeout(() => {
+        setInterviewerReady(true);
+        // After a slight delay, show questions
+        setTimeout(() => {
+          setShowQuestions(true);
+        }, 300);
+      }, 3000);
     },
     onError: (error) => {
       toast({
