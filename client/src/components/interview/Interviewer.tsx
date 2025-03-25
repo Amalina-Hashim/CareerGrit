@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { InterviewerAvatar } from "./InterviewerAvatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   const [preferredAvatarType, setPreferredAvatarType] = useState<"svg" | "photo" | "video" | "human">(avatarType);
   const [useRealisticAvatar, setUseRealisticAvatar] = useState(avatarType === "human");
   const [avatarReady, setAvatarReady] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
   const typingSpeed = 40; // milliseconds per character (adjust for faster/slower typing)
 
   // Reset and handle state when the question changes
@@ -59,17 +60,14 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       setIsSpeaking(false);
       return;
     }
-
-    // Keep track of the current animation in progress to prevent starting multiple
-    const animationInProgressRef = useRef(false);
     
     // If animation is already running, don't start another one
-    if (animationInProgressRef.current) {
+    if (isAnimating) {
       return;
     }
     
     // Mark that animation is starting
-    animationInProgressRef.current = true;
+    setIsAnimating(true);
     
     // Reset text before starting
     let currentIndex = 0;
@@ -92,7 +90,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
             onFinishedSpeaking();
           }
           // Mark that animation is done
-          animationInProgressRef.current = false;
+          setIsAnimating(false);
         }
       }, typingSpeed);
     }, 300);
@@ -101,9 +99,9 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       clearTimeout(startDelay);
       if (typingInterval) clearInterval(typingInterval);
       // Mark animation as done on cleanup
-      animationInProgressRef.current = false;
+      setIsAnimating(false);
     };
-  }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed]);
+  }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed, isAnimating]);
 
   // Handle avatar type change
   const handleAvatarTypeChange = useCallback(() => {
