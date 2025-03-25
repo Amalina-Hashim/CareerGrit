@@ -98,10 +98,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
           onReady={() => {
             // Mark avatar as ready
             setAvatarReady(true);
-            // Only call parent callback once avatar is ready
-            if (onFinishedSpeaking) {
-              onFinishedSpeaking();
-            }
+            // Don't call the callback here anymore - let the text animation finish naturally
           }}
         />
         
