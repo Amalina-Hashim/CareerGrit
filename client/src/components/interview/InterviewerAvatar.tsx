@@ -160,7 +160,10 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Add event listener for when audio ends
         audioElement.onended = () => {
           console.log("Audio playback completed");
-          // Don't stop video when audio ends to prevent the mouth-moving-without-sound issue
+          // Stop the video too when audio ends
+          if (videoRef.current) {
+            videoRef.current.pause();
+          }
         };
         
         // For the video, keep it muted but ensure it's playing for visual sync
@@ -173,6 +176,11 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
       } else {
         // Stop audio when not speaking
         audioManager.stopAll();
+        
+        // Also pause the video when not speaking
+        if (videoRef.current) {
+          videoRef.current.pause();
+        }
       }
     } 
     // If we're using the original video audio
@@ -187,6 +195,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         });
       } else {
         videoRef.current.muted = true;
+        videoRef.current.pause(); // Pause the video when not speaking
       }
     }
     
@@ -741,20 +750,6 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 onLoadStart={() => console.log("Video load started")}
                 onLoadedData={() => {
                   console.log("Video data loaded successfully:", videoUrl);
-                  
-                  // Make sure video playback continues even if audio finishes
-                  if (videoRef.current) {
-                    // Add event listener for ended event to restart the video if needed
-                    videoRef.current.onended = () => {
-                      if (speaking && videoRef.current) {
-                        console.log("Video ended, looping to maintain animation");
-                        videoRef.current.currentTime = 0;
-                        videoRef.current.play().catch(err => {
-                          console.error("Error restarting video:", err);
-                        });
-                      }
-                    };
-                  }
                 }}
                 onError={(e) => {
                   console.error("Video error:", e);
