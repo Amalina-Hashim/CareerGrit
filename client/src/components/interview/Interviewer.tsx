@@ -92,7 +92,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       <div className="relative mb-2 w-full flex justify-center">
         <InterviewerAvatar 
           speaking={isSpeaking} 
-          className="w-48 h-48 mb-1" // Increased size for better visibility of human features
+          className="w-64 h-64 mb-1" // Significantly increased size for better video viewing
           avatarType={useRealisticAvatar ? "human" : "photo"}
           question={question} // Pass the question text for lip syncing
           onReady={() => {
