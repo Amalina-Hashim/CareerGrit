@@ -63,35 +63,47 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
       fs.mkdirSync(path.join(publicPath, '/lip-sync'), { recursive: true });
     }
     
-    // For better results, check if we have a video file of the interviewer
-    // Since we can't use actual Wav2Lip here, we'll suggest using a short video clip
-    // of a person talking as the base, with the audio overlaid
-    const hasInterviewerVideo = fs.existsSync(path.join(publicPath, '/videos/interviewer-talking.mp4'));
+    // Check if we have the Asian interviewer video file from the user
+    // This is the HD Pexels video of an Asian woman talking directly to camera
+    const asianInterviewerVideoPath = path.join(publicPath, '/videos/asian-interviewer-talking.mp4');
+    const hasAsianInterviewerVideo = fs.existsSync(asianInterviewerVideoPath);
     
     // Determine what to return based on available resources
     let videoUrl;
     
-    // Check if the locally downloaded video exists and is valid
-    if (hasInterviewerVideo) {
-      const stats = fs.statSync(path.join(publicPath, '/videos/interviewer-talking.mp4'));
+    // Check if the Asian interviewer video exists and is valid
+    if (hasAsianInterviewerVideo) {
+      const stats = fs.statSync(asianInterviewerVideoPath);
       const fileSizeInBytes = stats.size;
       
-      // Only use the local file if it's large enough to be a valid video (> 100KB)
+      // Only use the file if it's large enough to be a valid video (> 100KB)
       if (fileSizeInBytes > 100000) {
-        // If we have a valid video of a person talking, use that for better visual quality
-        videoUrl = "/videos/interviewer-talking.mp4";
-        console.log("Using pre-recorded interviewer video for better lip-sync appearance");
+        // Use the HD Asian interviewer video directly
+        videoUrl = "/videos/asian-interviewer-talking.mp4";
+        console.log("Using HD Asian interviewer video provided by user");
       } else {
-        // If local file exists but is invalid (too small), use an external URL
-        console.log("Local video file exists but appears invalid, using external URL instead");
-        // Using the Cottonbro Studio woman talking video from Pexels
-        // We use the SD version which is more reliably served
-        videoUrl = "https://player.vimeo.com/external/537094746.sd.mp4?s=8a0c40d19f5582af58a001e0b0bc9a2ff3fc1e8d&profile_id=165&oauth2_token_id=57447761";
+        // Fallback to the previous interviewer video if the Asian one is invalid
+        const hasInterviewerVideo = fs.existsSync(path.join(publicPath, '/videos/interviewer-talking.mp4'));
+        if (hasInterviewerVideo) {
+          const originalStats = fs.statSync(path.join(publicPath, '/videos/interviewer-talking.mp4'));
+          if (originalStats.size > 100000) {
+            videoUrl = "/videos/interviewer-talking.mp4";
+            console.log("Asian interviewer video invalid, using original interviewer video");
+          } else {
+            // Fallback to static image with animation
+            videoUrl = "/images/asian-interviewer-professional.jpg";
+            console.log("No valid video files found, using static image with animation");
+          }
+        } else {
+          // Fallback to static image with animation
+          videoUrl = "/images/asian-interviewer-professional.jpg";
+          console.log("No valid video files found, using static image with animation");
+        }
       }
     } else {
-      console.log("No pre-recorded video found, using external URL");
-      // Using the Cottonbro Studio woman talking video from Pexels
-      videoUrl = "https://player.vimeo.com/external/537094746.sd.mp4?s=8a0c40d19f5582af58a001e0b0bc9a2ff3fc1e8d&profile_id=165&oauth2_token_id=57447761";
+      // Fallback to static image with animation
+      videoUrl = "/images/asian-interviewer-professional.jpg";
+      console.log("Asian interviewer video not found, using static image with animation");
     }
     
     // If we're using the still image animation approach

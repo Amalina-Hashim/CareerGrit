@@ -184,30 +184,61 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
       setIsGenerating(true);
       setError(null);
       
-      // Generate realistic human interviewer with lip sync
-      const response = await apiRequest<VideoResponse>({
-        url: "/api/tools/generate-interviewer-video",
-        method: "POST",
-        body: {
-          prompt: "A professional Chinese Singaporean female interviewer in her 30s speaking to the camera in a corporate office environment. She is wearing formal business attire and looks confident and approachable.",
-          question: question || "Tell me about yourself and your experience.",
-        }
-      });
+      // Use the HD video of the Asian interviewer directly
+      const useDirectVideo = true; // Set to true to use the direct video from public folder
       
-      console.log("API response:", response);
-      
-      if (response && response.url) {
-        console.log("Setting video URL to:", response.url);
-        setVideoUrl(response.url);
+      if (useDirectVideo) {
+        // Use the Asian interviewer video directly without API call for video
+        const videoPath = "/videos/asian-interviewer-talking.mp4";
+        
+        // Generate audio using the API
+        const response = await apiRequest<VideoResponse>({
+          url: "/api/tools/generate-interviewer-video",
+          method: "POST",
+          body: {
+            prompt: "Use audio only",
+            question: question || "Tell me about yourself and your experience.",
+          }
+        });
+        
+        // Set the video URL to our local Asian interviewer video
+        console.log("Using local Asian interviewer video:", videoPath);
+        setVideoUrl(videoPath);
         
         // If we have an audio URL from the server, set it
-        if (response.audioUrl) {
+        if (response && response.audioUrl) {
           console.log("Setting audio URL to:", response.audioUrl);
           setAudioUrl(response.audioUrl);
         }
+        
+        // Signal that avatar is ready for interaction
+        if (onReady) onReady();
       } else {
-        console.error("No valid URL in response:", response);
-        setError("Invalid response from server");
+        // Fallback to API-based approach if needed
+        const response = await apiRequest<VideoResponse>({
+          url: "/api/tools/generate-interviewer-video",
+          method: "POST",
+          body: {
+            prompt: "A professional Chinese Singaporean female interviewer in her 30s speaking to the camera in a corporate office environment. She is wearing formal business attire and looks confident and approachable.",
+            question: question || "Tell me about yourself and your experience.",
+          }
+        });
+        
+        console.log("API response:", response);
+        
+        if (response && response.url) {
+          console.log("Setting video URL to:", response.url);
+          setVideoUrl(response.url);
+          
+          // If we have an audio URL from the server, set it
+          if (response.audioUrl) {
+            console.log("Setting audio URL to:", response.audioUrl);
+            setAudioUrl(response.audioUrl);
+          }
+        } else {
+          console.error("No valid URL in response:", response);
+          setError("Invalid response from server");
+        }
       }
     } catch (err) {
       console.error("Error generating interviewer video:", err);
@@ -676,8 +707,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               />
             )}
             
-            {/* Use video if available or fall back to animated avatar with lip sync */}
-            {(videoUrl.includes(".mp4") || videoUrl.includes(".webm") || videoUrl.includes("vimeo.com")) ? (
+            {/* Use Asian interviewer video if available, or fall back to animated avatar with lip sync */}
+            {(videoUrl.includes(".mp4") || videoUrl.includes(".webm")) ? (
               <video 
                 ref={videoRef}
                 key={videoUrl}
@@ -687,14 +718,14 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 controls={false}
                 loop
                 muted={USE_GENERATED_AUDIO ? true : !speaking}
-                crossOrigin="anonymous"
                 playsInline
                 onLoadStart={() => console.log("Video load started")}
-                onLoadedData={() => console.log("Video data loaded successfully")}
+                onLoadedData={() => console.log("Video data loaded successfully: " + videoUrl)}
                 onError={(e) => {
                   console.error("Video error:", e);
                   e.currentTarget.style.display = "none";
                   setError(`Video playback failed: ${(e.target as any).error?.message || 'Unknown error'}`);
+                  // Fall back to static image with animation
                   (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
                 }}
               />
