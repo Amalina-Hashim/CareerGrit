@@ -100,8 +100,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   const contextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   
-  // Realistic Singapore-based interviewer photo
-  const photoUrl = "/images/asian-interviewer-professional.jpg";
+  // Realistic Singapore-based interviewer photo - updated with new professional image
+  const photoUrl = "/images/new-asian-interviewer-still.jpg";
   // Fallback to another photo if the professional photo fails to load
   const fallbackPhotoUrl = "/images/professional-interviewer.jpg"; // Second real human photo as fallback
 
@@ -287,8 +287,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Mark that we're loading the video to prevent duplicates
         interviewerVideoCache.loading = true;
         
-        // Use the Asian interviewer video directly without API call for video
-        const videoPath = "/videos/asian-interviewer-talking.mp4";
+        // Use the new Asian interviewer video directly without API call for video
+        const videoPath = "/videos/new-asian-interviewer.mp4";
         
         // Generate audio using the API
         const response = await apiRequest<VideoResponse>({
@@ -412,7 +412,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     // Determine if we're using a human photo by checking the image source
     const isHumanPhoto = imageRef.current.src.includes('professional-interviewer.jpg') || 
                          imageRef.current.src.includes('asian-professional-woman.jpg') ||
-                         imageRef.current.src.includes('asian-interviewer-professional.jpg');
+                         imageRef.current.src.includes('asian-interviewer-professional.jpg') ||
+                         imageRef.current.src.includes('new-asian-interviewer-still.jpg');
     
     // Use different mouth positions and animations based on image type
     let mouthPositionX, mouthPositionY, mouthSize, mouthWidth;
@@ -420,7 +421,13 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     if (isHumanPhoto) {
       // Enhanced animation for real human photos with dynamic positioning based on image
       // Use different mouth position for different images for better accuracy
-      if (imageRef.current.src.includes('asian-interviewer-professional.jpg')) {
+      if (imageRef.current.src.includes('new-asian-interviewer-still.jpg')) {
+        // Specific positioning for our new Asian interviewer
+        mouthPositionX = width * 0.5; // Center for this image
+        mouthPositionY = height * 0.54; // Position mouth a bit higher for this face
+        mouthWidth = width * 0.12; // Appropriate mouth width for this face
+        mouthSize = Math.max(1, (openness / 100) * 4.5); // Slightly larger animation for this face
+      } else if (imageRef.current.src.includes('asian-interviewer-professional.jpg')) {
         // Specific positioning for the Asian professional interviewer
         mouthPositionX = width * 0.51; // Slightly right of center for this image
         mouthPositionY = height * 0.58; // Position at 58% from top for this specific image
