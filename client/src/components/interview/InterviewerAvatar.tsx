@@ -83,9 +83,9 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   const analyserRef = useRef<AnalyserNode | null>(null);
   
   // Realistic Singapore-based interviewer photo
-  const photoUrl = "/images/professional-interviewer.jpg";
+  const photoUrl = "/images/asian-interviewer-professional.jpg";
   // Fallback to another photo if the professional photo fails to load
-  const fallbackPhotoUrl = "/images/asian-professional-woman.jpg"; // Second real human photo as fallback
+  const fallbackPhotoUrl = "/images/professional-interviewer.jpg"; // Second real human photo as fallback
 
   // Reset audio/video URLs and generate new video when question changes
   useEffect(() => {
@@ -250,21 +250,28 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     
     // Determine if we're using a human photo by checking the image source
     const isHumanPhoto = imageRef.current.src.includes('professional-interviewer.jpg') || 
-                         imageRef.current.src.includes('asian-professional-woman.jpg');
+                         imageRef.current.src.includes('asian-professional-woman.jpg') ||
+                         imageRef.current.src.includes('asian-interviewer-professional.jpg');
     
     // Use different mouth positions and animations based on image type
     let mouthPositionX, mouthPositionY, mouthSize, mouthWidth;
     
     if (isHumanPhoto) {
-      // Enhanced animation for real human photos
-      // More precise mouth positioning for the professional interviewer image
-      mouthPositionX = width * 0.498; // Fine-tuned horizontal center
-      mouthPositionY = height * 0.62; // Lower position matches this specific image better
-      
-      // Adjust these values based on the specific image being used
-      // Scale mouth animation more subtly for realism
-      mouthWidth = width * 0.12; // Narrower mouth for realism
-      mouthSize = Math.max(1, (openness / 100) * 5); // Much smaller mouth animation for realism
+      // Enhanced animation for real human photos with dynamic positioning based on image
+      // Use different mouth position for different images for better accuracy
+      if (imageRef.current.src.includes('asian-interviewer-professional.jpg')) {
+        // Specific positioning for the Asian professional interviewer
+        mouthPositionX = width * 0.51; // Slightly right of center for this image
+        mouthPositionY = height * 0.58; // Position at 58% from top for this specific image
+        mouthWidth = width * 0.11; // Narrower mouth for this face
+        mouthSize = Math.max(1, (openness / 100) * 4); // Smaller animation for realism
+      } else {
+        // Default positions for other human photos
+        mouthPositionX = width * 0.498; // Fine-tuned horizontal center
+        mouthPositionY = height * 0.62; // Lower position matches other images better
+        mouthWidth = width * 0.12; // Standard mouth width
+        mouthSize = Math.max(1, (openness / 100) * 5); // Standard mouth animation size
+      }
       
       // Only draw if speaking to avoid artifacts when silent
       if (speaking && openness > 2) {

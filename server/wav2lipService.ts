@@ -139,14 +139,14 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
       // Create a manifest file that the frontend can use to animate the image
       const manifest = {
         id: generationId,
-        baseImage: "/images/professional-interviewer.jpg",
+        baseImage: "/images/asian-interviewer-professional.jpg",
         audioFile: audioFilePath,
         animationFrames,
         animationConfig: {
           mouthPositionX: 0.5, // Center horizontally
-          mouthPositionY: 0.45, // Position at 45% from top for human faces
-          mouthSizeMultiplier: 0.6, // Smaller mouth animation for realism
-          mouthWidthRatio: 0.16 // Appropriate width for a human face
+          mouthPositionY: 0.48, // Position at 48% from top for this specific human face
+          mouthSizeMultiplier: 0.5, // Smaller mouth animation for realism
+          mouthWidthRatio: 0.14 // Appropriate width for a human face
         },
         generatedAt: new Date().toISOString()
       };
