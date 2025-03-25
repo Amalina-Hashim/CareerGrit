@@ -419,34 +419,36 @@ export default function MockInterview() {
               </div>
 
               {/* Two column layout with interviewer on left, response on right */}
-              <div className="flex flex-col md:flex-row gap-6 my-6 relative">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 relative">
                 {/* Interviewer column */}
-                <div className="w-full md:w-1/2 flex justify-center">
-                  <Interviewer 
-                    question={activeQuestions[currentQuestion]}
-                    speaking={showQuestions}
-                    onFinishedSpeaking={() => {
-                      console.log("Interviewer finished speaking, current ready state:", interviewerReady);
-                      
-                      // Ensure interviewer is ready on first load
-                      if (!interviewerReady) {
-                        console.log("Setting interviewer as ready");
-                        setInterviewerReady(true);
-                        // Delay showing questions for a brief moment to ensure avatar is visible
-                        setTimeout(() => setShowQuestions(true), 300);
-                      } else if (showQuestions) {
-                        // After speaking is done (and questions were shown), prepare for response
-                        if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                          setTimeout(() => setIsRecording(true), 500);
+                <div className="flex justify-center">
+                  <div className="w-full max-w-md">
+                    <Interviewer 
+                      question={activeQuestions[currentQuestion]}
+                      speaking={showQuestions}
+                      onFinishedSpeaking={() => {
+                        console.log("Interviewer finished speaking, current ready state:", interviewerReady);
+                        
+                        // Ensure interviewer is ready on first load
+                        if (!interviewerReady) {
+                          console.log("Setting interviewer as ready");
+                          setInterviewerReady(true);
+                          // Delay showing questions for a brief moment to ensure avatar is visible
+                          setTimeout(() => setShowQuestions(true), 300);
+                        } else if (showQuestions) {
+                          // After speaking is done (and questions were shown), prepare for response
+                          if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
+                            setTimeout(() => setIsRecording(true), 500);
+                          }
                         }
-                      }
-                    }}
-                    className="w-full max-w-md"
-                  />
+                      }}
+                      className="w-full"
+                    />
+                  </div>
                 </div>
                 
                 {/* Response area column */}
-                <div className="w-full md:w-1/2 flex justify-center">
+                <div className="flex justify-center">
                   {responseMode === "video" && !videoResponses[currentQuestion] ? (
                     <div className="w-full max-w-md">
                       <VideoRecorder 

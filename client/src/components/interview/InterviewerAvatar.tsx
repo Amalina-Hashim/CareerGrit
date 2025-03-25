@@ -906,8 +906,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                   ref={videoRef}
                   key={videoUrl}
                   src={videoUrl}
-                  className="h-full rounded-md"
-                  style={{ maxHeight: "100%", width: "auto" }}
+                  className="rounded-md"
+                  style={{ height: "384px", width: "auto" }}
                   autoPlay={true}
                   controls={false}
                   loop
