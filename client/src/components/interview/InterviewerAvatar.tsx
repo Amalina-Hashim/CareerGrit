@@ -901,13 +901,13 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             
             {/* Use Asian interviewer video if available, or fall back to animated avatar with lip sync */}
             {(videoUrl.includes(".mp4") || videoUrl.includes(".webm")) ? (
-              <div className="relative w-full h-full" style={{ aspectRatio: "9/16" }}>
+              <div className="relative w-full h-full flex justify-center">
                 <video 
                   ref={videoRef}
                   key={videoUrl}
                   src={videoUrl}
-                  className="w-auto h-full mx-auto rounded-md"
-                  style={{ maxHeight: "100%" }}
+                  className="h-full rounded-md"
+                  style={{ maxHeight: "100%", width: "auto" }}
                   autoPlay={true}
                   controls={false}
                   loop

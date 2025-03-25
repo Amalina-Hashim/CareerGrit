@@ -82,7 +82,16 @@ export default function MockInterview() {
         description: "Preparing your interviewer...",
         variant: "default",
       });
+      // Reset all interview state
+      setCurrentQuestion(0);
+      setResponses({});
+      setVideoResponses({});
+      setInterviewScore(0);
+      setCurrentResponseFeedback(null);
+      
+      // Only after state is reset, move to interview screen
       setStep("interview");
+      
       // Show loading state while interviewer is being prepared
       setInterviewerReady(false);
       setShowQuestions(false);
@@ -409,28 +418,45 @@ export default function MockInterview() {
                 <Progress value={(currentQuestion / activeQuestions.length) * 100} />
               </div>
 
-              <div className="flex justify-center my-6">
-                <Interviewer 
-                  question={activeQuestions[currentQuestion]}
-                  speaking={showQuestions}
-                  onFinishedSpeaking={() => {
-                    console.log("Interviewer finished speaking, current ready state:", interviewerReady);
-                    
-                    // Ensure interviewer is ready on first load
-                    if (!interviewerReady) {
-                      console.log("Setting interviewer as ready");
-                      setInterviewerReady(true);
-                      // Delay showing questions for a brief moment to ensure avatar is visible
-                      setTimeout(() => setShowQuestions(true), 300);
-                    } else if (showQuestions) {
-                      // After speaking is done (and questions were shown), prepare for response
-                      if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                        setTimeout(() => setIsRecording(true), 500);
+              {/* Two column layout with interviewer on left, response on right */}
+              <div className="flex flex-col md:flex-row gap-6 my-6 relative">
+                {/* Interviewer column */}
+                <div className="w-full md:w-1/2 flex justify-center">
+                  <Interviewer 
+                    question={activeQuestions[currentQuestion]}
+                    speaking={showQuestions}
+                    onFinishedSpeaking={() => {
+                      console.log("Interviewer finished speaking, current ready state:", interviewerReady);
+                      
+                      // Ensure interviewer is ready on first load
+                      if (!interviewerReady) {
+                        console.log("Setting interviewer as ready");
+                        setInterviewerReady(true);
+                        // Delay showing questions for a brief moment to ensure avatar is visible
+                        setTimeout(() => setShowQuestions(true), 300);
+                      } else if (showQuestions) {
+                        // After speaking is done (and questions were shown), prepare for response
+                        if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
+                          setTimeout(() => setIsRecording(true), 500);
+                        }
                       }
-                    }
-                  }}
-                  className="w-full max-w-lg"
-                />
+                    }}
+                    className="w-full max-w-md"
+                  />
+                </div>
+                
+                {/* Response area column (will be populated by tabs below) */}
+                <div className="w-full md:w-1/2 flex justify-center">
+                  {/* This div will be the placeholder for user's video and will be controlled by the tabs below */}
+                  <div className="w-full max-w-md h-96 flex items-center justify-center bg-gray-100 rounded-lg">
+                    {responseMode === "video" && !isRecording && !videoResponses[currentQuestion] && (
+                      <div className="text-center p-4">
+                        <p className="text-gray-500 mb-2">Your video will appear here</p>
+                        <p className="text-sm text-gray-400">The interviewer will prompt you to begin recording</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
                 
                 {/* Loading overlay while the interviewer avatar is being prepared */}
                 {!interviewerReady && (

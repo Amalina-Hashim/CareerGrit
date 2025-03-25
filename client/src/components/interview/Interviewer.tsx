@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { InterviewerAvatar } from "./InterviewerAvatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -60,6 +60,18 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       return;
     }
 
+    // Keep track of the current animation in progress to prevent starting multiple
+    const animationInProgress = useRef(false);
+    
+    // If animation is already running, don't start another one
+    if (animationInProgress.current) {
+      return;
+    }
+    
+    // Mark that animation is starting
+    animationInProgress.current = true;
+    
+    // Reset text before starting
     let currentIndex = 0;
     setDisplayedText("");
     setIsSpeaking(true);
@@ -74,10 +86,13 @@ export const Interviewer: React.FC<InterviewerProps> = ({
         } else {
           clearInterval(typingInterval);
           setIsSpeaking(false);
-          // Only call this if this isn't the initial setup
+          // Only call this if this isn't the initial setup and we've actually done animation
           if (onFinishedSpeaking && currentIndex > 0) {
+            console.log("Animation finished, calling onFinishedSpeaking");
             onFinishedSpeaking();
           }
+          // Mark that animation is done
+          animationInProgress.current = false;
         }
       }, typingSpeed);
     }, 300);
@@ -85,8 +100,10 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     return () => {
       clearTimeout(startDelay);
       if (typingInterval) clearInterval(typingInterval);
+      // Mark animation as done on cleanup
+      animationInProgress.current = false;
     };
-  }, [question, speaking, onFinishedSpeaking, typingSpeed]);
+  }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed]);
 
   // Handle avatar type change
   const handleAvatarTypeChange = useCallback(() => {
@@ -99,7 +116,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       <div className="relative mb-2 w-full flex justify-center">
         <InterviewerAvatar 
           speaking={isSpeaking} 
-          className="w-64 h-72 mb-1" // Increased height to prevent cutting off at chin
+          className="w-64 h-96 mb-1" // Significantly increased height for taller video
           avatarType={useRealisticAvatar ? "human" : "photo"}
           question={question} // Pass the question text for lip syncing
           onReady={() => {
