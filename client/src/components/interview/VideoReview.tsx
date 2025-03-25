@@ -7,13 +7,15 @@ interface VideoReviewProps {
   questionText: string;
   questionNumber: number;
   onDelete?: () => void;
+  disableControls?: boolean;
 }
 
 export function VideoReview({
   videoBlob,
   questionText,
   questionNumber,
-  onDelete
+  onDelete,
+  disableControls = false
 }: VideoReviewProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -76,41 +78,43 @@ export function VideoReview({
         />
       </div>
       
-      <div className="flex justify-between">
-        <div className="flex space-x-2">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={togglePlay}
-            className="flex items-center"
-          >
-            {isPlaying ? <Pause className="h-4 w-4 mr-1" /> : <Play className="h-4 w-4 mr-1" />}
-            {isPlaying ? "Pause" : "Play"}
-          </Button>
+      {!disableControls && (
+        <div className="flex justify-between">
+          <div className="flex space-x-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={togglePlay}
+              className="flex items-center"
+            >
+              {isPlaying ? <Pause className="h-4 w-4 mr-1" /> : <Play className="h-4 w-4 mr-1" />}
+              {isPlaying ? "Pause" : "Play"}
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={handleDownload}
+              className="flex items-center"
+            >
+              <Download className="h-4 w-4 mr-1" />
+              Download
+            </Button>
+          </div>
           
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={handleDownload}
-            className="flex items-center"
-          >
-            <Download className="h-4 w-4 mr-1" />
-            Download
-          </Button>
+          {onDelete && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={onDelete}
+              className="text-red-500 hover:text-red-700 hover:bg-red-50"
+            >
+              <RotateCcw className="h-4 w-4 mr-1" />
+              Re-record
+            </Button>
+          )}
         </div>
-        
-        {onDelete && (
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={onDelete}
-            className="text-red-500 hover:text-red-700 hover:bg-red-50"
-          >
-            <RotateCcw className="h-4 w-4 mr-1" />
-            Re-record
-          </Button>
-        )}
-      </div>
+      )}
     </div>
   );
 }

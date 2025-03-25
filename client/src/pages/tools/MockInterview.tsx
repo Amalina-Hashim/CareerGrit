@@ -445,17 +445,38 @@ export default function MockInterview() {
                   />
                 </div>
                 
-                {/* Response area column (will be populated by tabs below) */}
+                {/* Response area column */}
                 <div className="w-full md:w-1/2 flex justify-center">
-                  {/* This div will be the placeholder for user's video and will be controlled by the tabs below */}
-                  <div className="w-full max-w-md h-96 flex items-center justify-center bg-gray-100 rounded-lg">
-                    {responseMode === "video" && !isRecording && !videoResponses[currentQuestion] && (
+                  {responseMode === "video" && !videoResponses[currentQuestion] ? (
+                    <div className="w-full max-w-md">
+                      <VideoRecorder 
+                        isRecording={isRecording}
+                        onRecordingStateChange={setIsRecording}
+                        onVideoSaved={(blob) => {
+                          setVideoResponses({
+                            ...videoResponses,
+                            [currentQuestion]: blob
+                          });
+                        }}
+                      />
+                    </div>
+                  ) : responseMode === "video" && videoResponses[currentQuestion] ? (
+                    <div className="w-full max-w-md">
+                      <VideoReview 
+                        videoBlob={videoResponses[currentQuestion]}
+                        questionText={activeQuestions[currentQuestion]}
+                        questionNumber={currentQuestion + 1}
+                        disableControls={true}
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-full max-w-md h-96 flex items-center justify-center bg-gray-100 rounded-lg">
                       <div className="text-center p-4">
-                        <p className="text-gray-500 mb-2">Your video will appear here</p>
-                        <p className="text-sm text-gray-400">The interviewer will prompt you to begin recording</p>
+                        <p className="text-gray-500 mb-2">Select "Video Response" to record</p>
+                        <p className="text-sm text-gray-400">Or use text mode to type your response</p>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
                 
                 {/* Loading overlay while the interviewer avatar is being prepared */}
@@ -480,7 +501,8 @@ export default function MockInterview() {
                 </TabsList>
                 
                 <TabsContent value="video" className="space-y-4">
-                  {videoResponses[currentQuestion] ? (
+                  {/* For VideoReview (when video is completed), we'll show it in the right column */}
+                  {videoResponses[currentQuestion] && (
                     <VideoReview 
                       videoBlob={videoResponses[currentQuestion]}
                       questionText={activeQuestions[currentQuestion]}
@@ -491,45 +513,35 @@ export default function MockInterview() {
                         setVideoResponses(newVideoResponses);
                       }}
                     />
-                  ) : (
-                    <>
-                      <VideoRecorder 
-                        isRecording={isRecording}
-                        onRecordingStateChange={setIsRecording}
-                        onVideoSaved={(blob) => {
-                          setVideoResponses({
-                            ...videoResponses,
-                            [currentQuestion]: blob
-                          });
-                        }}
-                      />
-                      
-                      <div className="flex justify-center mt-4">
-                        <Button
-                          onClick={handleToggleRecording}
-                          className={`${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
-                        >
-                          {isRecording ? (
-                            <>
-                              <MicOff className="h-4 w-4 mr-2" />
-                              Stop Recording
-                            </>
-                          ) : (
-                            <>
-                              <Mic className="h-4 w-4 mr-2" />
-                              Start Recording
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                      
-                      <Alert className={isRecording ? 'bg-red-50 border-red-200' : 'hidden'}>
-                        <AlertDescription>
-                          Your answer is being recorded. Try to speak clearly and maintain eye contact with the camera.
-                        </AlertDescription>
-                      </Alert>
-                    </>
                   )}
+                  
+                  {/* We'll move the recording controls below both columns */}
+                  {!videoResponses[currentQuestion] && (
+                    <div className="flex justify-center mt-4">
+                      <Button
+                        onClick={handleToggleRecording}
+                        className={`${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
+                      >
+                        {isRecording ? (
+                          <>
+                            <MicOff className="h-4 w-4 mr-2" />
+                            Stop Recording
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4 mr-2" />
+                            Start Recording
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                  
+                  <Alert className={isRecording ? 'bg-red-50 border-red-200' : 'hidden'}>
+                    <AlertDescription>
+                      Your answer is being recorded. Try to speak clearly and maintain eye contact with the camera.
+                    </AlertDescription>
+                  </Alert>
                 </TabsContent>
                 
                 <TabsContent value="text" className="space-y-4">
