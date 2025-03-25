@@ -116,21 +116,23 @@ export const Interviewer: React.FC<InterviewerProps> = ({
         </div>
       </div>
       
-      <div className="p-4 bg-blue-50 rounded-lg max-w-lg w-full relative">
-        {/* Singaporean interviewer name & role */}
-        <div className="font-medium text-blue-700 mb-2">Mei Lin | Career Coach</div>
-        
-        <div className="text-gray-800">
-          {displayedText}
-          {isSpeaking && <span className="inline-block w-2 h-4 bg-blue-500 ml-1 animate-pulse"></span>}
+      {avatarReady && (
+        <div className="p-4 bg-blue-50 rounded-lg max-w-lg w-full relative">
+          {/* Singaporean interviewer name & role */}
+          <div className="font-medium text-blue-700 mb-2">Mei Lin | Career Coach</div>
+          
+          <div className="text-gray-800">
+            {displayedText}
+            {isSpeaking && <span className="inline-block w-2 h-4 bg-blue-500 ml-1 animate-pulse"></span>}
+          </div>
+          
+          {/* Speech bubble pointer */}
+          <div 
+            className="absolute w-4 h-4 bg-blue-50 transform rotate-45"
+            style={{ top: '-8px', left: '50%', marginLeft: '-8px' }}
+          ></div>
         </div>
-        
-        {/* Speech bubble pointer */}
-        <div 
-          className="absolute w-4 h-4 bg-blue-50 transform rotate-45"
-          style={{ top: '-8px', left: '50%', marginLeft: '-8px' }}
-        ></div>
-      </div>
+      )}
     </div>
   );
 };

@@ -739,7 +739,23 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 muted={USE_GENERATED_AUDIO ? true : !speaking}
                 playsInline
                 onLoadStart={() => console.log("Video load started")}
-                onLoadedData={() => console.log("Video data loaded successfully: " + videoUrl)}
+                onLoadedData={() => {
+                  console.log("Video data loaded successfully:", videoUrl);
+                  
+                  // Make sure video playback continues even if audio finishes
+                  if (videoRef.current) {
+                    // Add event listener for ended event to restart the video if needed
+                    videoRef.current.onended = () => {
+                      if (speaking && videoRef.current) {
+                        console.log("Video ended, looping to maintain animation");
+                        videoRef.current.currentTime = 0;
+                        videoRef.current.play().catch(err => {
+                          console.error("Error restarting video:", err);
+                        });
+                      }
+                    };
+                  }
+                }}
                 onError={(e) => {
                   console.error("Video error:", e);
                   e.currentTarget.style.display = "none";
