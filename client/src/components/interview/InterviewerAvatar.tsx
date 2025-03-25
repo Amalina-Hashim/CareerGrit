@@ -217,7 +217,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }
 
-  // Draw mouth overlay on image
+  // Draw mouth overlay on image with better animation for human photos
   const drawMouthOnImage = (openness: number) => {
     if (!canvasRef.current || !imageRef.current || !imageRef.current.complete) return;
     
@@ -256,32 +256,72 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     let mouthPositionX, mouthPositionY, mouthSize, mouthWidth;
     
     if (isHumanPhoto) {
-      // For human photos, position the mouth correctly and make animation subtle
-      mouthPositionX = width * 0.5; // Center horizontally
-      mouthPositionY = height * 0.45; // Position at 45% from top - should be at mouth, not neck
-      mouthSize = Math.max(2, (openness / 100) * 10); // Smaller mouth animation for realism
-      mouthWidth = width * 0.16; // Appropriate width for a human face
+      // Enhanced animation for real human photos
+      // More precise mouth positioning for the professional interviewer image
+      mouthPositionX = width * 0.498; // Fine-tuned horizontal center
+      mouthPositionY = height * 0.62; // Lower position matches this specific image better
       
-      // For real human photos, we'll use a more subtle animation approach
+      // Adjust these values based on the specific image being used
+      // Scale mouth animation more subtly for realism
+      mouthWidth = width * 0.12; // Narrower mouth for realism
+      mouthSize = Math.max(1, (openness / 100) * 5); // Much smaller mouth animation for realism
+      
       // Only draw if speaking to avoid artifacts when silent
-      if (openness > 5) {
+      if (speaking && openness > 2) {
         // Save context state for human photo
         ctx.save();
         
-        // Use semi-transparent overlay for more natural effect
-        ctx.globalAlpha = 0.3; // Subtle transparency
+        // Create a more realistic lip animation
+        // For the professional photo we need to be more subtle and precise
         
-        // Draw a subtle lip animation
-        ctx.fillStyle = 'rgba(180, 80, 90, 0.5)'; // Subtle lip color
+        // 1. First create a clipping region for the mouth area to avoid drawing outside lips
+        const mouthAreaHeight = height * 0.06; // Small area for mouth
+        const mouthAreaWidth = width * 0.18;
+        
+        ctx.beginPath();
+        ctx.ellipse(
+          mouthPositionX,
+          mouthPositionY, 
+          mouthAreaWidth, 
+          mouthAreaHeight,
+          0, 0, Math.PI * 2
+        );
+        ctx.clip();
+        
+        // 2. Subtle darkening of the mouth area when speaking
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.beginPath();
+        ctx.ellipse(
+          mouthPositionX,
+          mouthPositionY, 
+          mouthWidth * 0.8, 
+          mouthSize * 2.5,
+          0, 0, Math.PI * 2
+        );
+        ctx.fill();
+        
+        // 3. Draw the lip effect with extremely subtle animation
+        // Upper lip
+        const lipColor = 'rgba(160, 70, 80, 0.15)'; // Very subtle lip color
+        ctx.fillStyle = lipColor;
+        
+        // Animate only the lower lip for a more natural effect
+        // Upper lip stays mostly stationary
         ctx.beginPath();
         ctx.ellipse(
           mouthPositionX, 
-          mouthPositionY, 
-          mouthWidth * 0.8, 
-          mouthSize * 0.6, 
-          0, 
-          0, 
-          Math.PI * 2
+          mouthPositionY - mouthSize * 0.5, 
+          mouthWidth * 0.75,
+          mouthSize * 0.8,
+          0, Math.PI, 0, true
+        );
+        // Lower lip - this is what moves more
+        ctx.ellipse(
+          mouthPositionX, 
+          mouthPositionY + mouthSize, // This changes with openness
+          mouthWidth * 0.7,
+          mouthSize * 1.2, // Slightly bigger to show more movement
+          0, 0, Math.PI, true
         );
         ctx.closePath();
         ctx.fill();
@@ -289,8 +329,6 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Restore context
         ctx.restore();
       }
-      // Don't draw anything when not speaking for human photos
-      return;
     } 
     else {
       // For SVG cartoon, use the original animation

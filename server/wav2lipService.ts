@@ -46,6 +46,10 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
     const audioFilePath = request.audioPath; 
     const publicPath = path.join(__dirname, '../public');
     
+    // Extract the audio duration if possible (for better syncing)
+    // In a real implementation, we would analyze the audio file
+    const audioDuration = 10; // Default duration in seconds
+    
     // Instead of just returning a static image, we'll create a unique ID for this 
     // lip-sync generation to help the frontend identify it
     const generationId = Date.now();
@@ -59,38 +63,86 @@ export async function generateLipSyncVideo(request: Wav2LipRequest): Promise<Wav
       fs.mkdirSync(path.join(publicPath, '/lip-sync'), { recursive: true });
     }
     
-    // Create a manifest file that the frontend can use to animate the image
-    // This is a simplified approach that would be replaced by actual Wav2Lip processing
-    const manifest = {
-      id: generationId,
-      baseImage: "/images/professional-interviewer.jpg",
-      audioFile: audioFilePath,
-      animationFrames: [
-        // These represent mouth positions at different points in the audio
-        { time: 0, mouthOpen: 0 },
-        { time: 0.1, mouthOpen: 50 },
-        { time: 0.2, mouthOpen: 20 },
-        { time: 0.3, mouthOpen: 70 },
-        { time: 0.4, mouthOpen: 30 },
-        { time: 0.5, mouthOpen: 80 },
-        { time: 0.6, mouthOpen: 40 },
-        { time: 0.7, mouthOpen: 10 },
-        { time: 0.8, mouthOpen: 60 },
-        { time: 0.9, mouthOpen: 20 },
-        { time: 1.0, mouthOpen: 70 }
-        // This would be generated based on audio analysis in a real implementation
-      ],
-      generatedAt: new Date().toISOString()
-    };
+    // For better results, check if we have a video file of the interviewer
+    // Since we can't use actual Wav2Lip here, we'll suggest using a short video clip
+    // of a person talking as the base, with the audio overlaid
+    const hasInterviewerVideo = fs.existsSync(path.join(publicPath, '/videos/interviewer-talking.mp4'));
     
-    // Write the manifest to a file
-    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    // Determine what to return based on available resources
+    let videoUrl;
     
-    // Return the manifest URL that the frontend will use to create the animation
-    // Using a real human image as requested by the user
+    if (hasInterviewerVideo) {
+      // If we have a video of a person talking, use that for better visual quality
+      videoUrl = "/videos/interviewer-talking.mp4";
+      console.log("Using pre-recorded interviewer video for better lip-sync appearance");
+    } else {
+      // Otherwise, fall back to using the still image with animation
+      videoUrl = "/images/professional-interviewer.jpg";
+      console.log("No pre-recorded video found, using still image with animation");
+      
+      // Create a more sophisticated animation manifest with frequency-based frames
+      // This would simulate speech patterns better than fixed intervals
+      const framesPerSecond = 24;
+      const totalFrames = audioDuration * framesPerSecond;
+      const animationFrames = [];
+      
+      // Generate randomized but realistic mouth movements based on common speech patterns
+      for (let i = 0; i < totalFrames; i++) {
+        const time = i / framesPerSecond;
+        
+        // Create a more natural speech pattern
+        // Words tend to have opening/closing mouth patterns
+        const wordLength = 0.5; // Average word length in seconds
+        const wordPosition = (time % wordLength) / wordLength; // Position in current word (0-1)
+        
+        // Higher openness in the middle of words, closed at word boundaries
+        let openness;
+        if (wordPosition < 0.2 || wordPosition > 0.8) {
+          // Near word boundaries - mouth more closed
+          openness = Math.max(0, Math.min(30, Math.random() * 20));
+        } else {
+          // Middle of words - mouth more open
+          openness = Math.max(20, Math.min(80, 40 + Math.random() * 40));
+        }
+        
+        // Add some variation to make it look more natural
+        openness += Math.sin(time * 8) * 10;
+        
+        // Ensure openness is within bounds
+        openness = Math.max(0, Math.min(100, openness));
+        
+        animationFrames.push({
+          time,
+          mouthOpen: Math.round(openness),
+          // Add more mouth shape data for better animation
+          mouthWidth: 50 + Math.round(openness / 10), // Width increases slightly with openness
+          mouthHeight: Math.round(openness / 2)
+        });
+      }
+      
+      // Create a manifest file that the frontend can use to animate the image
+      const manifest = {
+        id: generationId,
+        baseImage: "/images/professional-interviewer.jpg",
+        audioFile: audioFilePath,
+        animationFrames,
+        animationConfig: {
+          mouthPositionX: 0.5, // Center horizontally
+          mouthPositionY: 0.45, // Position at 45% from top for human faces
+          mouthSizeMultiplier: 0.6, // Smaller mouth animation for realism
+          mouthWidthRatio: 0.16 // Appropriate width for a human face
+        },
+        generatedAt: new Date().toISOString()
+      };
+      
+      // Write the manifest to a file
+      fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    }
+    
+    // Return the determined video URL and the audio path for the frontend
     return {
-      videoUrl: "/images/professional-interviewer.jpg", // Using real human image
-      duration: 10 // Will be calculated from the audio file in a real implementation
+      videoUrl: videoUrl,
+      duration: audioDuration
     };
   } catch (error) {
     console.error("Error generating lip sync video:", error);
