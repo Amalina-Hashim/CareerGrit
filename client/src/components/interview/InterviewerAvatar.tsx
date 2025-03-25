@@ -131,7 +131,10 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     // When we have either a video or photo ready, notify parent
     if (!isGenerating && (videoUrl || photoUrl) && onReady) {
       console.log("Interviewer avatar is ready, notifying parent");
-      onReady();
+      // Small delay to ensure video load completes
+      setTimeout(() => {
+        if (onReady) onReady();
+      }, 500);
     }
   }, [isGenerating, videoUrl, photoUrl, onReady]);
 
@@ -898,28 +901,35 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             
             {/* Use Asian interviewer video if available, or fall back to animated avatar with lip sync */}
             {(videoUrl.includes(".mp4") || videoUrl.includes(".webm")) ? (
-              <video 
-                ref={videoRef}
-                key={videoUrl}
-                src={videoUrl}
-                className="w-full h-full object-cover rounded-md"
-                autoPlay={true}
-                controls={false}
-                loop
-                muted={USE_GENERATED_AUDIO ? true : !speaking}
-                playsInline
-                onLoadStart={() => console.log("Video load started")}
-                onLoadedData={() => {
-                  console.log("Video data loaded successfully:", videoUrl);
-                }}
-                onError={(e) => {
-                  console.error("Video error:", e);
-                  e.currentTarget.style.display = "none";
-                  setError(`Video playback failed: ${(e.target as any).error?.message || 'Unknown error'}`);
-                  // Fall back to static image with animation
-                  (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
-                }}
-              />
+              <div className="relative w-full h-full" style={{ aspectRatio: "9/16" }}>
+                <video 
+                  ref={videoRef}
+                  key={videoUrl}
+                  src={videoUrl}
+                  className="w-auto h-full mx-auto rounded-md"
+                  style={{ maxHeight: "100%" }}
+                  autoPlay={true}
+                  controls={false}
+                  loop
+                  muted={USE_GENERATED_AUDIO ? true : !speaking}
+                  playsInline
+                  onLoadStart={() => console.log("Video load started")}
+                  onLoadedData={() => {
+                    console.log("Video data loaded successfully:", videoUrl);
+                    // Mark as successful load even if play fails
+                    if (!interviewerVideoCache.loaded) {
+                      interviewerVideoCache.loaded = true;
+                      interviewerVideoCache.loading = false;
+                    }
+                  }}
+                  onError={(e) => {
+                    console.error("Video error:", e);
+                    setError(`Video playback failed: ${(e.target as any).error?.message || 'Unknown error'}`);
+                    // Fall back to static image with animation
+                    (e.currentTarget.parentElement as HTMLElement).dataset.fallback = "photo";
+                  }}
+                />
+              </div>
             ) : (
               <AnimatedAvatar speaking={speaking} audioUrl={audioUrl} />
             )}

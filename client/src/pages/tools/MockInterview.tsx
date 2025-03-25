@@ -405,8 +405,11 @@ export default function MockInterview() {
                   question={activeQuestions[currentQuestion]}
                   speaking={showQuestions}
                   onFinishedSpeaking={() => {
+                    console.log("Interviewer finished speaking, current ready state:", interviewerReady);
+                    
+                    // Ensure interviewer is ready on first load
                     if (!interviewerReady) {
-                      // First time the interviewer is ready - trigger the ready state
+                      console.log("Setting interviewer as ready");
                       setInterviewerReady(true);
                       // Delay showing questions for a brief moment to ensure avatar is visible
                       setTimeout(() => setShowQuestions(true), 300);

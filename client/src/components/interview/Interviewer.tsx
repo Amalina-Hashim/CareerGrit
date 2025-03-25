@@ -39,6 +39,13 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     
     return () => clearTimeout(timer);
   }, [question]);
+  
+  // Mark avatar ready as soon as possible
+  useEffect(() => {
+    if (avatarReady) {
+      console.log("Avatar is ready in Interviewer component");
+    }
+  }, [avatarReady]);
 
   // Simulate typing/speaking effect - wait for avatar to be ready
   useEffect(() => {
