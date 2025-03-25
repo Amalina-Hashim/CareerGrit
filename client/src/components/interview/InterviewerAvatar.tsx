@@ -646,16 +646,68 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               
               analyserRef.current!.getByteFrequencyData(dataArray);
               
-              // Average the low-mid frequencies for mouth movement
+              // Enhanced audio analysis for more precise lip sync
               let sum = 0;
-              const relevantBins = 20; // Focus on lower frequencies for speech
-              for (let i = 0; i < relevantBins; i++) {
-                sum += dataArray[i];
-              }
-              const average = sum / relevantBins;
+              let weightedCount = 0;
+              const binCount = dataArray.length;
               
-              // Scale to 0-100 for mouth openness
-              const newOpenness = Math.min(100, Math.max(0, average * 100 / 256));
+              // Focus on specific frequency ranges for better lip sync
+              
+              // Low frequencies (85-255Hz) - fundamental speech frequencies
+              const lowFreqStart = Math.floor(binCount * 0.05); // ~85Hz
+              const lowFreqEnd = Math.floor(binCount * 0.15);   // ~255Hz
+              
+              // Mid frequencies (300-2000Hz) - consonants and vowel formants
+              const midFreqStart = Math.floor(binCount * 0.18); // ~300Hz
+              const midFreqEnd = Math.floor(binCount * 0.5);    // ~2000Hz
+              
+              // High frequencies (2000-3500Hz) - important for sibilants
+              const highFreqStart = Math.floor(binCount * 0.5); // ~2000Hz
+              const highFreqEnd = Math.floor(binCount * 0.7);   // ~3500Hz
+              
+              // Weight the frequency bands for more natural mouth movement
+              
+              // Fundamental frequencies (highest weight)
+              for (let i = lowFreqStart; i < lowFreqEnd; i++) {
+                sum += dataArray[i] * 2.5;
+                weightedCount += 2.5;
+              }
+              
+              // Mid frequencies (medium-high weight)
+              for (let i = midFreqStart; i < midFreqEnd; i++) {
+                sum += dataArray[i] * 1.5;
+                weightedCount += 1.5;
+              }
+              
+              // High frequencies (medium weight)
+              for (let i = highFreqStart; i < highFreqEnd; i++) {
+                sum += dataArray[i] * 1.0;
+                weightedCount += 1.0;
+              }
+              
+              // Add remaining frequencies with minimal weight
+              for (let i = 0; i < lowFreqStart; i++) {
+                sum += dataArray[i] * 0.2;
+                weightedCount += 0.2;
+              }
+              for (let i = highFreqEnd; i < binCount; i++) {
+                sum += dataArray[i] * 0.1;
+                weightedCount += 0.1;
+              }
+              
+              // Calculate weighted average
+              const average = sum / weightedCount;
+              
+              // Apply smooth non-linear curve for natural mouth movement
+              // Subtle movements for quiet sounds, more pronounced for louder sounds
+              const minThreshold = 8; // Minimum threshold to ignore background noise
+              
+              // Scale to 0-100 for mouth openness with more sensitivity in the mid-range
+              let newOpenness = 0;
+              if (average > minThreshold) {
+                // Non-linear mapping for more natural movement
+                newOpenness = 15 + 85 * Math.pow((average - minThreshold) / (255 - minThreshold), 0.7);
+              }
               setMouthOpenness(newOpenness);
               drawMouthOnImage(newOpenness);
               
