@@ -69,11 +69,12 @@ export function VideoReview({
         <p className="text-gray-600 text-sm">{questionText}</p>
       </div>
       
-      <div className="relative rounded-lg overflow-hidden bg-black" style={{ height: '384px' }}>
+      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center" style={{ height: '384px', width: 'auto', maxWidth: '100%' }}>
         <video 
           ref={videoRef} 
           src={videoUrl}
-          className="w-full h-full object-cover"
+          style={{ height: '384px', width: 'auto' }}
+          className="rounded-md"
           onLoadedMetadata={handleVideoEvents}
         />
       </div>
