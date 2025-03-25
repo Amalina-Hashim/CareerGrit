@@ -419,36 +419,34 @@ export default function MockInterview() {
               </div>
 
               {/* Two column layout with interviewer on left, response on right */}
-              <div className="flex flex-col md:flex-row justify-center items-center gap-6 my-6 relative">
+              <div className="flex flex-col md:flex-row justify-center items-start gap-6 my-6 relative">
                 {/* Interviewer column - fixed width */}
-                <div className="flex justify-center" style={{ width: "384px" }}>
-                  <div className="w-full">
-                    <Interviewer 
-                      question={activeQuestions[currentQuestion]}
-                      speaking={showQuestions}
-                      onFinishedSpeaking={() => {
-                        console.log("Interviewer finished speaking, current ready state:", interviewerReady);
-                        
-                        // Ensure interviewer is ready on first load
-                        if (!interviewerReady) {
-                          console.log("Setting interviewer as ready");
-                          setInterviewerReady(true);
-                          // Delay showing questions for a brief moment to ensure avatar is visible
-                          setTimeout(() => setShowQuestions(true), 300);
-                        } else if (showQuestions) {
-                          // After speaking is done (and questions were shown), prepare for response
-                          if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                            setTimeout(() => setIsRecording(true), 500);
-                          }
+                <div className="bg-white rounded-lg shadow-sm p-2" style={{ width: "384px", height: "384px" }}>
+                  <Interviewer 
+                    question={activeQuestions[currentQuestion]}
+                    speaking={showQuestions}
+                    onFinishedSpeaking={() => {
+                      console.log("Interviewer finished speaking, current ready state:", interviewerReady);
+                      
+                      // Ensure interviewer is ready on first load
+                      if (!interviewerReady) {
+                        console.log("Setting interviewer as ready");
+                        setInterviewerReady(true);
+                        // Delay showing questions for a brief moment to ensure avatar is visible
+                        setTimeout(() => setShowQuestions(true), 300);
+                      } else if (showQuestions) {
+                        // After speaking is done (and questions were shown), prepare for response
+                        if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
+                          setTimeout(() => setIsRecording(true), 500);
                         }
-                      }}
-                      className="w-full"
-                    />
-                  </div>
+                      }
+                    }}
+                    className="w-full"
+                  />
                 </div>
                 
                 {/* Response area column - same fixed width */}
-                <div className="flex justify-center" style={{ width: "384px" }}>
+                <div className="bg-white rounded-lg shadow-sm p-2" style={{ width: "384px", height: "384px" }}>
                   {responseMode === "video" && !videoResponses[currentQuestion] ? (
                     <div className="w-full">
                       <VideoRecorder 
@@ -472,7 +470,7 @@ export default function MockInterview() {
                       />
                     </div>
                   ) : (
-                    <div className="w-full max-w-md h-96 flex items-center justify-center bg-gray-100 rounded-lg">
+                    <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
                       <div className="text-center p-4">
                         <p className="text-gray-500 mb-2">Select "Video Response" to record</p>
                         <p className="text-sm text-gray-400">Or use text mode to type your response</p>
