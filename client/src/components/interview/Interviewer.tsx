@@ -72,6 +72,9 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       return;
     }
     
+    // Don't modify speaking state from here anymore - let the avatar component control it
+    // We'll still handle the text animation but the audio will control when speech is actually done
+    
     // Mark that animation is starting
     setIsAnimating(true);
     
@@ -82,14 +85,15 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     
     console.log("Starting text animation for:", question);
     
-    // Calculate a minimum duration for speaking based on the question length
-    // This ensures even short questions are displayed long enough
-    const minTypingDuration = 2500; // At least 2.5 seconds for any question
-    const calculatedDuration = Math.max(minTypingDuration, question.length * typingSpeed);
-    const adjustedTypingSpeed = calculatedDuration / question.length;
+    // Calculate a minimum duration for the text to fully display
+    // This ensures even short questions are displayed in a reasonable time
+    // but the audio will control when speech is completely done
+    const minTypingDuration = 3000; // At least 3 seconds for any question text
+    const calculatedDuration = Math.max(minTypingDuration, question.length * 35); 
+    const adjustedTypingSpeed = Math.min(80, calculatedDuration / question.length); // Cap at 80ms per character
     
     // Log the calculated duration for debugging
-    console.log(`Question length: ${question.length}, Animation duration: ${calculatedDuration}ms`);
+    console.log(`Question length: ${question.length}, Text display duration: ${calculatedDuration}ms`);
     
     // Add small delay before starting to type
     const startDelay = setTimeout(() => {
@@ -101,18 +105,12 @@ export const Interviewer: React.FC<InterviewerProps> = ({
         } else {
           clearInterval(typingInterval);
           
-          // Don't immediately end speaking - add a small pause at the end
-          setTimeout(() => {
-            setIsSpeaking(false);
-            // Mark that animation is done
-            setIsAnimating(false);
-            
-            // Only call this if this isn't the initial setup and we've actually done animation
-            if (onFinishedSpeaking) {
-              console.log("Animation finished, calling onFinishedSpeaking");
-              onFinishedSpeaking();
-            }
-          }, 1000); // Pause at the end of speaking
+          // THE IMPORTANT PART:
+          // We DO NOT call onFinishedSpeaking here anymore
+          // Instead, let the audio completion event in InterviewerAvatar handle this
+          // This ensures the text is fully displayed but we wait for audio to finish
+          
+          console.log("Text display complete - waiting for audio to naturally finish");
         }
       }, adjustedTypingSpeed);
       
@@ -124,7 +122,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
       clearTimeout(startDelay);
       setIsAnimating(false);
     };
-  }, [question, speaking, avatarReady, onFinishedSpeaking, typingSpeed]);
+  }, [question, speaking, avatarReady, typingSpeed]);
 
   // Handle avatar type change
   const handleAvatarTypeChange = useCallback(() => {
@@ -140,6 +138,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
           className="w-full mb-1" // Full width for container, fixed height set in the component
           avatarType={useRealisticAvatar ? "human" : "photo"}
           question={question} // Pass the question text for lip syncing
+          onFinishedSpeaking={onFinishedSpeaking} // Pass through the callback
           onReady={() => {
             // Mark avatar as ready
             setAvatarReady(true);

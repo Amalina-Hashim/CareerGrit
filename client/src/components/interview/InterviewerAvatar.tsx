@@ -100,6 +100,7 @@ interface InterviewerAvatarProps {
   avatarType?: "svg" | "photo" | "video" | "human";
   question?: string;
   onReady?: () => void;
+  onFinishedSpeaking?: () => void;
 }
 
 export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({ 
@@ -107,7 +108,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   className = '',
   avatarType = "svg",
   question,
-  onReady
+  onReady,
+  onFinishedSpeaking
 }) => {
   // State to manage the avatar and its rendering
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -237,13 +239,31 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Clear any previous event listeners
         audioElement.onended = null;
         
-        // Add event listener for when audio ends
+        // Add event listener for when audio ends - this is the reliable source of animation ending
         audioElement.onended = () => {
-          console.log("Audio playback completed");
+          console.log("Audio playback completed - this should trigger animation end");
           // Stop the video too when audio ends
           if (videoRef.current) {
             videoRef.current.pause();
           }
+          
+          // Add a small delay to ensure any text animation has finished
+          // This is important to prevent the interviewer from being cut off mid-speech
+          setTimeout(() => {
+            // We now need to signal that the ENTIRE speaking is done including animation
+            console.log("Notifying parent that speaking has TRULY finished");
+            if (onReady) onReady();  // Old notification for avatar ready
+            
+            // THIS IS THE CRITICAL FIX:
+            // Use proper timing to signal that speaking is complete
+            if (speaking) {
+              // Signal to the parent that speaking is done
+              if (props.onFinishedSpeaking) {
+                console.log("Audio & Animation COMPLETE - Calling onFinishedSpeaking callback");
+                props.onFinishedSpeaking();
+              }
+            }
+          }, 1000); // Longer delay to ensure all animations are complete
         };
         
         // Add error handling for audio playback
