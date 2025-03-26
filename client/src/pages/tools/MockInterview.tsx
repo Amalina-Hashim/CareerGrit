@@ -836,7 +836,11 @@ export default function MockInterview() {
                         
                         {/* Score text */}
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="text-2xl font-bold">{interviewScore}%</div>
+                          {analyzeInterview.isPending ? (
+                            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+                          ) : (
+                            <div className="text-2xl font-bold">{interviewScore}%</div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -868,11 +872,12 @@ export default function MockInterview() {
                 </div>
               </div>
               
+              {/* Video Responses Section */}
               {Object.keys(videoResponses).length > 0 && (
                 <div className="space-y-5 mt-8">
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-lg text-[#4A4A4A]">
-                      Your Interview Recordings
+                      Your Video Responses
                     </h3>
                     <Badge variant="outline" className="bg-blue-50 text-blue-700 ml-2">
                       {Object.keys(videoResponses).length} {Object.keys(videoResponses).length === 1 ? 'Response' : 'Responses'}
@@ -893,6 +898,36 @@ export default function MockInterview() {
                           questionText={activeQuestions[parseInt(questionIndex)]}
                           questionNumber={parseInt(questionIndex) + 1}
                         />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Text Responses Section */}
+              {Object.keys(responses).length > 0 && (
+                <div className="space-y-5 mt-8">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-lg text-[#4A4A4A]">
+                      Your Text Responses
+                    </h3>
+                    <Badge variant="outline" className="bg-green-50 text-green-700 ml-2">
+                      {Object.keys(responses).length} {Object.keys(responses).length === 1 ? 'Response' : 'Responses'}
+                    </Badge>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    {Object.entries(responses).map(([questionIndex, response]) => (
+                      <div key={questionIndex} className="bg-white shadow-sm border rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div className="font-medium text-gray-700 mb-2 flex items-center">
+                          <div className="bg-green-100 text-green-800 w-6 h-6 rounded-full flex items-center justify-center mr-2 text-xs font-bold">
+                            {parseInt(questionIndex) + 1}
+                          </div>
+                          <span>{activeQuestions[parseInt(questionIndex)]}</span>
+                        </div>
+                        <div className="bg-gray-50 p-3 rounded-md text-gray-600">
+                          {response}
+                        </div>
                       </div>
                     ))}
                   </div>
