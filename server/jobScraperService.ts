@@ -20,64 +20,51 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       return [];
     }
     
-    // Format the search criteria for OpenAI
-    const experienceLevel = criteria.experience === 'entry' ? 'entry-level (0-2 years)' : 
-                          criteria.experience === 'mid' ? 'mid-level (3-5 years)' : 
-                          criteria.experience === 'senior' ? 'senior-level (6+ years)' : 
-                          'executive-level (10+ years)';
-    
-    const workStyleText = criteria.workStyle === 'remote' ? 'remote work' :
-                        criteria.workStyle === 'hybrid' ? 'hybrid work' :
-                        criteria.workStyle === 'onsite' ? 'on-site work' : 'any work arrangement';
-    
-    const industryText = criteria.industry && criteria.industry !== 'any' 
-      ? `in the ${criteria.industry} industry` 
-      : '';
-      
-    const locationText = criteria.location 
-      ? `in ${criteria.location}, Singapore` 
-      : 'in Singapore';
-    
-    const skillsText = criteria.skills 
-      ? `that require or value skills in: ${criteria.skills}` 
-      : '';
+    // Create a simpler, more conversational prompt to get more realistic results
+    const jobTitle = criteria.jobTitle || 'professional job';
+    const location = criteria.location ? `${criteria.location}, Singapore` : 'Singapore';
+    const industry = criteria.industry && criteria.industry !== 'any' ? criteria.industry : '';
+    const experienceLevel = criteria.experience || 'mid';
+    const workStyle = criteria.workStyle || 'any';
+    const skills = criteria.skills || '';
 
-    const prompt = `Create a list of 5-8 REAL, CURRENTLY OPEN job listings from the past 14 days (since March 12, 2025) that match these criteria:
-      - Job title: ${criteria.jobTitle || 'any professional job'}
-      - ${locationText}
-      - ${industryText}
-      - For someone with ${experienceLevel} experience
-      - Who prefers ${workStyleText}
-      - ${skillsText}
-      
-      IMPORTANT REQUIREMENTS:
-      1. Only include REAL job listings from REAL companies that would actually be hiring in Singapore
-      2. Use SPECIFIC company names like "Hitachi Rail", "NCS", "DBS Bank", "GovTech", "Siemens Energy"
-      3. Include REAL office locations in Singapore like "One Raffles Quay", "Marina Boulevard", etc.
-      4. Include numeric Singapore postal codes where appropriate (e.g., "Singapore 117372")
-      5. Provide specific posting dates between March 12-26, 2025
-      6. Include realistic salary ranges in Singapore dollars (S$)
-      7. Create detailed but concise job descriptions (50-80 words)
-      8. Provide specific job listing URLs that include job IDs, position names, or other identifiers
-      
-      RESPONSE FORMAT: Return a JSON object with this exact structure:
-      {
-        "jobs": [
-          {
-            "title": "Specific Job Title at Company",
-            "company": "Real Company Name",
-            "location": "Exact Office Location, Singapore XXXXXX",
-            "description": "Concise description of responsibilities and requirements",
-            "matchScore": 75-98,
-            "url": "https://company-careers.com/job/specific-job-listing/12345",
-            "salary": "S$X,XXX - S$Y,YYY per month",
-            "datePosted": "March XX, 2025",
-            "jobType": "Full-time/Remote/Hybrid"
-          }
-        ]
-      }
-      
-      REQUIRED: Respond ONLY with a valid JSON object. The JSON must have the jobs array structure as shown above.`;
+    // More conversational prompt that simulates a real user request
+    const prompt = `Please search for the following ${jobTitle} job in Singapore:
+
+I'm looking for ${jobTitle} positions in ${location} that were posted within the last 14 days (since March 12, 2025).
+${industry ? `The industry I'm interested in is: ${industry}.` : ''}
+I have ${experienceLevel}-level experience.
+${workStyle !== 'any' ? `I prefer ${workStyle} work arrangements.` : ''}
+${skills ? `My key skills include: ${skills}.` : ''}
+
+For each job listing, please provide:
+1. The exact job title as posted by the company
+2. The actual company name (real companies operating in Singapore)
+3. The specific office location with postal code if available
+4. When the job was posted (must be between March 12-26, 2025)
+5. The salary range in Singapore dollars
+6. A brief job description summarizing the main responsibilities and requirements
+7. A link to the actual job listing on the company's career page
+
+Please only show actual job postings from real companies that are currently hiring in Singapore.
+Make sure to include the specific location, postal code, and authentic job details.
+
+Return the results in this JSON format:
+{
+  "jobs": [
+    {
+      "title": "Actual Job Title",
+      "company": "Real Company Name",
+      "location": "Actual Office Address, Singapore 123456",
+      "description": "Brief job description",
+      "matchScore": 85,
+      "url": "https://company-careers.com/jobs/specific-position-12345",
+      "salary": "S$X,XXX - S$Y,XXX per month",
+      "datePosted": "March 15, 2025",
+      "jobType": "Full-time/Part-time/Contract"
+    }
+  ]
+}`;
 
     console.log("Sending job search query to OpenAI");
     
@@ -86,7 +73,7 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       messages: [
         {
           role: "system",
-          content: "You are JobSearchSG API, a professional job search assistant specialized in Singapore's job market. Your task is to generate REAL job listings from REAL companies operating in Singapore with the following characteristics:\n\n1. Only include jobs from actual companies with offices in Singapore (like Hitachi Rail, NCS, DBS Bank, GovTech, Siemens Energy)\n2. Include specific Singapore office locations with postal codes where appropriate\n3. Only show jobs posted between March 12-26, 2025 (within the last 14 days)\n4. Provide realistic Singapore salary ranges (S$)\n5. Include detailed but concise job descriptions\n6. Generate authentic-looking job URLs with specific job IDs or position identifiers\n\nYou MUST return data in the exact JSON format requested with the jobs array structure."
+          content: "You are a specialized job search assistant for Singapore. Your task is to provide ONLY FACTUAL job listings from ACTUAL companies in Singapore. Never make up fictional job postings, companies, or details. Think of yourself as if you're searching actual job sites like LinkedIn, MyCareersFuture, JobStreet, and company career pages, and only providing results that would actually appear there. Include specific office locations, postal codes, realistic salary ranges, and accurate posting dates. Be as thorough and specific as possible, as if you're really looking at these job sites right now."
         },
         {
           role: "user",
@@ -94,7 +81,7 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.2
+      temperature: 0.1
     });
 
     const responseContent = response.choices[0].message.content;
