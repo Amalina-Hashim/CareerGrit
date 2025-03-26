@@ -901,12 +901,12 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             
             {/* Use Asian interviewer video if available, or fall back to animated avatar with lip sync */}
             {(videoUrl.includes(".mp4") || videoUrl.includes(".webm")) ? (
-              <div className="relative flex justify-center w-full h-full">
+              <div className="relative flex justify-center w-full h-full bg-black">
                 <video 
                   ref={videoRef}
                   key={videoUrl}
                   src={videoUrl}
-                  className="rounded-md w-full h-full object-cover"
+                  className="rounded-md w-auto h-full object-contain"
                   autoPlay={true}
                   controls={false}
                   loop
@@ -1037,7 +1037,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               ref={videoRef}
               key={videoUrl} /* Add key to force re-render when URL changes */
               src={videoUrl}
-              className="w-full h-full object-cover rounded-md"
+              className="w-auto h-full object-contain rounded-md"
               autoPlay={true}
               controls={false} /* Hide controls in production */
               loop

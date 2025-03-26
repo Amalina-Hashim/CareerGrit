@@ -75,7 +75,7 @@ export function VideoReview({
         <video 
           ref={videoRef} 
           src={videoUrl}
-          className="w-full h-full object-cover"
+          className="w-auto h-full object-contain"
           onLoadedMetadata={handleVideoEvents}
         />
       </div>

@@ -170,7 +170,7 @@ export function VideoRecorder({
             autoPlay 
             playsInline 
             muted 
-            className="h-full w-full object-cover"
+            className="h-full w-auto object-contain"
           />
         ) : (
           <div className="text-gray-400 flex flex-col items-center">
