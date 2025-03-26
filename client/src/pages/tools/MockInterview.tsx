@@ -392,13 +392,10 @@ export default function MockInterview() {
                   {generateInterview.isPending ? (
                     <>
                       <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
-                      Generating Interview...
+                      Setting Up...
                     </>
                   ) : (
-                    <>
-                      Start Mock Interview
-                      <Play className="ml-2 h-4 w-4" />
-                    </>
+                    "Start Interview"
                   )}
                 </Button>
               </div>
@@ -407,37 +404,31 @@ export default function MockInterview() {
 
           {step === "interview" && (
             <div className="space-y-6">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-semibold text-[#4A4A4A]">
-                    {jobTitle} Interview - Question {currentQuestion + 1}/{activeQuestions.length}
-                  </h2>
-                  <span className="text-sm bg-blue-100 text-blue-800 py-1 px-3 rounded-full">
-                    {interviewType.charAt(0).toUpperCase() + interviewType.slice(1)} Question
-                  </span>
-                </div>
-                <Progress value={(currentQuestion / activeQuestions.length) * 100} />
-                
-                {/* Display the current question text */}
-                <div className="bg-blue-50 p-4 rounded-md mt-3 mb-1 border border-blue-100">
-                  <h3 className="text-lg font-semibold text-blue-800 mb-1">Question:</h3>
-                  <p className="text-gray-800">{activeQuestions[currentQuestion]}</p>
-                </div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold text-[#4A4A4A]">
+                  {jobTitle} Interview
+                </h2>
+                <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                  Question {currentQuestion + 1} of {activeQuestions.length}
+                </Badge>
               </div>
 
-              {/* Two column layout with interviewer on left, response on right */}
-              <div className="flex flex-col sm:flex-row justify-center gap-6 my-6 relative">
-                {/* Interviewer column - use a 9:16 aspect ratio container (portrait) */}
+              <Progress value={(currentQuestion / (activeQuestions.length - 1)) * 100} />
+              
+              {showQuestions && (
+                <div className="bg-blue-50 p-4 rounded-md">
+                  <p className="text-[#4A4A4A] font-medium">{activeQuestions[currentQuestion]}</p>
+                </div>
+              )}
+
+              <div className="relative flex flex-col sm:flex-row gap-4 items-center justify-center">
+                {/* Interviewer column */}
                 <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
                   <Interviewer 
                     question={activeQuestions[currentQuestion]}
-                    speaking={showQuestions}
+                    speaking={!interviewerReady ? false : !showQuestions}
                     onFinishedSpeaking={() => {
-                      console.log("Interviewer finished speaking, current ready state:", interviewerReady);
-                      
-                      // Ensure interviewer is ready on first load
                       if (!interviewerReady) {
-                        console.log("Setting interviewer as ready");
                         setInterviewerReady(true);
                         // Delay showing questions for a brief moment to ensure avatar is visible
                         setTimeout(() => setShowQuestions(true), 300);
@@ -511,7 +502,6 @@ export default function MockInterview() {
                 
                 <TabsContent value="video" className="space-y-4">
                   {/* Only show recording controls here - the video preview is already in the right column */}
-                  {/* We'll move the recording controls below both columns */}
                   <div className="flex justify-center mt-4">
                     <Button
                       onClick={handleToggleRecording}
