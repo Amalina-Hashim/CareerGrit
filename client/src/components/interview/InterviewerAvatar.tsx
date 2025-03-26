@@ -923,6 +923,26 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               />
             )}
             
+            {/* Enhanced audio element with better error handling and preloading */}
+            {USE_GENERATED_AUDIO && audioUrl && (
+              <audio 
+                ref={audioRef}
+                src={audioUrl}
+                preload="auto"
+                crossOrigin="anonymous"
+                onLoadedData={() => console.log("Audio data loaded successfully:", audioUrl)}
+                onError={(e) => {
+                  console.error("Audio error:", e);
+                  setError("Audio playback failed, falling back to video audio");
+                  
+                  // Since there was an error loading the audio, try using video audio instead
+                  if (videoRef.current) {
+                    videoRef.current.muted = false;
+                  }
+                }}
+              />
+            )}
+            
             {/* Use Asian interviewer video if available, or fall back to animated avatar with lip sync */}
             {(videoUrl.includes(".mp4") || videoUrl.includes(".webm")) ? (
               <div className="relative flex justify-center w-full h-full bg-black">
@@ -936,13 +956,24 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                   loop
                   muted={USE_GENERATED_AUDIO ? true : !speaking}
                   playsInline
+                  preload="auto"
                   onLoadStart={() => console.log("Video load started")}
+                  onCanPlay={() => console.log("Video can play now:", videoUrl)}
                   onLoadedData={() => {
                     console.log("Video data loaded successfully:", videoUrl);
                     // Mark as successful load even if play fails
                     if (!interviewerVideoCache.loaded) {
                       interviewerVideoCache.loaded = true;
                       interviewerVideoCache.loading = false;
+                    }
+                    
+                    // Try to play the video immediately when data is loaded
+                    const video = videoRef.current;
+                    if (video && speaking) {
+                      video.play().catch(err => {
+                        console.warn("Could not autoplay video on load:", err);
+                        // Will try again when speaking state changes
+                      });
                     }
                   }}
                   onError={(e) => {
@@ -1045,14 +1076,22 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           </div>
         ) : videoUrl ? (
           <div className="relative">
-            {/* Hidden audio element for OpenAI generated speech */}
+            {/* Hidden audio element for OpenAI generated speech with improved reliability */}
             {USE_GENERATED_AUDIO && audioUrl && (
               <audio 
                 ref={audioRef}
                 src={audioUrl}
+                preload="auto"
+                crossOrigin="anonymous"
+                onLoadedData={() => console.log("Video audio data loaded successfully:", audioUrl)}
                 onError={(e) => {
-                  console.error("Audio error:", e);
+                  console.error("Audio error in video mode:", e);
                   setError("Audio playback failed, falling back to video audio");
+                  
+                  // Since there was an error loading the audio, try using video audio instead
+                  if (videoRef.current) {
+                    videoRef.current.muted = false;
+                  }
                 }}
               />
             )}
@@ -1065,7 +1104,23 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               autoPlay={true}
               controls={false} /* Hide controls in production */
               loop
+              playsInline
+              preload="auto"
               muted={USE_GENERATED_AUDIO ? true : !speaking} /* Always mute when using external audio */
+              onLoadStart={() => console.log("Video load started (video mode)")}
+              onCanPlay={() => console.log("Video can play now (video mode):", videoUrl)}
+              onLoadedData={() => {
+                console.log("Video data loaded successfully (video mode):", videoUrl);
+                
+                // Try to play the video immediately when data is loaded
+                const video = videoRef.current;
+                if (video && speaking) {
+                  video.play().catch(err => {
+                    console.warn("Could not autoplay video on load (video mode):", err);
+                    // Will try again when speaking state changes
+                  });
+                }
+              }}
               onError={(e) => {
                 console.error("Video error:", e);
                 // Fallback to photo if video fails to load
