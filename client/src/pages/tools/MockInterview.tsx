@@ -426,9 +426,9 @@ export default function MockInterview() {
               </div>
 
               {/* Two column layout with interviewer on left, response on right */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6 relative">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 my-6 relative max-w-4xl mx-auto">
                 {/* Interviewer column - all columns have same width */}
-                <div className="bg-white rounded-lg shadow-sm overflow-hidden mx-auto" style={{ width: "350px", height: "350px" }}>
+                <div className="bg-white rounded-lg shadow-sm overflow-hidden mx-auto" style={{ width: "280px", height: "280px" }}>
                   <Interviewer 
                     question={activeQuestions[currentQuestion]}
                     speaking={showQuestions}
@@ -453,7 +453,7 @@ export default function MockInterview() {
                 </div>
                 
                 {/* Response area column - same fixed width */}
-                <div className="bg-white rounded-lg shadow-sm overflow-hidden mx-auto" style={{ width: "350px", height: "350px" }}>
+                <div className="bg-white rounded-lg shadow-sm overflow-hidden mx-auto" style={{ width: "280px", height: "280px" }}>
                   {responseMode === "video" && !videoResponses[currentQuestion] ? (
                     <VideoRecorder 
                       isRecording={isRecording}
@@ -708,7 +708,7 @@ export default function MockInterview() {
 
               <div className="flex justify-center my-8">
                 <div className="w-full max-w-md flex justify-center">
-                  <div className="bg-white rounded-lg shadow-md overflow-hidden" style={{ width: "384px", height: "384px" }}>
+                  <div className="bg-white rounded-lg shadow-md overflow-hidden" style={{ width: "280px", height: "280px" }}>
                     <Interviewer 
                       question={feedback}
                       speaking={true}
