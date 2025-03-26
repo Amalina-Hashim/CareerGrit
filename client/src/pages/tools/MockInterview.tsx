@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle, Video, Save, BarChart, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { VideoRecorder } from "@/components/interview/VideoRecorder";
 import { VideoReview } from "@/components/interview/VideoReview";
 import { Interviewer } from "@/components/interview/Interviewer";
