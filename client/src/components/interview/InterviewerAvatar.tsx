@@ -193,7 +193,12 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   const maxPlaybackAttempts = 3;
   
   // Function to retry video playback with exponential backoff
-  const retryVideoPlayback = (videoElement: HTMLVideoElement, attempt = 0) => {
+  const retryVideoPlayback = (videoElement: HTMLVideoElement | null, attempt = 0) => {
+    if (!videoElement) {
+      console.error("Cannot retry video playback - no video element provided");
+      return;
+    }
+    
     if (attempt >= maxPlaybackAttempts) {
       console.error("Max video playback attempts reached, giving up");
       return;
