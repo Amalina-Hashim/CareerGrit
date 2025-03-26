@@ -162,16 +162,15 @@ export function VideoRecorder({
   );
 
   return (
-    <div className="space-y-3">
-      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center" style={{ height: '384px', width: '384px' }}>
+    <div className="h-full">
+      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center h-full w-full">
         {isCameraOn ? (
           <video 
             ref={videoRef} 
             autoPlay 
             playsInline 
             muted 
-            style={{ height: '384px', width: 'auto', maxWidth: '384px' }}
-            className="rounded-md"
+            className="h-full w-full object-cover"
           />
         ) : (
           <div className="text-gray-400 flex flex-col items-center">

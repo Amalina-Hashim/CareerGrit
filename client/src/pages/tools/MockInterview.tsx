@@ -426,36 +426,38 @@ export default function MockInterview() {
               </div>
 
               {/* Two column layout with interviewer on left, response on right */}
-              <div className="flex flex-col md:flex-row justify-center items-start gap-6 my-6 relative">
-                {/* Interviewer column - fixed width */}
-                <div className="bg-white rounded-lg shadow-sm p-2" style={{ width: "384px", height: "384px" }}>
-                  <Interviewer 
-                    question={activeQuestions[currentQuestion]}
-                    speaking={showQuestions}
-                    onFinishedSpeaking={() => {
-                      console.log("Interviewer finished speaking, current ready state:", interviewerReady);
-                      
-                      // Ensure interviewer is ready on first load
-                      if (!interviewerReady) {
-                        console.log("Setting interviewer as ready");
-                        setInterviewerReady(true);
-                        // Delay showing questions for a brief moment to ensure avatar is visible
-                        setTimeout(() => setShowQuestions(true), 300);
-                      } else if (showQuestions) {
-                        // After speaking is done (and questions were shown), prepare for response
-                        if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                          setTimeout(() => setIsRecording(true), 500);
+              <div className="flex flex-col lg:flex-row justify-center items-center gap-6 my-6 relative w-full">
+                {/* Interviewer column with fixed dimensions */}
+                <div className="w-full lg:w-1/2 flex justify-center">
+                  <div className="bg-white rounded-lg shadow-sm overflow-hidden" style={{ width: "384px", height: "384px" }}>
+                    <Interviewer 
+                      question={activeQuestions[currentQuestion]}
+                      speaking={showQuestions}
+                      onFinishedSpeaking={() => {
+                        console.log("Interviewer finished speaking, current ready state:", interviewerReady);
+                        
+                        // Ensure interviewer is ready on first load
+                        if (!interviewerReady) {
+                          console.log("Setting interviewer as ready");
+                          setInterviewerReady(true);
+                          // Delay showing questions for a brief moment to ensure avatar is visible
+                          setTimeout(() => setShowQuestions(true), 300);
+                        } else if (showQuestions) {
+                          // After speaking is done (and questions were shown), prepare for response
+                          if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
+                            setTimeout(() => setIsRecording(true), 500);
+                          }
                         }
-                      }
-                    }}
-                    className="w-full"
-                  />
+                      }}
+                      className="w-full h-full"
+                    />
+                  </div>
                 </div>
                 
-                {/* Response area column - same fixed width */}
-                <div className="bg-white rounded-lg shadow-sm p-2" style={{ width: "384px", height: "384px" }}>
-                  {responseMode === "video" && !videoResponses[currentQuestion] ? (
-                    <div className="w-full">
+                {/* Response area column with fixed dimensions */}
+                <div className="w-full lg:w-1/2 flex justify-center">
+                  <div className="bg-white rounded-lg shadow-sm overflow-hidden" style={{ width: "384px", height: "384px" }}>
+                    {responseMode === "video" && !videoResponses[currentQuestion] ? (
                       <VideoRecorder 
                         isRecording={isRecording}
                         onRecordingStateChange={setIsRecording}
@@ -466,24 +468,22 @@ export default function MockInterview() {
                           });
                         }}
                       />
-                    </div>
-                  ) : responseMode === "video" && videoResponses[currentQuestion] ? (
-                    <div className="w-full">
+                    ) : responseMode === "video" && videoResponses[currentQuestion] ? (
                       <VideoReview 
                         videoBlob={videoResponses[currentQuestion]}
                         questionText={activeQuestions[currentQuestion]}
                         questionNumber={currentQuestion + 1}
                         disableControls={true}
                       />
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-lg">
-                      <div className="text-center p-4">
-                        <p className="text-gray-500 mb-2">Select "Video Response" to record</p>
-                        <p className="text-sm text-gray-400">Or use text mode to type your response</p>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                        <div className="text-center p-4">
+                          <p className="text-gray-500 mb-2">Select "Video Response" to record</p>
+                          <p className="text-sm text-gray-400">Or use text mode to type your response</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
                 
                 {/* Loading overlay while the interviewer avatar is being prepared */}
@@ -711,16 +711,18 @@ export default function MockInterview() {
               </div>
 
               <div className="flex justify-center my-8">
-                <div className="bg-white rounded-lg shadow-md p-4" style={{ width: "384px", height: "384px" }}>
-                  <Interviewer 
-                    question={feedback}
-                    speaking={true}
-                    onFinishedSpeaking={() => {
-                      // Keep the interviewer visible after speaking
-                      console.log("Interviewer finished speaking feedback");
-                    }}
-                    className="w-full"
-                  />
+                <div className="w-full max-w-md flex justify-center">
+                  <div className="bg-white rounded-lg shadow-md overflow-hidden" style={{ width: "384px", height: "384px" }}>
+                    <Interviewer 
+                      question={feedback}
+                      speaking={true}
+                      onFinishedSpeaking={() => {
+                        // Keep the interviewer visible after speaking
+                        console.log("Interviewer finished speaking feedback");
+                      }}
+                      className="w-full h-full"
+                    />
+                  </div>
                 </div>
               </div>
               

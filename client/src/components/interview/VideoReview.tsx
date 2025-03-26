@@ -61,20 +61,21 @@ export function VideoReview({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="bg-gray-100 p-3 rounded-lg">
-        <h3 className="font-medium text-sm text-gray-700 mb-1">
-          Question {questionNumber}:
-        </h3>
-        <p className="text-gray-600 text-sm">{questionText}</p>
-      </div>
+    <div className={`${disableControls ? 'h-full' : 'space-y-3'}`}>
+      {!disableControls && (
+        <div className="bg-gray-100 p-3 rounded-lg">
+          <h3 className="font-medium text-sm text-gray-700 mb-1">
+            Question {questionNumber}:
+          </h3>
+          <p className="text-gray-600 text-sm">{questionText}</p>
+        </div>
+      )}
       
-      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center" style={{ height: '384px', width: '384px' }}>
+      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center w-full h-full">
         <video 
           ref={videoRef} 
           src={videoUrl}
-          style={{ height: '384px', width: 'auto', maxWidth: '384px' }}
-          className="rounded-md"
+          className="w-full h-full object-cover"
           onLoadedMetadata={handleVideoEvents}
         />
       </div>
