@@ -73,6 +73,14 @@ export async function searchJobMatches(
           role: "user",
           content: `Search for jobs with the following criteria: ${searchTerms}. 
           Return exactly 6-8 job results that closely match the criteria.
+          
+          CRITICAL REQUIREMENTS:
+          - All jobs MUST be posted within the last 5 days (March 21-26, 2025)
+          - Every job MUST be currently accepting applications
+          - Job descriptions should be professional and NOT contain promotional phrases like "APPLY TODAY"
+          - Only include currently open positions in Singapore with specific job details
+          - Each job must have a specific datePosted value within the past 5 days
+          
           Format your response as a JSON object with a "jobs" array containing objects with these properties:
           "title", "company", "location", "description", "matchScore", "salary", "datePosted", "jobType", and "url".`
         }
