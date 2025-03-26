@@ -207,9 +207,15 @@ export async function scrapeJobListings(
       if (aiJobListings && aiJobListings.length > 0) {
         console.log(`Successfully found ${aiJobListings.length} real job listings via OpenAI`);
         return aiJobListings;
+      } else {
+        console.log("OpenAI returned 0 job listings, will use fallback");
       }
     } catch (aiError) {
       console.error("Error getting jobs via OpenAI:", aiError);
+      console.error("Error details:", aiError.message);
+      if (aiError.response) {
+        console.error("OpenAI API response:", aiError.response.status, aiError.response.data);
+      }
     }
     
     // Fallback to curated sample job listings
