@@ -308,6 +308,7 @@ export default function MockInterview() {
     // Reset interviewer states
     setInterviewerReady(false);
     setShowQuestions(false);
+    setInterviewerSpeaking(false);
   };
 
   return (
@@ -712,7 +713,7 @@ export default function MockInterview() {
                   <div className="bg-black rounded-lg shadow-md overflow-hidden" style={{ width: "180px", height: "320px" }}>
                     <Interviewer 
                       question={feedback}
-                      speaking={true}
+                      speaking={step === "feedback"} // Only speak in feedback step
                       onFinishedSpeaking={() => {
                         // Keep the interviewer visible after speaking
                         console.log("Interviewer finished speaking feedback");

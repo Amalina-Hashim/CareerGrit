@@ -30,19 +30,21 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   useEffect(() => {
     // When question changes, reset display and speaking state
     setDisplayedText("");
-    setIsSpeaking(true); // Always start speaking when question changes
     setAvatarReady(false); // Reset avatar ready state for the new question
     
     // Small delay to ensure components have time to update
     const timer = setTimeout(() => {
-      // Ensure this component knows we're in speaking mode
-      setIsSpeaking(true);
-      
-      console.log("Interviewer speaking state set to TRUE for question:", question);
+      console.log("Question changed to:", question);
     }, 100);
     
     return () => clearTimeout(timer);
   }, [question]);
+  
+  // Handle speaking state changes
+  useEffect(() => {
+    console.log("Speaking prop changed to:", speaking);
+    setIsSpeaking(speaking);
+  }, [speaking]);
   
   // Mark avatar ready as soon as possible
   useEffect(() => {

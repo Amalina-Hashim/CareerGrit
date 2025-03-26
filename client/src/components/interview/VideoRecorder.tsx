@@ -236,34 +236,63 @@ export function VideoRecorder({
       if (isRecording) {
         console.log("Recording state changed to true, ensuring camera is on before recording");
         
-        // If camera is not on, turn it on first
-        if (!isCameraOn) {
-          console.log("Camera was off, turning it on automatically before recording");
-          try {
-            // Turn on camera first - with 0 retries to start
-            await toggleCamera(0);
+        // Always try to initialize the camera when recording starts
+        try {
+          // If camera is already on, initialize the recording
+          if (isCameraOn && streamRef.current) {
+            console.log("Camera is already on, starting recording directly");
+            startRecording();
+          } else {
+            // Force turn on camera with new stream
+            console.log("Forcing camera to turn on for recording");
             
-            // Wait a small amount of time for camera to initialize properly
-            setTimeout(() => {
-              if (streamRef.current) {
-                console.log("Camera is now on, starting recording");
-                startRecording();
-              } else {
-                console.error("Failed to turn on camera before recording");
-                setError("Could not turn on camera. Please enable your camera manually.");
-                // Notify parent that recording failed to start
-                onRecordingStateChange(false);
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: {
+                  width: { ideal: 1080 },
+                  height: { ideal: 1920 },
+                  facingMode: "user"
+                }, 
+                audio: isMicOn 
+              });
+              
+              if (videoRef.current) {
+                // Ensure previous srcObject is cleaned up first
+                if (videoRef.current.srcObject) {
+                  const oldStream = videoRef.current.srcObject as MediaStream;
+                  oldStream.getTracks().forEach(track => track.stop());
+                }
+                
+                videoRef.current.srcObject = stream;
+                
+                // Play video immediately
+                videoRef.current.play()
+                  .then(() => {
+                    console.log("Camera video playing successfully for recording");
+                    streamRef.current = stream;
+                    setIsCameraOn(true);
+                    
+                    // Start recording with a short delay to ensure video is visible
+                    setTimeout(() => {
+                      startRecording();
+                    }, 100);
+                  })
+                  .catch(e => {
+                    console.error("Error playing camera for recording:", e);
+                    setError("Could not play camera feed. Please check browser settings.");
+                    onRecordingStateChange(false);
+                  });
               }
-            }, 500);
-          } catch (err) {
-            console.error("Error turning on camera before recording:", err);
-            setError("Failed to access camera. Please check permissions and try again.");
-            onRecordingStateChange(false);
+            } catch (err) {
+              console.error("Error accessing camera for recording:", err);
+              setError("Failed to access camera. Please check permissions and try again.");
+              onRecordingStateChange(false);
+            }
           }
-        } else {
-          // Camera is already on, start recording
-          console.log("Camera was already on, starting recording directly");
-          startRecording();
+        } catch (err) {
+          console.error("Error in recording initialization:", err);
+          setError("Failed to initialize recording. Please try again.");
+          onRecordingStateChange(false);
         }
       } else {
         // Stop recording when isRecording becomes false
@@ -274,7 +303,7 @@ export function VideoRecorder({
     handleRecordingStateChange();
     
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording, isCameraOn]);
+  }, [isRecording]);
 
   // Start recording with enhanced error handling
   const startRecording = () => {
