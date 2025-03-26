@@ -33,6 +33,7 @@ export default function MockInterview() {
   const [interviewScore, setInterviewScore] = useState(0);
   const [interviewerReady, setInterviewerReady] = useState(false);
   const [showQuestions, setShowQuestions] = useState(false);
+  const [interviewerSpeaking, setInterviewerSpeaking] = useState(false);
   const [currentResponseFeedback, setCurrentResponseFeedback] = useState<{
     summary: string;
     score: number;
@@ -214,13 +215,25 @@ export default function MockInterview() {
   };
 
   const handleToggleRecording = () => {
-    setIsRecording(!isRecording);
+    const newRecordingState = !isRecording;
+    setIsRecording(newRecordingState);
+    
+    // Only start the interviewer speaking when recording starts
+    if (newRecordingState) {
+      console.log("Starting recording, triggering interviewer to speak");
+      setInterviewerSpeaking(true);
+    } else {
+      // When recording stops, don't change interviewer speaking state
+      // Allow it to finish its current statement
+      console.log("Stopping recording, keeping interviewer in current state");
+    }
   };
 
   const handleNextQuestion = () => {
     if (currentQuestion < activeQuestions.length - 1) {
       setCurrentQuestion(currentQuestion + 1);
       setIsRecording(false);
+      setInterviewerSpeaking(false);
       
       // Reset speaking/ready state for new question
       setShowQuestions(false);
@@ -426,7 +439,7 @@ export default function MockInterview() {
                 <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
                   <Interviewer 
                     question={activeQuestions[currentQuestion]}
-                    speaking={true} // Always start with speaking=true to enable audio/video playback
+                    speaking={interviewerSpeaking} // Only speak when recording is started
                     onFinishedSpeaking={() => {
                       console.log("Interviewer finished speaking in MockInterview");
                       
