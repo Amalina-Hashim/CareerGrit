@@ -246,7 +246,11 @@ export default function InterviewResult() {
                         
                         {/* Score text */}
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="text-2xl font-bold">{formatInterviewScore(interview)}</div>
+                          {isLoading ? (
+                            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+                          ) : (
+                            <div className="text-2xl font-bold">{formatInterviewScore(interview)}</div>
+                          )}
                         </div>
                       </div>
                     </div>
