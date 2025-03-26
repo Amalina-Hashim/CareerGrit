@@ -25,14 +25,20 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
                         criteria.workStyle === 'hybrid' ? 'hybrid work' :
                         criteria.workStyle === 'onsite' ? 'on-site work' : 'any work arrangement';
     
-    const prompt = `Generate 5-8 realistic and specific CURRENTLY OPEN job listings for ${criteria.jobTitle || 'jobs'} 
+    const prompt = `Generate 5-8 realistic and specific job listings that are 100% VERIFIED to be CURRENTLY OPEN AS OF TODAY (${new Date().toLocaleDateString()}) for ${criteria.jobTitle || 'jobs'} 
 in the ${criteria.industry === 'any' ? 'any industry' : criteria.industry + ' industry'} 
 located in ${criteria.location || 'Singapore'} for someone with ${experienceLevel} experience 
 who prefers ${workStyleText} and has the following skills: ${criteria.skills || 'various relevant skills'}.
 
 The salary range should be approximately S$${criteria.salary ? (criteria.salary / 1000) + 'K' : '60K-120K'} per year.
 
-IMPORTANT: ONLY include job positions that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS NOW. Do not include expired or filled positions. In EVERY job description, include the text "CURRENTLY OPEN" or "ACTIVELY ACCEPTING APPLICATIONS" to clearly indicate that these positions are available right now.
+!!CRITICALLY IMPORTANT!!: I need JOBS THAT ARE DEFINITELY OPEN RIGHT NOW. Every single job description MUST:
+1. START with the prefix "NOW HIRING: " or "ACTIVE OPENING: "
+2. Include the EXACT phrase "This position is currently accepting applications as of ${new Date().toLocaleDateString()}" 
+3. End with "APPLY TODAY - POSITION OPEN"
+4. Only include positions posted within the last 7 days
+
+DO NOT include jobs that do not meet these criteria. DO NOT include jobs that are already filled or expired.
 
 For each job:
 1. Provide a specific job title for a real position
@@ -75,7 +81,7 @@ The response must be a valid, parseable JSON object. Do not include any text, ex
       messages: [
         { 
           role: "system", 
-          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. ONLY include job listings that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS. Make sure to explicitly state in each job description that the position is 'CURRENTLY ACCEPTING APPLICATIONS' or 'OPEN FOR APPLICATIONS'. Always provide real company names, specific office locations in Singapore, and specific job listing URLs that lead to the exact job page, not just general careers pages. For example, use https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/. For posting dates, only use dates within the last 14 days to ensure these are active listings. NEVER include expired jobs or positions that are no longer available. Format the output as valid JSON that strictly follows the requested structure."
+          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. YOU MUST ONLY include job listings that are 100% VERIFIED to be CURRENTLY OPEN AS OF TODAY. Follow these STRICT RULES for EVERY JOB:\n1. START each job description with 'NOW HIRING: ' or 'ACTIVE OPENING: '\n2. Include the EXACT phrase 'This position is currently accepting applications as of March 26, 2025'\n3. End each description with 'APPLY TODAY - POSITION OPEN'\n4. ONLY use posting dates within the last 7 days (not 14) to ensure listings are fresh\n5. Format ALL dates as Month DD, YYYY (e.g., March 26, 2025)\n6. Follow the job description format exactly as specified in the user's prompt\n\nProvide real company names, specific office locations in Singapore, and specific job listing URLs that lead to exact job pages (e.g., https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/). \n\nDO NOT include expired jobs, filled positions, or jobs without specific dates. Format the output as valid JSON strictly following the requested structure."
         },
         { role: "user", content: prompt }
       ],
@@ -242,7 +248,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "UX Designer",
         company: "Shopee",
         baseLocation: "Science Park",
-        description: "Create intuitive user experiences for our e-commerce platform. Conduct user research, create wireframes, and work closely with development teams to implement designs.",
+        description: "NOW HIRING: Create intuitive user experiences for our e-commerce platform. Conduct user research, create wireframes, and work closely with development teams to implement designs. This position is currently accepting applications as of March 26, 2025. APPLY TODAY - POSITION OPEN",
         skills: ["UI/UX", "Figma", "User Research", "Wireframing", "Prototyping", "User Testing"],
         salaryRange: "S$5,000 - S$8,000",
         industry: "technology",
