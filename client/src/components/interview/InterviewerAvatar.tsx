@@ -37,9 +37,33 @@ class AudioManager {
   public play(audioElement: HTMLAudioElement): void {
     this.stopAll();
     this.currentAudio = audioElement;
-    audioElement.play().catch(err => {
-      console.error("Error playing audio:", err);
-    });
+    
+    // First, set up the audio element for successful playback
+    audioElement.preload = "auto";
+    
+    // Add a small delay to ensure the audio is properly loaded
+    setTimeout(() => {
+      // Try to play with enhanced error handling
+      audioElement.play()
+        .then(() => {
+          console.log("Audio playback started successfully");
+        })
+        .catch(err => {
+          console.error("Error playing audio:", err);
+          
+          // Try one more time with user interaction simulation
+          document.addEventListener('click', function resumeAudio() {
+            audioElement.play()
+              .then(() => {
+                console.log("Audio playback resumed after user interaction");
+                document.removeEventListener('click', resumeAudio);
+              })
+              .catch(newErr => {
+                console.error("Still unable to play audio after user interaction:", newErr);
+              });
+          }, { once: true });
+        });
+    }, 200);
   }
 
   public stopAll(): void {
