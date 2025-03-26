@@ -481,9 +481,15 @@ export default function MockInterview() {
                 
                 {/* Loading overlay while the interviewer avatar is being prepared */}
                 {!interviewerReady && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-90 z-10">
-                    <div className="animate-spin mb-4 h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full"></div>
-                    <p className="text-gray-600">Preparing your interviewer...</p>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-95 z-10 rounded-lg backdrop-blur-sm">
+                    <div className="relative mb-6">
+                      <div className="animate-spin h-16 w-16 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+                      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-600 font-bold">
+                        3s
+                      </div>
+                    </div>
+                    <p className="text-gray-700 font-medium">Preparing your interviewer...</p>
+                    <p className="text-gray-500 text-sm mt-2">This may take a few moments</p>
                   </div>
                 )}
               </div>
@@ -649,38 +655,88 @@ export default function MockInterview() {
                 <div className="inline-flex items-center justify-center p-4 bg-green-100 rounded-full mb-4">
                   <CheckCircle className="h-10 w-10 text-green-600" />
                 </div>
-                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">
+                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-3">
                   Interview Completed!
                 </h2>
-                <div className="flex justify-center items-center gap-2 mb-2">
-                  <div className="text-2xl font-bold text-green-600">{interviewScore}%</div>
-                  <div className="text-sm text-gray-500">Interview Score</div>
+                
+                <div className="flex justify-center mb-5">
+                  <div className="bg-white border shadow-sm rounded-xl p-4 w-64">
+                    <div className="flex items-center justify-center mb-2">
+                      <div className="relative w-24 h-24">
+                        {/* Background circle */}
+                        <div className="absolute inset-0 rounded-full border-8 border-gray-100"></div>
+                        
+                        {/* Progress circle - dynamically sized based on score */}
+                        <svg className="absolute inset-0" width="100%" height="100%" viewBox="0 0 100 100">
+                          <circle 
+                            cx="50" cy="50" r="46" 
+                            fill="none"
+                            stroke="#EDF2F7" 
+                            strokeWidth="8"
+                          />
+                          <circle 
+                            cx="50" cy="50" r="46" 
+                            fill="none"
+                            stroke={interviewScore >= 80 ? "#48BB78" : interviewScore >= 60 ? "#ED8936" : "#F56565"} 
+                            strokeWidth="8"
+                            strokeDasharray={`${interviewScore * 2.89}, 1000`}
+                            transform="rotate(-90, 50, 50)"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        
+                        {/* Score text */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="text-2xl font-bold">{interviewScore}%</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm font-medium text-gray-700">Overall Interview Score</div>
+                      <div className="text-xs text-gray-500 mt-1">Based on your responses</div>
+                    </div>
+                  </div>
                 </div>
+                
                 <p className="text-gray-600">
-                  Great job! Here's your personalized feedback.
+                  Great job! Here's your personalized feedback from the interviewer.
                 </p>
               </div>
 
-              <div className="flex justify-center my-6">
-                <Interviewer 
-                  question={feedback}
-                  speaking={true}
-                  onFinishedSpeaking={() => {
-                    // Keep the interviewer visible after speaking
-                    console.log("Interviewer finished speaking feedback");
-                  }}
-                  className="w-full max-w-lg"
-                />
+              <div className="flex justify-center my-8">
+                <div className="bg-white rounded-lg shadow-md p-4" style={{ width: "384px", height: "384px" }}>
+                  <Interviewer 
+                    question={feedback}
+                    speaking={true}
+                    onFinishedSpeaking={() => {
+                      // Keep the interviewer visible after speaking
+                      console.log("Interviewer finished speaking feedback");
+                    }}
+                    className="w-full"
+                  />
+                </div>
               </div>
               
               {Object.keys(videoResponses).length > 0 && (
-                <div className="space-y-4">
-                  <h3 className="font-semibold text-lg text-[#4A4A4A]">
-                    Your Interview Recordings
-                  </h3>
-                  <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-5 mt-8">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-lg text-[#4A4A4A]">
+                      Your Interview Recordings
+                    </h3>
+                    <Badge variant="outline" className="bg-blue-50 text-blue-700 ml-2">
+                      {Object.keys(videoResponses).length} {Object.keys(videoResponses).length === 1 ? 'Response' : 'Responses'}
+                    </Badge>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {Object.entries(videoResponses).map(([questionIndex, blob]) => (
-                      <div key={questionIndex} className="border rounded-lg p-4">
+                      <div key={questionIndex} className="bg-white shadow-sm border rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div className="font-medium text-gray-700 mb-2 flex items-center">
+                          <div className="bg-blue-100 text-blue-800 w-6 h-6 rounded-full flex items-center justify-center mr-2 text-xs font-bold">
+                            {parseInt(questionIndex) + 1}
+                          </div>
+                          <div className="text-sm">{activeQuestions[parseInt(questionIndex)].substring(0, 70)}...</div>
+                        </div>
                         <VideoReview 
                           videoBlob={blob} 
                           questionText={activeQuestions[parseInt(questionIndex)]}
