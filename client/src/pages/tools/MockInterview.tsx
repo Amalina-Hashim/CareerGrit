@@ -510,41 +510,26 @@ export default function MockInterview() {
                 </TabsList>
                 
                 <TabsContent value="video" className="space-y-4">
-                  {/* For VideoReview (when video is completed), we'll show it in the right column */}
-                  {videoResponses[currentQuestion] && (
-                    <VideoReview 
-                      videoBlob={videoResponses[currentQuestion]}
-                      questionText={activeQuestions[currentQuestion]}
-                      questionNumber={currentQuestion + 1}
-                      onDelete={() => {
-                        const newVideoResponses = {...videoResponses};
-                        delete newVideoResponses[currentQuestion];
-                        setVideoResponses(newVideoResponses);
-                      }}
-                    />
-                  )}
-                  
+                  {/* Only show recording controls here - the video preview is already in the right column */}
                   {/* We'll move the recording controls below both columns */}
-                  {!videoResponses[currentQuestion] && (
-                    <div className="flex justify-center mt-4">
-                      <Button
-                        onClick={handleToggleRecording}
-                        className={`${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
-                      >
-                        {isRecording ? (
-                          <>
-                            <MicOff className="h-4 w-4 mr-2" />
-                            Stop Recording
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="h-4 w-4 mr-2" />
-                            Start Recording
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  )}
+                  <div className="flex justify-center mt-4">
+                    <Button
+                      onClick={handleToggleRecording}
+                      className={`${isRecording ? 'bg-red-500 hover:bg-red-600' : 'bg-[#4A90E2] hover:bg-opacity-90'}`}
+                    >
+                      {isRecording ? (
+                        <>
+                          <MicOff className="h-4 w-4 mr-2" />
+                          Stop Recording
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-4 w-4 mr-2" />
+                          Start Recording
+                        </>
+                      )}
+                    </Button>
+                  </div>
                   
                   <Alert className={isRecording ? 'bg-red-50 border-red-200' : 'hidden'}>
                     <AlertDescription>

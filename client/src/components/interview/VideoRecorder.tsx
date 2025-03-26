@@ -27,7 +27,11 @@ export function VideoRecorder({
     const initCamera = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: true, 
+          video: {
+            width: { ideal: 1080 },
+            height: { ideal: 1920 },
+            facingMode: "user"
+          }, 
           audio: isMicOn 
         });
         
@@ -83,7 +87,11 @@ export function VideoRecorder({
       // Turn on camera
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: true, 
+          video: {
+            width: { ideal: 1080 },
+            height: { ideal: 1920 },
+            facingMode: "user"
+          }, 
           audio: isMicOn 
         });
         
@@ -170,7 +178,7 @@ export function VideoRecorder({
             autoPlay 
             playsInline 
             muted 
-            className="h-full w-full object-contain"
+            className="h-full w-full object-cover"
           />
         ) : (
           <div className="text-gray-400 flex flex-col items-center">
