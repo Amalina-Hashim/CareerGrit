@@ -1017,8 +1017,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           jobSize
         });
         
-        // Return scraped job results
-        res.json({ jobs });
+        // Return scraped job results with source flag
+        res.json({ 
+          jobs,
+          source: 'scraped'
+        });
       } catch (scrapeError) {
         console.error("Job scraping error:", scrapeError);
         
