@@ -28,26 +28,17 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
     const workStyle = criteria.workStyle || 'any';
     const skills = criteria.skills || '';
 
-    // More conversational prompt that simulates a real user request
-    const prompt = `Please search for the following ${jobTitle} job in Singapore:
+    // Use the exact prompt that works in ChatGPT
+    const prompt = `Can you list urls to open job listings for ${jobTitle} in Singapore posted in the last 14 days?
 
-I'm looking for ${jobTitle} positions in ${location} that were posted within the last 14 days (since March 12, 2025).
-${industry ? `The industry I'm interested in is: ${industry}.` : ''}
-I have ${experienceLevel}-level experience.
-${workStyle !== 'any' ? `I prefer ${workStyle} work arrangements.` : ''}
-${skills ? `My key skills include: ${skills}.` : ''}
-
-For each job listing, please provide:
-1. The exact job title as posted by the company
-2. The actual company name (real companies operating in Singapore)
-3. The specific office location with postal code if available
-4. When the job was posted (must be between March 12-26, 2025)
-5. The salary range in Singapore dollars
-6. A brief job description summarizing the main responsibilities and requirements
-7. A link to the actual job listing on the company's career page
-
-Please only show actual job postings from real companies that are currently hiring in Singapore.
-Make sure to include the specific location, postal code, and authentic job details.
+Please include for each listing:
+1. Job title
+2. Company name
+3. Office location
+4. Date posted (between March 12-26, 2025)
+5. Brief description
+6. URL to the job posting
+7. Estimated salary range
 
 Return the results in this JSON format:
 {
@@ -73,7 +64,7 @@ Return the results in this JSON format:
       messages: [
         {
           role: "system",
-          content: "You are a specialized job search assistant for Singapore. Your task is to provide ONLY FACTUAL job listings from ACTUAL companies in Singapore. Never make up fictional job postings, companies, or details. Think of yourself as if you're searching actual job sites like LinkedIn, MyCareersFuture, JobStreet, and company career pages, and only providing results that would actually appear there. Include specific office locations, postal codes, realistic salary ranges, and accurate posting dates. Be as thorough and specific as possible, as if you're really looking at these job sites right now."
+          content: "You are a professional job search aggregator. You search through major job sites like LinkedIn, Indeed, JobStreet and MyCareersFuture to find job listings in Singapore. Your goal is to provide ACCURATE job listings with real companies, locations, and URLs. Include exact job titles, company names, posting dates, and detailed descriptions for Singapore job positions."
         },
         {
           role: "user",
