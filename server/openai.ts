@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Initialize the OpenAI client with error handling for missing API key
-const getOpenAI = () => {
+export const getOpenAI = () => {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error("OpenAI API key is missing. Please provide a valid API key.");
   }
