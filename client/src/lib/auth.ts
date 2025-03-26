@@ -3,6 +3,7 @@ import { apiRequest } from "./queryClient";
 import { queryClient } from "./queryClient";
 import { LoginCredentials, RegisterData } from "@shared/schema";
 import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export interface AuthUser {
   id: number;
@@ -39,6 +40,8 @@ export const removeStoredUser = () => localStorage.removeItem(USER_KEY);
 
 // Login mutation
 export const useLogin = () => {
+  const { toast } = useToast();
+  
   return useMutation({
     mutationFn: async (credentials: LoginCredentials) => {
       return await apiRequest({
@@ -51,12 +54,28 @@ export const useLogin = () => {
       setAuthToken(data.token);
       setStoredUser(data.user);
       queryClient.invalidateQueries();
+      
+      toast({
+        title: "Welcome back!",
+        description: "You have successfully logged in.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Login failed",
+        description: error.message === "Invalid credentials" 
+          ? "Email or password is incorrect. Please try again."
+          : error.message || "An error occurred during login",
+        variant: "destructive",
+      });
     }
   });
 };
 
 // Register mutation
 export const useRegister = () => {
+  const { toast } = useToast();
+  
   return useMutation({
     mutationFn: async (formData: RegisterData) => {
       return await apiRequest({
@@ -69,17 +88,42 @@ export const useRegister = () => {
       setAuthToken(data.token);
       setStoredUser(data.user);
       queryClient.invalidateQueries();
+      
+      toast({
+        title: "Account created",
+        description: "Welcome to Career Grit! Your account has been successfully created.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Registration failed",
+        description: error.message === "Email already in use" 
+          ? "This email is already registered. Please use a different email or try to log in."
+          : error.message || "An error occurred during registration",
+        variant: "destructive",
+      });
     }
   });
 };
 
 // Logout function
 export const useLogout = () => {
+  const { toast } = useToast();
+  
   return () => {
     removeAuthToken();
     removeStoredUser();
     queryClient.clear();
-    window.location.href = "/login";
+    
+    toast({
+      title: "Logged out",
+      description: "You have been successfully logged out.",
+    });
+    
+    // Use a slight delay to allow the toast to be seen before redirecting
+    setTimeout(() => {
+      window.location.href = "/login";
+    }, 500);
   };
 };
 
