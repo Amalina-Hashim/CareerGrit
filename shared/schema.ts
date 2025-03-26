@@ -132,7 +132,10 @@ export const userInterviews = pgTable("user_interviews", {
 
 // Insert Schemas
 export const insertUserSchema = createInsertSchema(users)
-  .omit({ id: true, createdAt: true, careerReadinessScore: true });
+  .omit({ id: true, createdAt: true, careerReadinessScore: true })
+  .extend({
+    password: z.string(), // Override the default password validation
+  });
 
 export const insertAssessmentSchema = createInsertSchema(assessments)
   .omit({ id: true });
@@ -201,7 +204,7 @@ export type UserInterview = typeof userInterviews.$inferSelect;
 // Authentication types
 export const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string(), // Remove min length requirement for login
 });
 
 export type LoginCredentials = z.infer<typeof loginSchema>;
@@ -209,7 +212,7 @@ export type LoginCredentials = z.infer<typeof loginSchema>;
 // Registration type
 export const registerSchema = insertUserSchema
   .extend({
-    confirmPassword: z.string().min(6),
+    confirmPassword: z.string(),
   })
   .refine(data => data.password === data.confirmPassword, {
     message: "Passwords do not match",
