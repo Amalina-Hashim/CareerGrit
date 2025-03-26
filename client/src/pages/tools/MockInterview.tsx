@@ -204,6 +204,13 @@ export default function MockInterview() {
       });
     },
     onSuccess: () => {
+      // Import queryClient directly from our queryClient module
+      import("@/lib/queryClient").then(({ queryClient }) => {
+        // Invalidate the user interviews query to force a refresh when viewing interview history
+        queryClient.invalidateQueries({ queryKey: ["/api/users/2/interviews"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/users/*/interviews"] });
+      });
+      
       toast({
         title: "Interview Saved",
         description: "Your interview results have been saved successfully!",

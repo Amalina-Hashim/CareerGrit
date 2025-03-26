@@ -32,9 +32,16 @@ export default function InterviewHistory() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   // Fetch user's interview history
-  const { data: interviews, isLoading } = useQuery({
+  const { 
+    data: interviews, 
+    isLoading, 
+    refetch, 
+    isFetching
+  } = useQuery({
     queryKey: user ? [`/api/users/${user.id}/interviews`] : ["no-interviews"],
     enabled: !!user,
+    refetchOnMount: true, // Always refetch when component mounts
+    staleTime: 0 // Consider data always stale, forcing a refetch
   });
 
   // Format interview score for display
@@ -115,15 +122,34 @@ export default function InterviewHistory() {
           <h1 className="text-2xl font-bold text-[#4A4A4A]">Interview History</h1>
           <p className="text-gray-600">Review your previous mock interviews and track your progress</p>
         </div>
-        <Button 
-          className="bg-[#4A90E2] hover:bg-opacity-90"
-          asChild
-        >
-          <WouterLink href="/tools/mock-interview">
-            <Mic className="mr-2 h-4 w-4" />
-            Practice New Interview
-          </WouterLink>
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            {isFetching ? (
+              <span className="animate-spin h-4 w-4 border-b-2 border-blue-600 rounded-full mr-2"></span>
+            ) : (
+              <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 12C4 7.58172 7.58172 4 12 4C15.0736 4 17.7704 5.70251 19.046 8.18244" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M20 12C20 16.4183 16.4183 20 12 20C8.92636 20 6.22961 18.2975 4.95402 15.8176" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M20 4V8H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M4 20V16H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            )}
+            Refresh
+          </Button>
+          <Button 
+            className="bg-[#4A90E2] hover:bg-opacity-90"
+            asChild
+          >
+            <WouterLink href="/tools/mock-interview">
+              <Mic className="mr-2 h-4 w-4" />
+              Practice New Interview
+            </WouterLink>
+          </Button>
+        </div>
       </div>
 
       <Card className="mb-6">
