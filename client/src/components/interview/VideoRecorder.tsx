@@ -412,23 +412,67 @@ export function VideoRecorder({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCameraOn]);
   
+  // Force camera on when recording starts
+  useEffect(() => {
+    console.log("Recording state changed:", isRecording);
+    
+    // If recording is starting, force camera initialization
+    if (isRecording && !isCameraOn) {
+      console.log("Recording started but camera is off, turning camera on immediately");
+      // Use a wrapped function to avoid the direct dependency on toggleCamera
+      const activateCamera = async () => {
+        try {
+          // Now get a fresh stream
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: {
+              width: { ideal: 1080 },
+              height: { ideal: 1920 },
+              facingMode: "user"
+            }, 
+            audio: isMicOn 
+          });
+          
+          console.log("Successfully obtained camera stream directly");
+          
+          if (videoRef.current) {
+            // Update state first so the video element becomes visible in UI
+            setIsCameraOn(true);
+            
+            // Assign stream to video element
+            videoRef.current.srcObject = stream;
+            streamRef.current = stream;
+            videoRef.current.play().catch(e => console.error("Error playing video:", e));
+          }
+        } catch (err) {
+          console.error("Error in direct camera activation:", err);
+          setError("Camera access failed. Please check permissions and try again.");
+        }
+      };
+      
+      activateCamera();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRecording, isCameraOn]);
+  
   return (
     <div className="h-full">
       <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center h-full w-full min-h-[240px]">
-        {/* Always render the video element, just hide it when camera is off */}
+        {/* Always render the video element regardless of camera state */}
         <video 
           ref={videoRef} 
           autoPlay 
           playsInline 
           muted 
-          className={`h-full w-full object-cover ${isCameraOn ? 'block' : 'hidden'}`}
+          className="h-full w-full object-cover"
           id="user-camera-video"
+          style={{ display: isCameraOn ? 'block' : 'none' }}
         />
         
         {!isCameraOn && (
           <div className="text-gray-400 flex flex-col items-center">
             <VideoOff size={48} />
             <p className="mt-2 text-sm">Camera is off</p>
+            {isRecording && <p className="mt-2 text-xs text-red-400">Camera should be on during recording</p>}
           </div>
         )}
         
