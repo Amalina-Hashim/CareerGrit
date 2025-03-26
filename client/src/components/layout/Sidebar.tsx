@@ -16,7 +16,8 @@ import {
   GraduationCap,
   Calendar,
   User,
-  IdCard
+  IdCard,
+  History
 } from "lucide-react";
 
 interface SidebarProps {
@@ -133,6 +134,17 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
                 >
                   <Mic className="w-5 h-5 mr-2 text-[#4A90E2]" />
                   <span>Mock Interviews</span>
+                </div>
+              </Link>
+            </li>
+            <li>
+              <Link href="/tools/interview-history">
+                <div 
+                  onClick={handleNavClick}
+                  className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/tools/interview-history") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
+                >
+                  <History className="w-5 h-5 mr-2 text-[#4A90E2]" />
+                  <span>Interview History</span>
                 </div>
               </Link>
             </li>

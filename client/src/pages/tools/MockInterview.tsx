@@ -9,9 +9,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle, Video, Save, BarChart, Sparkles } from "lucide-react";
+import { Mic, MicOff, Play, Pause, SkipForward, MessageSquare, CheckCircle, Video, Save, BarChart, Sparkles, History } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "wouter";
 import { VideoRecorder } from "@/components/interview/VideoRecorder";
 import { VideoReview } from "@/components/interview/VideoReview";
 import { Interviewer } from "@/components/interview/Interviewer";
@@ -777,27 +778,37 @@ export default function MockInterview() {
                 </div>
               </div>
 
-              <div className="flex justify-between mt-8">
-                <Button variant="outline" onClick={handleStartOver}>
-                  Start New Interview
-                </Button>
-                <Button 
-                  className="bg-[#4A90E2] hover:bg-opacity-90"
-                  disabled={Object.keys(videoResponses).length === 0 && Object.keys(responses).length === 0 || saveInterviewResults.isPending}
-                  onClick={() => saveInterviewResults.mutate()}
-                >
-                  {saveInterviewResults.isPending ? (
-                    <>
-                      <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Save Results
-                    </>
-                  )}
-                </Button>
+              <div className="flex flex-col space-y-4 mt-8">
+                <div className="flex justify-between">
+                  <Button variant="outline" onClick={handleStartOver}>
+                    Start New Interview
+                  </Button>
+                  <Button 
+                    className="bg-[#4A90E2] hover:bg-opacity-90"
+                    disabled={Object.keys(videoResponses).length === 0 && Object.keys(responses).length === 0 || saveInterviewResults.isPending}
+                    onClick={() => saveInterviewResults.mutate()}
+                  >
+                    {saveInterviewResults.isPending ? (
+                      <>
+                        <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        Save Results
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <div className="flex justify-center">
+                  <Link href="/tools/interview-history">
+                    <Button variant="ghost" className="text-[#4A90E2]">
+                      <History className="h-4 w-4 mr-2" />
+                      View Interview History
+                    </Button>
+                  </Link>
+                </div>
               </div>
             </div>
           )}
