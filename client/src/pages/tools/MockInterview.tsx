@@ -35,6 +35,7 @@ export default function MockInterview() {
   const [interviewerReady, setInterviewerReady] = useState(false);
   const [showQuestions, setShowQuestions] = useState(false);
   const [interviewerSpeaking, setInterviewerSpeaking] = useState(false);
+  const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
   const [currentResponseFeedback, setCurrentResponseFeedback] = useState<{
     summary: string;
     score: number;

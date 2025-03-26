@@ -1173,6 +1173,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to generate resume" });
     }
   });
+  
+  // Generate interview questions based on job title, industry, experience, and interview type
+  app.post("/api/tools/generate-interview-questions", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { generateInterviewQuestions, interviewQuestionGenerationSchema } = await import("./interviewUtils");
+      
+      // Validate the request data
+      try {
+        interviewQuestionGenerationSchema.parse(req.body);
+      } catch (err) {
+        if (err instanceof ZodError) {
+          const validationError = fromZodError(err);
+          return res.status(400).json({ error: validationError.message });
+        } else {
+          return res.status(400).json({ error: "Invalid request data" });
+        }
+      }
+      
+      // Generate personalized interview questions
+      const questions = await generateInterviewQuestions(req.body);
+      
+      // Return the generated questions
+      res.status(200).json({ questions });
+    } catch (err) {
+      const error = err as Error;
+      console.error("Error generating interview questions:", error);
+      res.status(500).json({ 
+        error: "Failed to generate interview questions. Please try again later.",
+        message: error.message || "Unknown error"
+      });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;
