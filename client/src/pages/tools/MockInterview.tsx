@@ -216,16 +216,24 @@ export default function MockInterview() {
 
   const handleToggleRecording = () => {
     const newRecordingState = !isRecording;
-    setIsRecording(newRecordingState);
     
-    // Only start the interviewer speaking when recording starts
+    // First update speaking state before updating recording state
     if (newRecordingState) {
       console.log("Starting recording, triggering interviewer to speak");
+      // First make the interviewer speak
       setInterviewerSpeaking(true);
+      
+      // Then after a brief delay, start the actual recording
+      // This ensures the camera has time to initialize
+      setTimeout(() => {
+        console.log("Setting recording state to true after delay");
+        setIsRecording(true);
+      }, 500);
     } else {
-      // When recording stops, don't change interviewer speaking state
-      // Allow it to finish its current statement
+      // When stopping recording, update recording state immediately
+      setIsRecording(false);
       console.log("Stopping recording, keeping interviewer in current state");
+      // Don't change interviewer speaking state - allow it to finish speaking
     }
   };
 
@@ -444,6 +452,9 @@ export default function MockInterview() {
                     onFinishedSpeaking={() => {
                       console.log("Interviewer finished speaking in MockInterview");
                       
+                      // Make sure we're not actively speaking anymore
+                      setInterviewerSpeaking(false);
+                      
                       if (!interviewerReady) {
                         console.log("Setting interviewerReady to true");
                         setInterviewerReady(true);
@@ -455,15 +466,6 @@ export default function MockInterview() {
                       } else {
                         console.log("Interviewer was already ready");
                         setShowQuestions(true);
-                        
-                        // After speaking is done, prepare for response if appropriate
-                        if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                          console.log("Preparing to start recording after interviewer finished");
-                          setTimeout(() => {
-                            console.log("Starting recording");
-                            setIsRecording(true);
-                          }, 500);
-                        }
                       }
                     }}
                     className="w-full h-full"

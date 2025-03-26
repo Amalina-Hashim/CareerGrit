@@ -150,8 +150,30 @@ export function VideoRecorder({
     }
   };
 
+  // This useEffect ensures videoRef is ready before recording starts
+  const [videoElementReady, setVideoElementReady] = useState(false);
+  
+  useEffect(() => {
+    // Check if the video element exists
+    if (videoRef.current) {
+      console.log("Video element is available and ready");
+      setVideoElementReady(true);
+    } else {
+      console.log("Video element not available yet");
+      setVideoElementReady(false);
+    }
+  }, []);
+  
   // Handle recording state
   useEffect(() => {
+    // Skip if component is not fully mounted yet
+    if (!videoElementReady && isRecording) {
+      console.error("Cannot start recording - video element not ready yet");
+      setError("Camera initialization failed. Please refresh the page and try again.");
+      onRecordingStateChange(false);
+      return;
+    }
+    
     const handleRecordingStateChange = async () => {
       if (isRecording) {
         console.log("Recording state changed to true, initializing camera immediately");
@@ -186,34 +208,42 @@ export function VideoRecorder({
           
           console.log("Successfully obtained camera stream");
           
+          // Double check that video element still exists
           if (videoRef.current) {
+            console.log("Assigning stream to video element");
+            // Update state first so the video element becomes visible in UI
+            setIsCameraOn(true);
+            
             // Assign stream to video element
             videoRef.current.srcObject = stream;
-            console.log("Attached stream to video element");
+            streamRef.current = stream;
             
-            // Set up the video element to play as soon as it's ready
-            videoRef.current.onloadedmetadata = () => {
-              console.log("Video metadata loaded, starting playback");
-              
-              videoRef.current?.play()
-                .then(() => {
-                  console.log("Camera video now playing in UI");
-                  streamRef.current = stream;
-                  setIsCameraOn(true);
-                  
-                  // Start recording once video is playing
-                  console.log("Starting recording now that camera is ready");
-                  startRecording();
-                })
-                .catch(e => {
-                  console.error("Failed to play video:", e);
-                  setError("Could not display camera feed. Please check browser settings.");
-                  onRecordingStateChange(false);
-                });
-            };
+            // Make sure video element is visible in the DOM
+            console.log("Video element is ready with dimensions:", 
+              videoRef.current.offsetWidth, "x", videoRef.current.offsetHeight);
+            
+            // Force a delay before playing to ensure DOM updates
+            setTimeout(() => {
+              if (videoRef.current) {
+                console.log("Attempting to play video after delay");
+                videoRef.current.play()
+                  .then(() => {
+                    console.log("Camera video now playing in UI");
+                    
+                    // Start recording once video is playing
+                    console.log("Starting recording now that camera is ready");
+                    startRecording();
+                  })
+                  .catch(e => {
+                    console.error("Failed to play video:", e);
+                    setError("Could not display camera feed. Please check browser settings.");
+                    onRecordingStateChange(false);
+                  });
+              }
+            }, 300);
           } else {
-            console.error("Video element not available");
-            setError("Camera view not ready. Please try again.");
+            console.error("Video element not available after getting stream");
+            setError("Camera view not ready. Please refresh and try again.");
             onRecordingStateChange(false);
           }
         } catch (err) {
@@ -227,10 +257,12 @@ export function VideoRecorder({
       }
     };
     
-    handleRecordingStateChange();
+    if (videoElementReady || !isRecording) {
+      handleRecordingStateChange();
+    }
     
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording]);
+  }, [isRecording, videoElementReady]);
 
   // Start recording with enhanced error handling
   const startRecording = () => {
@@ -364,18 +396,36 @@ export function VideoRecorder({
     </div>
   );
 
+  // useEffect to ensure videoRef is properly initialized
+  useEffect(() => {
+    console.log("Video element ref was updated:", videoRef.current ? "exists" : "null");
+    
+    // Check if we're missing the videoRef but isCameraOn is true
+    if (!videoRef.current && isCameraOn) {
+      console.warn("Camera is marked as on but video element is missing");
+      setIsCameraOn(false);
+    }
+    
+    // Set videoElementReady based on the existence of videoRef.current
+    setVideoElementReady(!!videoRef.current);
+    
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCameraOn]);
+  
   return (
     <div className="h-full">
-      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center h-full w-full">
-        {isCameraOn ? (
-          <video 
-            ref={videoRef} 
-            autoPlay 
-            playsInline 
-            muted 
-            className="h-full w-full object-cover"
-          />
-        ) : (
+      <div className="relative rounded-lg overflow-hidden bg-black flex items-center justify-center h-full w-full min-h-[240px]">
+        {/* Always render the video element, just hide it when camera is off */}
+        <video 
+          ref={videoRef} 
+          autoPlay 
+          playsInline 
+          muted 
+          className={`h-full w-full object-cover ${isCameraOn ? 'block' : 'hidden'}`}
+          id="user-camera-video"
+        />
+        
+        {!isCameraOn && (
           <div className="text-gray-400 flex flex-col items-center">
             <VideoOff size={48} />
             <p className="mt-2 text-sm">Camera is off</p>
@@ -391,7 +441,7 @@ export function VideoRecorder({
         )}
       </div>
       
-      <div className="flex justify-center gap-3">
+      <div className="flex justify-center gap-3 mt-2">
         <Button 
           variant="outline" 
           size="sm" 
