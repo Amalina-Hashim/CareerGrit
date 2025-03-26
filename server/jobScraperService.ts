@@ -501,8 +501,22 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         url = `https://careers.carousell.com/`;
       } else if (companySlug.includes('sea') || companySlug.includes('garena')) {
         url = `https://career.seagroup.com/`;
-      } else if (companySlug.includes('nus')) {
+      } else if (companySlug.includes('nus') || companySlug.includes('nationaluniversity')) {
         url = `https://careers.nus.edu.sg/`;
+      } else if (companySlug.includes('zalora')) {
+        url = `https://careers.zalora.com/global/en`;
+      } else if (companySlug.includes('ogilvy')) {
+        url = `https://www.ogilvy.com/careers`;
+      } else if (companySlug.includes('standard') || companySlug.includes('chartered')) {
+        url = `https://www.sc.com/en/careers/`;
+      } else if (companySlug.includes('parkway') || companySlug.includes('hospital')) {
+        url = `https://www.parkwaypantai.com/careers/`;
+      } else if (companySlug.includes('bytedance') || companySlug.includes('tiktok')) {
+        url = `https://careers.tiktok.com/`;
+      } else if (companySlug.includes('procter') || companySlug.includes('gamble') || companySlug.includes('p&g')) {
+        url = `https://www.pgcareers.com/`;
+      } else if (companySlug.includes('creative')) {
+        url = `https://sg.creative.com/careers/`;
       } else {
         // For other companies, use a more generic careers URL format
         url = `https://www.${companySlug}.com/careers/`; 
