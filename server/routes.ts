@@ -944,6 +944,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to fetch interviews." });
     }
   });
+  
+  // Get specific interview by ID
+  app.get("/api/interviews/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const interviewId = parseInt(req.params.id);
+      const interview = await storage.getUserInterview(interviewId);
+      
+      if (!interview) {
+        return res.status(404).json({ error: "Interview not found" });
+      }
+      
+      // Only allow users to see their own interviews, or admins/coaches to see any interviews
+      if (req.user.id !== interview.userId && req.user.role !== "admin" && req.user.role !== "coach") {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+      
+      res.json(interview);
+    } catch (error: any) {
+      console.error("Error fetching interview:", error);
+      res.status(500).json({ error: "Failed to fetch interview." });
+    }
+  });
 
   app.post("/api/tools/job-recommendations", authenticate, async (req, res) => {
     try {

@@ -21,6 +21,7 @@ import Achievements from "@/pages/achievements/Achievements";
 // Tools pages
 import MockInterview from "@/pages/tools/MockInterview";
 import InterviewHistory from "@/pages/tools/InterviewHistory";
+import InterviewResult from "@/pages/tools/InterviewResult";
 import JobRecommender from "@/pages/tools/JobRecommender";
 import ResumeBuilder from "@/pages/tools/ResumeBuilder";
 import CoachScheduler from "@/pages/tools/CoachScheduler";
@@ -97,6 +98,11 @@ function Router() {
       <Route path="/tools/interview-history">
         <AuthenticatedLayout requireAuth={true} requiredRole="user">
           <InterviewHistory />
+        </AuthenticatedLayout>
+      </Route>
+      <Route path="/tools/interview-result">
+        <AuthenticatedLayout requireAuth={true} requiredRole="user">
+          <InterviewResult />
         </AuthenticatedLayout>
       </Route>
 
