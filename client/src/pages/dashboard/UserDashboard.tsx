@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  BarChart,
   Calendar,
   Clipboard,
   Mic,
@@ -587,9 +588,21 @@ export default function UserDashboard() {
                   <p className="text-sm text-gray-600 mb-2">{interview.industry || 'General'} · {interview.interviewType || 'Behavioral'} Interview</p>
                   <div className="flex justify-between items-center">
                     <span className="text-xs text-gray-500">Recently completed</span>
-                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                      Completed
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                        Completed
+                      </Badge>
+                      <Link href={`/tools/interview-history?id=${interview.id}`}>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-7 px-2 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                        >
+                          <BarChart className="h-3 w-3 mr-1" />
+                          View Details
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}
