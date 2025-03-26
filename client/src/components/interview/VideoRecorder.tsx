@@ -26,92 +26,12 @@ export function VideoRecorder({
   const cameraInitAttempts = useRef(0);
   const maxCameraInitAttempts = 3;
 
-  // Initialize camera when component mounts with auto-retry capability
+  // DON'T initialize camera on component mount - wait for recording to start
+  // This is deliberately left empty to prevent automatic camera activation
   useEffect(() => {
-    const initCamera = async (attempt = 0) => {
-      try {
-        console.log(`Initializing camera (attempt ${attempt + 1} of ${maxCameraInitAttempts})...`);
-        
-        // Clear any previous errors
-        setError(null);
-        
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: {
-            width: { ideal: 1080 },
-            height: { ideal: 1920 },
-            facingMode: "user"
-          }, 
-          audio: isMicOn 
-        });
-        
-        if (videoRef.current) {
-          // Ensure previous srcObject is cleaned up first
-          if (videoRef.current.srcObject) {
-            const oldStream = videoRef.current.srcObject as MediaStream;
-            oldStream.getTracks().forEach(track => track.stop());
-          }
-          
-          videoRef.current.srcObject = stream;
-          
-          // Make sure video is displayed properly with timeout-based retry
-          videoRef.current.onloadedmetadata = () => {
-            console.log("Video metadata loaded, playing video");
-            
-            const playVideo = () => {
-              if (!videoRef.current) return;
-              
-              videoRef.current.play()
-                .then(() => {
-                  console.log("Camera video playing successfully");
-                  // Reset attempts counter on success
-                  cameraInitAttempts.current = 0;
-                })
-                .catch(e => {
-                  console.error("Error playing camera video:", e);
-                  
-                  // Only retry if there's still a video element and we haven't hit max retries
-                  if (videoRef.current && attempt < 2) {
-                    console.log("Retrying video play...");
-                    // Short delay before retry
-                    setTimeout(playVideo, 500);
-                  }
-                });
-            };
-            
-            // Start the play attempt
-            playVideo();
-          };
-        }
-        
-        streamRef.current = stream;
-        setIsCameraOn(true);
-        console.log("Camera initialized successfully");
-        
-        // Reset the attempt counter on success
-        cameraInitAttempts.current = 0;
-      } catch (err) {
-        console.error("Error accessing camera:", err);
-        
-        // Attempt auto-retry with exponential backoff if not at max attempts
-        if (attempt < maxCameraInitAttempts - 1) {
-          const backoffDelay = Math.pow(2, attempt) * 300; // 300ms, 600ms, 1200ms
-          console.log(`Retrying camera initialization in ${backoffDelay}ms...`);
-          
-          setTimeout(() => {
-            initCamera(attempt + 1);
-          }, backoffDelay);
-        } else {
-          // Max attempts reached, show error to user
-          setError("Could not access camera. Please check permissions and try again.");
-          setIsCameraOn(false);
-        }
-      }
-    };
-
-    // Initialize camera immediately with attempt counter at 0
-    initCamera(0);
-
-    // Cleanup function
+    console.log("VideoRecorder mounted - camera will NOT be initialized automatically");
+    
+    // Only set up cleanup function
     return () => {
       if (streamRef.current) {
         // Properly stop all tracks
@@ -127,7 +47,7 @@ export function VideoRecorder({
         videoRef.current.srcObject = null;
       }
     };
-  }, [isMicOn]);
+  }, []);
 
   // Toggle microphone
   const toggleMicrophone = () => {
@@ -234,64 +154,71 @@ export function VideoRecorder({
   useEffect(() => {
     const handleRecordingStateChange = async () => {
       if (isRecording) {
-        console.log("Recording state changed to true, ensuring camera is on before recording");
+        console.log("Recording state changed to true, initializing camera immediately");
         
-        // Always try to initialize the camera when recording starts
+        // Always get a fresh camera stream when recording starts
         try {
-          // If camera is already on, initialize the recording
-          if (isCameraOn && streamRef.current) {
-            console.log("Camera is already on, starting recording directly");
-            startRecording();
-          } else {
-            // Force turn on camera with new stream
-            console.log("Forcing camera to turn on for recording");
+          console.log("Getting fresh camera stream for recording");
+          
+          // First clean up any existing streams to ensure we start fresh
+          if (streamRef.current) {
+            streamRef.current.getTracks().forEach(track => {
+              track.stop();
+              console.log(`Stopped existing camera track: ${track.kind}`);
+            });
+            streamRef.current = null;
+          }
+          
+          // Clear video element
+          if (videoRef.current) {
+            videoRef.current.srcObject = null;
+          }
+          
+          // Now get a fresh stream
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: {
+              width: { ideal: 1080 },
+              height: { ideal: 1920 },
+              facingMode: "user"
+            }, 
+            audio: isMicOn 
+          });
+          
+          console.log("Successfully obtained camera stream");
+          
+          if (videoRef.current) {
+            // Assign stream to video element
+            videoRef.current.srcObject = stream;
+            console.log("Attached stream to video element");
             
-            try {
-              const stream = await navigator.mediaDevices.getUserMedia({ 
-                video: {
-                  width: { ideal: 1080 },
-                  height: { ideal: 1920 },
-                  facingMode: "user"
-                }, 
-                audio: isMicOn 
-              });
+            // Set up the video element to play as soon as it's ready
+            videoRef.current.onloadedmetadata = () => {
+              console.log("Video metadata loaded, starting playback");
               
-              if (videoRef.current) {
-                // Ensure previous srcObject is cleaned up first
-                if (videoRef.current.srcObject) {
-                  const oldStream = videoRef.current.srcObject as MediaStream;
-                  oldStream.getTracks().forEach(track => track.stop());
-                }
-                
-                videoRef.current.srcObject = stream;
-                
-                // Play video immediately
-                videoRef.current.play()
-                  .then(() => {
-                    console.log("Camera video playing successfully for recording");
-                    streamRef.current = stream;
-                    setIsCameraOn(true);
-                    
-                    // Start recording with a short delay to ensure video is visible
-                    setTimeout(() => {
-                      startRecording();
-                    }, 100);
-                  })
-                  .catch(e => {
-                    console.error("Error playing camera for recording:", e);
-                    setError("Could not play camera feed. Please check browser settings.");
-                    onRecordingStateChange(false);
-                  });
-              }
-            } catch (err) {
-              console.error("Error accessing camera for recording:", err);
-              setError("Failed to access camera. Please check permissions and try again.");
-              onRecordingStateChange(false);
-            }
+              videoRef.current?.play()
+                .then(() => {
+                  console.log("Camera video now playing in UI");
+                  streamRef.current = stream;
+                  setIsCameraOn(true);
+                  
+                  // Start recording once video is playing
+                  console.log("Starting recording now that camera is ready");
+                  startRecording();
+                })
+                .catch(e => {
+                  console.error("Failed to play video:", e);
+                  setError("Could not display camera feed. Please check browser settings.");
+                  onRecordingStateChange(false);
+                });
+            };
+          } else {
+            console.error("Video element not available");
+            setError("Camera view not ready. Please try again.");
+            onRecordingStateChange(false);
           }
         } catch (err) {
-          console.error("Error in recording initialization:", err);
-          setError("Failed to initialize recording. Please try again.");
+          console.error("Error accessing camera for recording:", err);
+          setError("Failed to access camera. Please check permissions and try again.");
           onRecordingStateChange(false);
         }
       } else {
