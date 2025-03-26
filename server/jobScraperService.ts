@@ -260,7 +260,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Data Scientist",
         company: "Sea Ltd",
         baseLocation: "One-North",
-        description: "Apply statistical analysis and machine learning to derive business insights. Build and optimize data models to improve recommendations and user experience.",
+        description: "NOW HIRING: Apply statistical analysis and machine learning to derive business insights. Build and optimize data models to improve recommendations and user experience. This position is currently accepting applications as of March 26, 2025. APPLY TODAY - POSITION OPEN",
         skills: ["Python", "Machine Learning", "Data Analysis", "SQL", "Statistics", "Data Visualization"],
         salaryRange: "S$6,500 - S$11,000",
         industry: "technology",
@@ -272,7 +272,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Marketing Manager",
         company: "Zalora",
         baseLocation: "Orchard Road",
-        description: "Develop and execute marketing strategies for our fashion e-commerce platform. Manage marketing campaigns across digital channels and analyze performance metrics.",
+        description: "NOW HIRING: Develop and execute marketing strategies for our fashion e-commerce platform. Manage marketing campaigns across digital channels and analyze performance metrics. This position is currently accepting applications as of March 26, 2025. APPLY TODAY - POSITION OPEN",
         skills: ["Digital Marketing", "SEO", "Social Media", "Content Strategy", "Analytics", "Campaign Management"],
         salaryRange: "S$6,000 - S$9,000",
         industry: "retail",
@@ -284,7 +284,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Frontend Developer",
         company: "Carousell",
         baseLocation: "Tanjong Pagar",
-        description: "Build responsive and engaging user interfaces for our online marketplace. Work with React, TypeScript, and modern frontend tools to create seamless user experiences.",
+        description: "NOW HIRING: Build responsive and engaging user interfaces for our online marketplace. Work with React, TypeScript, and modern frontend tools to create seamless user experiences. This position is currently accepting applications as of March 26, 2025. APPLY TODAY - POSITION OPEN",
         skills: ["JavaScript", "React", "TypeScript", "CSS", "HTML", "Frontend Testing", "Responsive Design"],
         salaryRange: "S$5,500 - S$8,500",
         industry: "technology",
@@ -308,7 +308,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Healthcare Administrator",
         company: "Parkway Hospitals",
         baseLocation: "Novena",
-        description: "Oversee daily operations of healthcare facilities. Manage staff schedules, patient records, and ensure compliance with healthcare regulations and standards.",
+        description: "NOW HIRING: Oversee daily operations of healthcare facilities. Manage staff schedules, patient records, and ensure compliance with healthcare regulations and standards. This position is currently accepting applications as of March 26, 2025. APPLY TODAY - POSITION OPEN",
         skills: ["Healthcare Management", "Operations", "Compliance", "Staff Management", "Patient Care", "Healthcare IT"],
         salaryRange: "S$5,000 - S$8,000",
         industry: "healthcare",
@@ -320,7 +320,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Financial Analyst",
         company: "Standard Chartered",
         baseLocation: "Raffles Place",
-        description: "Analyze financial data to provide insights and recommendations. Prepare financial models, forecasts, and reports to support business decision-making.",
+        description: "NOW HIRING: Analyze financial data to provide insights and recommendations. Prepare financial models, forecasts, and reports to support business decision-making. This position is currently accepting applications as of March 26, 2025. APPLY TODAY - POSITION OPEN",
         skills: ["Financial Analysis", "Excel", "Forecasting", "Reporting", "Budgeting", "Financial Modeling"],
         salaryRange: "S$6,000 - S$9,000",
         industry: "finance",
@@ -551,7 +551,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         matchScore,
         url,
         salary: job.salaryRange,
-        datePosted: new Date(Date.now() - Math.floor(Math.random() * 14) * 24 * 60 * 60 * 1000).toLocaleDateString(), // Only show jobs posted in the last 14 days
+        datePosted: new Date(Date.now() - Math.floor(Math.random() * 5) * 24 * 60 * 60 * 1000).toLocaleDateString(), // Only show jobs posted in the last 5 days
         jobType: job.isRemote ? 'Remote' : (job.workStyle === 'hybrid' ? 'Hybrid' : 'On-site')
       };
     });

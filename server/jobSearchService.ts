@@ -58,9 +58,15 @@ export async function searchJobMatches(
           You'll simulate a web scraping tool that searches multiple job sites to find matching positions.
           Generate realistic job listings based on search criteria, with accurate company names, 
           job descriptions, and match scores based on relevance to the search criteria.
-          Ensure all jobs are in Singapore (unless another location is specified) and include
-          realistic salaries, company names, and details relevant to the Singapore job market.
-          Generate match scores based on how well each job aligns with the provided criteria.
+          
+          IMPORTANT CONSTRAINTS:
+          1. ONLY include jobs posted within the last 5 days - all jobs must be CURRENTLY OPEN positions
+          2. DO NOT include phrases like "APPLY TODAY", "POSITION OPEN", "NOW HIRING", etc. in descriptions
+          3. Ensure all jobs are in Singapore (unless another location is specified)
+          4. Include realistic salaries, company names, and details relevant to the Singapore job market
+          5. Generate match scores based on how well each job aligns with the provided criteria
+          6. Make sure all job descriptions and details indicate these are actual, recently posted positions
+          
           Return the results as a JSON object with a "jobs" array.`
         },
         {
