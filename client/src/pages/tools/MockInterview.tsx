@@ -42,6 +42,29 @@ export default function MockInterview() {
     areasForImprovement: string[];
     tips: string[];
   } | null>(null);
+  const [overallFeedback, setOverallFeedback] = useState<{
+    strengths: string[];
+    areasForImprovement: string[];
+    tips: string[];
+  }>({
+    strengths: [
+      "Clear communication style with appropriate Singlish phrases",
+      "Good eye contact and professional demeanor valued in Singapore",
+      "Strong responses to behavioral questions with local context",
+      "Demonstrated enthusiasm and knowledge of Singapore's industry"
+    ],
+    areasForImprovement: [
+      "Include more quantifiable results in S$ or local metrics",
+      "Be more concise with technical explanations for Singapore's context",
+      "Demonstrate familiarity with local regulatory frameworks",
+      "Prepare examples relevant to Singapore's multicultural workplace"
+    ],
+    tips: [
+      "Research Singapore-specific industry regulations before interviews",
+      "Prepare examples that highlight regional accomplishments",
+      "Practice speaking with clarity at a moderate pace"
+    ]
+  });
 
   // Mock interview questions by type with Singaporean context
   const interviewQuestions = {
@@ -236,6 +259,55 @@ export default function MockInterview() {
     }
   };
 
+  // Analyze entire interview mutation
+  const analyzeInterview = useMutation({
+    mutationFn: async (data: {
+      jobTitle: string;
+      industry?: string;
+      interviewType: string;
+      questions: string[];
+      responses: Record<number, string>;
+      responseCount: number;
+      experience?: string;
+    }) => {
+      return await apiRequest({
+        method: "POST",
+        url: "/api/tools/analyze-interview",
+        body: data
+      });
+    },
+    onSuccess: (data) => {
+      // Set the feedback received from the AI
+      setFeedback(data.summary);
+      
+      // Update the score with the AI-generated score
+      setInterviewScore(data.score);
+      
+      toast({
+        title: "Feedback Generated",
+        description: "Your interview has been analyzed successfully!",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error("Error analyzing interview:", error);
+      toast({
+        title: "Error Analyzing Interview",
+        description: "We couldn't analyze your interview. Using simplified feedback instead.",
+        variant: "destructive",
+      });
+      
+      // Fallback to a simple score based on completion
+      const totalQuestions = activeQuestions.length;
+      const answeredQuestions = Object.keys({...responses, ...videoResponses}).length;
+      const completionScore = Math.floor((answeredQuestions / totalQuestions) * 100);
+      setInterviewScore(completionScore);
+      
+      // Fallback feedback
+      setFeedback("Your responses demonstrate confidence and clarity. I'd recommend including more specific examples from your Singapore work experience with measurable results. Your answers to behavioral questions were strong, showing your understanding of our local work culture. Technical explanations could be more concise and tailored to Singapore's market context. Overall, you've shown good communication skills and the professional demeanor valued by employers in Singapore.");
+    }
+  });
+
   const handleNextQuestion = () => {
     if (currentQuestion < activeQuestions.length - 1) {
       setCurrentQuestion(currentQuestion + 1);
@@ -257,18 +329,32 @@ export default function MockInterview() {
         }, 500);
       }
     } else {
-      // End interview and calculate score
+      // End interview and move to feedback step
       setStep("feedback");
       
-      // Calculate score based on completeness (number of questions answered)
-      const totalQuestions = activeQuestions.length;
-      const answeredQuestions = Object.keys({...responses, ...videoResponses}).length;
-      const completionScore = Math.floor((answeredQuestions / totalQuestions) * 100);
+      // Convert video responses to text if possible for better analysis
+      // In a real implementation, you would need to transcribe video responses
+      // Here we'll just count video responses as submitted without transcription
+      const combinedResponses: Record<number, string> = { ...responses };
       
-      // Set interview score (can be enhanced with AI-based scoring in the future)
-      setInterviewScore(completionScore);
+      // Add placeholders for video responses that don't have text
+      Object.keys(videoResponses).forEach((questionIndex) => {
+        const index = parseInt(questionIndex);
+        if (!combinedResponses[index]) {
+          combinedResponses[index] = "[Video response submitted]";
+        }
+      });
       
-      setFeedback("Your responses demonstrate confidence and clarity. I'd recommend including more specific examples from your Singapore work experience with measurable results. Your answers to behavioral questions were strong, showing your understanding of our local work culture. Technical explanations could be more concise and tailored to Singapore's market context. Overall, you've shown good communication skills and the professional demeanor valued by employers in Singapore.");
+      // Analyze the interview with OpenAI
+      analyzeInterview.mutate({
+        jobTitle,
+        industry: industry || undefined,
+        interviewType,
+        questions: activeQuestions,
+        responses: combinedResponses,
+        responseCount: Object.keys(combinedResponses).length,
+        experience: experience || undefined
+      });
     }
   };
 
