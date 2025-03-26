@@ -67,8 +67,8 @@ export default function MockInterview() {
     ]
   });
 
-  // Mock interview questions by type with Singaporean context
-  const interviewQuestions = {
+  // Default interview questions by type with Singaporean context (fallback if API fails)
+  const defaultQuestions = {
     behavioral: [
       "Tell me about yourself and your educational background. Did you attend NUS, NTU, SMU, or another institution?",
       "What do you consider your greatest strengths and areas for improvement?",
@@ -91,8 +91,52 @@ export default function MockInterview() {
       "A client is upset about our service and has escalated to management. How would you handle this situation?"
     ]
   };
+  
+  const [interviewQuestions, setInterviewQuestions] = useState<Record<string, string[]>>(defaultQuestions);
 
   const activeQuestions = interviewQuestions[interviewType as keyof typeof interviewQuestions];
+
+  // Generate personalized interview questions mutation
+  const generateQuestions = useMutation({
+    mutationFn: async (data: {
+      jobTitle: string;
+      industry?: string;
+      experience: string;
+      interviewType: string;
+      count: number;
+    }) => {
+      const response = await apiRequest({
+        method: "POST",
+        url: "/api/tools/generate-interview-questions",
+        body: data
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data.questions && Array.isArray(data.questions) && data.questions.length > 0) {
+        // Update the appropriate question type with personalized questions
+        setInterviewQuestions(prev => ({
+          ...prev,
+          [interviewType]: data.questions
+        }));
+        
+        toast({
+          title: "Questions Generated",
+          description: "Personalized interview questions ready.",
+          variant: "default",
+        });
+      }
+      setIsLoadingQuestions(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to generate personalized questions. Using default questions instead.",
+        variant: "destructive",
+      });
+      setIsLoadingQuestions(false);
+    }
+  });
 
   // Generate mock interview mutation
   const generateInterview = useMutation({
@@ -242,6 +286,25 @@ export default function MockInterview() {
       return;
     }
 
+    // First generate personalized questions
+    setIsLoadingQuestions(true);
+    
+    toast({
+      title: "Generating Questions",
+      description: "Personalizing questions for your interview...",
+      variant: "default",
+    });
+    
+    // Generate personalized questions based on job title, industry, etc.
+    generateQuestions.mutate({
+      jobTitle,
+      industry: industry || undefined,
+      experience: experience || "entry-level", // Provide a default if empty
+      interviewType,
+      count: 5 // Requesting 5 questions
+    });
+    
+    // Then start the interview
     generateInterview.mutate({
       jobTitle,
       industry,
@@ -548,12 +611,12 @@ export default function MockInterview() {
                 <Button 
                   onClick={handleStartInterview}
                   className="bg-[#4A90E2] hover:bg-opacity-90"
-                  disabled={generateInterview.isPending}
+                  disabled={generateInterview.isPending || generateQuestions.isPending || isLoadingQuestions}
                 >
-                  {generateInterview.isPending ? (
+                  {generateInterview.isPending || generateQuestions.isPending || isLoadingQuestions ? (
                     <>
                       <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
-                      Setting Up...
+                      {isLoadingQuestions ? "Generating Questions..." : "Setting Up..."}
                     </>
                   ) : (
                     "Start Interview"
