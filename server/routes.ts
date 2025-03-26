@@ -988,53 +988,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/tools/job-recommendations", authenticate, async (req, res) => {
     try {
-      // Access OpenAI to get actual job listings from Singapore job boards
-      const { industry, location, skills } = req.body;
+      const { 
+        skills, 
+        jobTitle, 
+        experience, 
+        industry, 
+        location, 
+        remote, 
+        salary, 
+        workStyle, 
+        jobSize 
+      } = req.body;
       
-      // This would normally scrape real job listings using AI
-      // Currently using realistic mock data for Singapore jobs
-      const jobs = [
-        {
-          title: "Software Engineer",
-          company: "Singapore Tech Pte Ltd",
-          location: location || "CBD, Singapore",
-          description: "Join our team to develop innovative solutions using React, Node.js, and AWS. Work in an agile environment with opportunities for career growth.",
-          matchScore: 92
-        },
-        {
-          title: "Frontend Developer",
-          company: "Digital Solutions Singapore",
-          location: location || "Raffles Place, Singapore",
-          description: "Looking for experienced frontend developers to create responsive user interfaces using modern frameworks like React and Vue.js.",
-          matchScore: 87
-        },
-        {
-          title: "Full Stack Developer",
-          company: "Singapore Fintech Hub",
-          location: location || "One-North, Singapore",
-          description: "Join a rapidly growing fintech startup. Build features across the entire stack using TypeScript, React, and Node.js.",
-          matchScore: 83
-        },
-        {
-          title: "UX/UI Designer",
-          company: "Creative Studios SG",
-          location: location || "Tanjong Pagar, Singapore",
-          description: "Design intuitive user experiences for our clients in finance, healthcare, and e-commerce sectors. Experience with Figma required.",
-          matchScore: 79
-        },
-        {
-          title: "Product Manager",
-          company: "GoDigital Singapore",
-          location: location || "Marina Bay, Singapore",
-          description: "Lead product development for our digital services platform. Work with cross-functional teams to deliver impactful solutions.",
-          matchScore: 76
-        }
-      ];
+      // Import searchJobMatches function from jobSearchService
+      const { searchJobMatches } = await import('./jobSearchService.js');
+      
+      // Call the AI-powered job search service
+      const jobs = await searchJobMatches({
+        skills, 
+        jobTitle, 
+        experience, 
+        industry, 
+        location: location || 'Singapore', 
+        remote, 
+        salary, 
+        workStyle, 
+        jobSize
+      });
       
       // Return job results
       res.json({ jobs });
     } catch (error) {
-      res.status(500).json({ message: "Failed to generate job recommendations" });
+      console.error("Job recommendation error:", error);
+      res.status(500).json({ 
+        message: "Failed to generate job recommendations", 
+        error: (error as Error).message 
+      });
     }
   });
 
