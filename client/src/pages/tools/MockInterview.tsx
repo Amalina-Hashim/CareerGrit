@@ -863,7 +863,14 @@ export default function MockInterview() {
                 </div>
                 
                 <p className="text-gray-600">
-                  Great job! Here's your personalized feedback from the interviewer.
+                  {analyzeInterview.isPending ? (
+                    <span className="flex items-center gap-2">
+                      <span className="animate-spin h-4 w-4 border-t-2 border-b-2 border-blue-500 rounded-full"></span>
+                      Generating personalized feedback...
+                    </span>
+                  ) : (
+                    "Great job! Here's your personalized feedback from the interviewer."
+                  )}
                 </p>
               </div>
 
@@ -949,7 +956,12 @@ export default function MockInterview() {
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    {analyzeInterview.data?.strengths ? (
+                    {analyzeInterview.isPending ? (
+                      <li className="flex items-center gap-2">
+                        <span className="animate-pulse h-2 w-2 bg-blue-500 rounded-full"></span>
+                        Analyzing your strengths...
+                      </li>
+                    ) : analyzeInterview.data?.strengths ? (
                       analyzeInterview.data.strengths.map((strength: string, index: number) => (
                         <li key={index}>{strength}</li>
                       ))
@@ -962,7 +974,12 @@ export default function MockInterview() {
                 <div className="bg-amber-50 p-4 rounded-md border border-amber-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Areas for Improvement</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    {analyzeInterview.data?.areasForImprovement ? (
+                    {analyzeInterview.isPending ? (
+                      <li className="flex items-center gap-2">
+                        <span className="animate-pulse h-2 w-2 bg-amber-500 rounded-full"></span>
+                        Analyzing areas for improvement...
+                      </li>
+                    ) : analyzeInterview.data?.areasForImprovement ? (
                       analyzeInterview.data.areasForImprovement.map((area: string, index: number) => (
                         <li key={index}>{area}</li>
                       ))
