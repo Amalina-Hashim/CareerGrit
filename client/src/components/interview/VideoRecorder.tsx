@@ -232,12 +232,49 @@ export function VideoRecorder({
 
   // Handle recording state
   useEffect(() => {
-    if (isRecording) {
-      startRecording();
-    } else {
-      stopRecording();
-    }
-  }, [isRecording]);
+    const handleRecordingStateChange = async () => {
+      if (isRecording) {
+        console.log("Recording state changed to true, ensuring camera is on before recording");
+        
+        // If camera is not on, turn it on first
+        if (!isCameraOn) {
+          console.log("Camera was off, turning it on automatically before recording");
+          try {
+            // Turn on camera first - with 0 retries to start
+            await toggleCamera(0);
+            
+            // Wait a small amount of time for camera to initialize properly
+            setTimeout(() => {
+              if (streamRef.current) {
+                console.log("Camera is now on, starting recording");
+                startRecording();
+              } else {
+                console.error("Failed to turn on camera before recording");
+                setError("Could not turn on camera. Please enable your camera manually.");
+                // Notify parent that recording failed to start
+                onRecordingStateChange(false);
+              }
+            }, 500);
+          } catch (err) {
+            console.error("Error turning on camera before recording:", err);
+            setError("Failed to access camera. Please check permissions and try again.");
+            onRecordingStateChange(false);
+          }
+        } else {
+          // Camera is already on, start recording
+          console.log("Camera was already on, starting recording directly");
+          startRecording();
+        }
+      } else {
+        // Stop recording when isRecording becomes false
+        stopRecording();
+      }
+    };
+    
+    handleRecordingStateChange();
+    
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRecording, isCameraOn]);
 
   // Start recording with enhanced error handling
   const startRecording = () => {
