@@ -952,7 +952,7 @@ export default function MockInterview() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
@@ -988,6 +988,24 @@ export default function MockInterview() {
                     ))}
                   </ul>
                 </div>
+              </div>
+              
+              <div className="bg-green-50 p-4 rounded-md border border-green-100 mb-6">
+                <h3 className="text-[#4A4A4A] font-medium mb-2">Tips for Next Interview</h3>
+                <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
+                  {analyzeInterview.isPending ? (
+                    <li className="flex items-center gap-2">
+                      <span className="animate-pulse h-2 w-2 bg-green-500 rounded-full"></span>
+                      Generating interview tips...
+                    </li>
+                  ) : analyzeInterview.data?.tips ? (
+                    analyzeInterview.data.tips.map((tip: string, index: number) => (
+                      <li key={index}>{tip}</li>
+                    ))
+                  ) : overallFeedback.tips.map((tip, index) => (
+                    <li key={index}>{tip}</li>
+                  ))}
+                </ul>
               </div>
 
               <div className="flex flex-col space-y-4 mt-8">
