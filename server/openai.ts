@@ -560,6 +560,33 @@ export async function generateInterviewFeedback(
   data: z.infer<typeof interviewFeedbackSchema>
 ): Promise<InterviewFeedback> {
   try {
+    // Check if no responses were provided or if response count is zero
+    const hasResponses = data.responses && Object.keys(data.responses).length > 0;
+    const noResponsesProvided = data.responseCount === 0 || !hasResponses;
+    
+    if (noResponsesProvided) {
+      // Return feedback specifically for no responses
+      return {
+        summary: "You did not provide any responses to the interview questions. To get valuable feedback, please attempt to answer the questions to the best of your ability.",
+        score: 0,
+        strengths: [
+          "You took the initiative to start a mock interview, which shows your interest in improving.",
+          "You're using tools to help prepare for your job search.",
+          "You're open to receiving feedback to enhance your interview skills."
+        ],
+        areasForImprovement: [
+          "Attempt to answer all questions, even if you're unsure. This will help you practice and get meaningful feedback.",
+          "Prepare some basic responses for common interview questions before starting the interview.",
+          "Consider researching the job role and industry to help formulate relevant answers."
+        ],
+        tips: [
+          "Even a brief answer is better than no answer for practice purposes.",
+          "Use the STAR method (Situation, Task, Action, Result) to structure your responses.",
+          "Remember that the purpose of mock interviews is to practice and improve, so don't worry about perfect answers."
+        ]
+      };
+    }
+
     const openai = getOpenAI();
     
     // Construct the analysis prompt with Singapore-specific cultural context
