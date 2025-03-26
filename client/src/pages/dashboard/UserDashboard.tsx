@@ -547,9 +547,14 @@ export default function UserDashboard() {
             <h2 className="text-xl font-semibold text-[#4A4A4A]">
               Recent Interviews
             </h2>
-            <Link href="/tools/mock-interview" className="text-[#4A90E2] hover:underline text-sm">
-              Practice More
-            </Link>
+            <div className="flex gap-4">
+              <Link href="/tools/interview-history" className="text-[#4A90E2] hover:underline text-sm">
+                View All
+              </Link>
+              <Link href="/tools/mock-interview" className="text-[#4A90E2] hover:underline text-sm">
+                Practice More
+              </Link>
+            </div>
           </div>
           
           {interviewsLoading ? (
