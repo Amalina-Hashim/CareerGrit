@@ -188,11 +188,41 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     }
   }, [audioRef.current]);
   
+  // Track playback attempts for retry mechanism
+  const playbackAttempts = useRef(0);
+  const maxPlaybackAttempts = 3;
+  
+  // Function to retry video playback with exponential backoff
+  const retryVideoPlayback = (videoElement: HTMLVideoElement, attempt = 0) => {
+    if (attempt >= maxPlaybackAttempts) {
+      console.error("Max video playback attempts reached, giving up");
+      return;
+    }
+    
+    const backoffDelay = Math.pow(2, attempt) * 300; // 300ms, 600ms, 1200ms
+    console.log(`Retry video playback attempt ${attempt + 1} after ${backoffDelay}ms`);
+    
+    setTimeout(() => {
+      videoElement.play()
+        .then(() => {
+          console.log("Video playback successful on retry", attempt + 1);
+          playbackAttempts.current = 0; // Reset counter on success
+        })
+        .catch(err => {
+          console.error(`Video playback failed on retry ${attempt + 1}:`, err);
+          retryVideoPlayback(videoElement, attempt + 1);
+        });
+    }, backoffDelay);
+  };
+  
   // Handle speaking state changes for both video and audio using AudioManager
   useEffect(() => {
+    console.log("Speaking state changed to:", speaking, "with audioUrl:", audioUrl ? "exists" : "none");
+    
     // If we're using generated audio from OpenAI
     if (USE_GENERATED_AUDIO && audioUrl && audioRef.current) {
       if (speaking) {
+        console.log("Playing generated audio with video sync");
         // Use the global audio manager to ensure only one audio plays
         audioManager.play(audioRef.current);
         
@@ -211,15 +241,28 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           }
         };
         
+        // Add error handling for audio playback
+        audioElement.onerror = (error) => {
+          console.error("Audio playback error:", error);
+          // If audio fails, unmute the video to fall back to video audio
+          if (videoRef.current) {
+            console.log("Falling back to video audio");
+            videoRef.current.muted = false;
+          }
+        };
+        
         // For the video, keep it muted but ensure it's playing for visual sync
         if (videoRef.current) {
           videoRef.current.muted = true; // Keep video muted when using external audio
           videoRef.current.play().catch(err => {
             console.error("Error playing video:", err);
+            // Auto-retry video playback
+            retryVideoPlayback(videoRef.current);
           });
         }
       } else {
         // Stop audio when not speaking
+        console.log("Stopping audio (not speaking)");
         audioManager.stopAll();
         
         // Also pause the video when not speaking
@@ -231,14 +274,18 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     // If we're using the original video audio
     else if (videoRef.current) {
       if (speaking) {
+        console.log("Playing video with original audio");
         // Stop all audio first
         audioManager.stopAll();
         
         videoRef.current.muted = false;
         videoRef.current.play().catch(err => {
           console.error("Error playing video:", err);
+          // Auto-retry video playback
+          retryVideoPlayback(videoRef.current);
         });
       } else {
+        console.log("Pausing video (not speaking)");
         videoRef.current.muted = true;
         videoRef.current.pause(); // Pause the video when not speaking
       }
@@ -248,6 +295,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     return () => {
       if (audioRef.current) {
         audioRef.current.onended = null;
+        audioRef.current.onerror = null;
       }
     };
   }, [speaking, audioUrl]);
