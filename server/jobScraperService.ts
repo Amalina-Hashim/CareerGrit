@@ -419,7 +419,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Account Executive",
         company: "Ogilvy",
         baseLocation: "Robinson Road",
-        description: "Manage client relationships and campaigns. Coordinate with creative teams to develop and execute advertising strategies that meet client objectives.",
+        description: "Manage client relationships and campaigns. Coordinate with creative teams to develop and execute advertising strategies that meet client objectives. Position open as of March 26, 2025.",
         skills: ["Client Management", "Marketing", "Communication", "Campaign Planning", "Advertising", "Presentation Skills"],
         salaryRange: "S$4,500 - S$7,500",
         industry: "media",
