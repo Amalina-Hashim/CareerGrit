@@ -283,6 +283,15 @@ export default function MockInterview() {
       // Update the score with the AI-generated score
       setInterviewScore(data.score);
       
+      // Update overall feedback with AI-generated feedback components
+      if (data.strengths && data.areasForImprovement) {
+        setOverallFeedback({
+          strengths: data.strengths,
+          areasForImprovement: data.areasForImprovement,
+          tips: data.tips || overallFeedback.tips
+        });
+      }
+      
       toast({
         title: "Feedback Generated",
         description: "Your interview has been analyzed successfully!",
@@ -872,20 +881,26 @@ export default function MockInterview() {
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    <li>Clear communication style with appropriate Singlish phrases</li>
-                    <li>Good eye contact and professional demeanor valued in Singapore</li>
-                    <li>Strong responses to behavioral questions with local context</li>
-                    <li>Demonstrated enthusiasm and knowledge of Singapore's industry</li>
+                    {analyzeInterview.data?.strengths ? (
+                      analyzeInterview.data.strengths.map((strength: string, index: number) => (
+                        <li key={index}>{strength}</li>
+                      ))
+                    ) : overallFeedback.strengths.map((strength, index) => (
+                      <li key={index}>{strength}</li>
+                    ))}
                   </ul>
                 </div>
 
                 <div className="bg-amber-50 p-4 rounded-md border border-amber-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Areas for Improvement</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    <li>Include more quantifiable results in S$ or local metrics</li>
-                    <li>Be more concise with technical explanations for Singapore's context</li>
-                    <li>Demonstrate familiarity with local regulatory frameworks</li>
-                    <li>Prepare examples relevant to Singapore's multicultural workplace</li>
+                    {analyzeInterview.data?.areasForImprovement ? (
+                      analyzeInterview.data.areasForImprovement.map((area: string, index: number) => (
+                        <li key={index}>{area}</li>
+                      ))
+                    ) : overallFeedback.areasForImprovement.map((area, index) => (
+                      <li key={index}>{area}</li>
+                    ))}
                   </ul>
                 </div>
               </div>
