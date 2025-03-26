@@ -417,6 +417,12 @@ export default function MockInterview() {
                   </span>
                 </div>
                 <Progress value={(currentQuestion / activeQuestions.length) * 100} />
+                
+                {/* Display the current question text */}
+                <div className="bg-blue-50 p-4 rounded-md mt-3 mb-1 border border-blue-100">
+                  <h3 className="text-lg font-semibold text-blue-800 mb-1">Question:</h3>
+                  <p className="text-gray-800">{activeQuestions[currentQuestion]}</p>
+                </div>
               </div>
 
               {/* Two column layout with interviewer on left, response on right */}
