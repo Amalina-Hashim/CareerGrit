@@ -194,7 +194,11 @@ export default function MockInterview() {
         responses,
         videoResponseUrls: Object.keys(videoResponseUrls).length > 0 ? videoResponseUrls : undefined,
         feedback,
-        score: interviewScore
+        score: interviewScore,
+        // Add the detailed feedback components
+        strengths: overallFeedback.strengths,
+        areasForImprovement: overallFeedback.areasForImprovement,
+        tips: overallFeedback.tips
       };
       
       return await apiRequest({
