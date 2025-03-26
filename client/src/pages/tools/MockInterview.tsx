@@ -298,22 +298,44 @@ export default function MockInterview() {
         variant: "default",
       });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error("Error analyzing interview:", error);
-      toast({
-        title: "Error Analyzing Interview",
-        description: "We couldn't analyze your interview. Using simplified feedback instead.",
-        variant: "destructive",
-      });
       
-      // Fallback to a simple score based on completion
-      const totalQuestions = activeQuestions.length;
-      const answeredQuestions = Object.keys({...responses, ...videoResponses}).length;
-      const completionScore = Math.floor((answeredQuestions / totalQuestions) * 100);
-      setInterviewScore(completionScore);
-      
-      // Fallback feedback
-      setFeedback("Your responses demonstrate confidence and clarity. I'd recommend including more specific examples from your Singapore work experience with measurable results. Your answers to behavioral questions were strong, showing your understanding of our local work culture. Technical explanations could be more concise and tailored to Singapore's market context. Overall, you've shown good communication skills and the professional demeanor valued by employers in Singapore.");
+      // Check if we received fallback data from the server
+      if (error?.response?.data?.fallback) {
+        const fallback = error.response.data.fallback;
+        setFeedback(fallback.summary);
+        setInterviewScore(fallback.score);
+        
+        // Update feedback with fallback values
+        setOverallFeedback({
+          strengths: fallback.strengths || overallFeedback.strengths,
+          areasForImprovement: fallback.areasForImprovement || overallFeedback.areasForImprovement,
+          tips: fallback.tips || overallFeedback.tips
+        });
+        
+        toast({
+          title: "Using Backup Feedback",
+          description: "We had trouble processing your interview with AI, but we've provided simplified feedback.",
+          variant: "default",
+        });
+      } else {
+        // If no fallback data, generate basic feedback
+        toast({
+          title: "Error Analyzing Interview",
+          description: "We couldn't analyze your interview. Using simplified feedback instead.",
+          variant: "destructive",
+        });
+        
+        // Fallback to a simple score based on completion
+        const totalQuestions = activeQuestions.length;
+        const answeredQuestions = Object.keys({...responses, ...videoResponses}).length;
+        const completionScore = Math.floor((answeredQuestions / totalQuestions) * 100);
+        setInterviewScore(completionScore);
+        
+        // Fallback feedback
+        setFeedback("Your responses demonstrate confidence and clarity. I'd recommend including more specific examples from your Singapore work experience with measurable results. Your answers to behavioral questions were strong, showing your understanding of our local work culture. Technical explanations could be more concise and tailored to Singapore's market context. Overall, you've shown good communication skills and the professional demeanor valued by employers in Singapore.");
+      }
     }
   });
 
