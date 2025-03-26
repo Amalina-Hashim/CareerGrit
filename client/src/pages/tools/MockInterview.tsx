@@ -96,15 +96,19 @@ export default function MockInterview() {
 
   const activeQuestions = interviewQuestions[interviewType as keyof typeof interviewQuestions];
 
+  // Define an interface that matches the backend schema
+  interface InterviewQuestionRequest {
+    jobTitle: string;
+    industry?: string;
+    experience: string;
+    interviewType: string;
+    count: number;
+    country?: string;
+  }
+  
   // Generate personalized interview questions mutation
   const generateQuestions = useMutation({
-    mutationFn: async (data: {
-      jobTitle: string;
-      industry?: string;
-      experience: string;
-      interviewType: string;
-      count: number;
-    }) => {
+    mutationFn: async (data: InterviewQuestionRequest) => {
       const response = await apiRequest({
         method: "POST",
         url: "/api/tools/generate-interview-questions",
@@ -113,7 +117,10 @@ export default function MockInterview() {
       return await response.json();
     },
     onSuccess: (data) => {
+      console.log("API Response:", data);
+      
       if (data.questions && Array.isArray(data.questions) && data.questions.length > 0) {
+        console.log("Setting questions:", data.questions);
         // Update the appropriate question type with personalized questions
         setInterviewQuestions(prev => ({
           ...prev,
@@ -124,6 +131,13 @@ export default function MockInterview() {
           title: "Questions Generated",
           description: "Personalized interview questions ready.",
           variant: "default",
+        });
+      } else {
+        console.error("Invalid questions data:", data);
+        toast({
+          title: "Error",
+          description: "Failed to parse personalized questions. Using default questions instead.",
+          variant: "destructive",
         });
       }
       setIsLoadingQuestions(false);
