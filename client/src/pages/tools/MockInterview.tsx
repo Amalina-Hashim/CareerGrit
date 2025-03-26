@@ -214,36 +214,19 @@ export default function MockInterview() {
     });
   };
 
-  // Track if interviewer is in the middle of speaking
-  const [interviewerSpeakingInProgress, setInterviewerSpeakingInProgress] = useState(false);
-  
   const handleToggleRecording = () => {
     const newRecordingState = !isRecording;
     
-    // First update speaking state before updating recording state
     if (newRecordingState) {
-      console.log("Starting recording, checking if interviewer is already speaking");
-      
-      if (interviewerSpeakingInProgress) {
-        console.log("Interviewer is already speaking, waiting for them to finish...");
-        // Just show a toast to inform user
-        toast({
-          title: "Please wait",
-          description: "The interviewer is still speaking. Please wait until they finish asking the question.",
-          variant: "default",
-        });
-        return; // Don't change any state, wait for interviewer to finish
-      }
-      
-      // Mark that interviewer is about to start speaking
-      setInterviewerSpeakingInProgress(true);
-      
-      // First make the interviewer speak
-      console.log("Starting interviewer speaking");
+      // If starting recording, first make interviewer speak
+      console.log("Starting recording, triggering interviewer to speak");
       setInterviewerSpeaking(true);
       
-      // Then after a longer delay to allow for full question, start the actual recording
-      // We'll wait for the onFinishedSpeaking callback instead to ensure question is complete
+      // Then start the recording after a brief delay so camera has time to initialize
+      setTimeout(() => {
+        console.log("Setting recording state to true after delay");
+        setIsRecording(true);
+      }, 700); // Use a slightly longer delay for camera initialization
     } else {
       // When stopping recording, update recording state immediately
       setIsRecording(false);
@@ -470,9 +453,6 @@ export default function MockInterview() {
                       // Make sure we're not actively speaking anymore
                       setInterviewerSpeaking(false);
                       
-                      // Mark that interviewer has finished speaking
-                      setInterviewerSpeakingInProgress(false);
-                      
                       if (!interviewerReady) {
                         console.log("Setting interviewerReady to true");
                         setInterviewerReady(true);
@@ -484,16 +464,6 @@ export default function MockInterview() {
                       } else {
                         console.log("Interviewer was already ready");
                         setShowQuestions(true);
-                        
-                        // If user wanted to start recording (indicated by interviewer speaking), 
-                        // now it's safe to start recording after question completes
-                        if (interviewerSpeakingInProgress) {
-                          console.log("Starting recording now that interviewer has finished the question");
-                          setTimeout(() => {
-                            console.log("Setting recording state to true after interviewer finished");
-                            setIsRecording(true);
-                          }, 500);
-                        }
                       }
                     }}
                     className="w-full h-full"

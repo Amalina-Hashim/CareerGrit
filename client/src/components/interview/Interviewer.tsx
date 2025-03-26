@@ -82,25 +82,39 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     
     console.log("Starting text animation for:", question);
     
+    // Calculate a minimum duration for speaking based on the question length
+    // This ensures even short questions are displayed long enough
+    const minTypingDuration = 2500; // At least 2.5 seconds for any question
+    const calculatedDuration = Math.max(minTypingDuration, question.length * typingSpeed);
+    const adjustedTypingSpeed = calculatedDuration / question.length;
+    
+    // Log the calculated duration for debugging
+    console.log(`Question length: ${question.length}, Animation duration: ${calculatedDuration}ms`);
+    
     // Add small delay before starting to type
     const startDelay = setTimeout(() => {
+      console.log("Starting text animation after delay");
       const typingInterval = setInterval(() => {
         if (currentIndex < question.length) {
           setDisplayedText(text => text + question[currentIndex]);
           currentIndex++;
         } else {
           clearInterval(typingInterval);
-          setIsSpeaking(false);
-          // Mark that animation is done
-          setIsAnimating(false);
           
-          // Only call this if this isn't the initial setup and we've actually done animation
-          if (onFinishedSpeaking) {
-            console.log("Animation finished, calling onFinishedSpeaking");
-            onFinishedSpeaking();
-          }
+          // Don't immediately end speaking - add a small pause at the end
+          setTimeout(() => {
+            setIsSpeaking(false);
+            // Mark that animation is done
+            setIsAnimating(false);
+            
+            // Only call this if this isn't the initial setup and we've actually done animation
+            if (onFinishedSpeaking) {
+              console.log("Animation finished, calling onFinishedSpeaking");
+              onFinishedSpeaking();
+            }
+          }, 1000); // Pause at the end of speaking
         }
-      }, typingSpeed);
+      }, adjustedTypingSpeed);
       
       // Clean up the interval when component unmounts
       return () => clearInterval(typingInterval);
