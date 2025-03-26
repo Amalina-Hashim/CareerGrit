@@ -1000,24 +1000,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         jobSize 
       } = req.body;
       
-      // Import searchJobMatches function from jobSearchService
-      const { searchJobMatches } = await import('./jobSearchService.js');
+      // Use real job scraping service instead of AI-generated jobs
+      const { scrapeJobListings } = await import('./jobScraperService.js');
       
-      // Call the AI-powered job search service
-      const jobs = await searchJobMatches({
-        skills, 
-        jobTitle, 
-        experience, 
-        industry, 
-        location: location || 'Singapore', 
-        remote, 
-        salary, 
-        workStyle, 
-        jobSize
-      });
-      
-      // Return job results
-      res.json({ jobs });
+      try {
+        // Try to get real job listings first
+        const jobs = await scrapeJobListings({
+          skills, 
+          jobTitle, 
+          experience, 
+          industry, 
+          location: location || 'Singapore', 
+          remote, 
+          salary, 
+          workStyle, 
+          jobSize
+        });
+        
+        // Return scraped job results
+        res.json({ jobs });
+      } catch (scrapeError) {
+        console.error("Job scraping error:", scrapeError);
+        
+        // Fallback to AI-generated jobs if scraping fails
+        const { searchJobMatches } = await import('./jobSearchService.js');
+        const fallbackJobs = await searchJobMatches({
+          skills, 
+          jobTitle, 
+          experience, 
+          industry, 
+          location: location || 'Singapore', 
+          remote, 
+          salary, 
+          workStyle, 
+          jobSize
+        });
+        
+        // Return fallback job results with a flag indicating they're generated
+        res.json({ 
+          jobs: fallbackJobs,
+          source: 'ai-generated',
+          message: 'Using AI-generated examples as fallback since job scraping failed'
+        });
+      }
     } catch (error) {
       console.error("Job recommendation error:", error);
       res.status(500).json({ 

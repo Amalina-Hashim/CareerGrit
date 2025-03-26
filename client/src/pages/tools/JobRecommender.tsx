@@ -26,6 +26,12 @@ interface JobRecommendation {
   jobType?: string;
 }
 
+interface JobResponse {
+  jobs: JobRecommendation[];
+  source?: 'ai-generated' | 'scraped';
+  message?: string;
+}
+
 export default function JobRecommender() {
   const { toast } = useToast();
   const [step, setStep] = useState("form");
@@ -39,6 +45,7 @@ export default function JobRecommender() {
   const [workStyle, setWorkStyle] = useState("hybrid");
   const [jobSize, setJobSize] = useState("any");
   const [recommendations, setRecommendations] = useState<JobRecommendation[]>([]);
+  const [jobSource, setJobSource] = useState<'ai-generated' | 'scraped' | undefined>(undefined);
 
   // Generate job recommendations mutation
   const generateRecommendations = useMutation({
@@ -49,14 +56,25 @@ export default function JobRecommender() {
         body: data
       });
     },
-    onSuccess: (data) => {
+    onSuccess: (data: JobResponse) => {
       setRecommendations(data.jobs || []);
+      setJobSource(data.source);
       setStep("results");
-      toast({
-        title: "Job Recommendations Ready",
-        description: "We've found some great matches for your profile.",
-        variant: "default",
-      });
+      
+      // Show custom toast based on data source
+      if (data.source === 'ai-generated') {
+        toast({
+          title: "AI Job Suggestions Ready",
+          description: data.message || "We've generated some AI-based job suggestions to help guide your search.",
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Job Recommendations Ready",
+          description: "We've found real job listings that match your profile.",
+          variant: "default",
+        });
+      }
     },
     onError: (error) => {
       toast({
@@ -274,7 +292,11 @@ export default function JobRecommender() {
               <div>
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Your Job Matches</h2>
                 <p className="text-gray-600">
-                  Based on your profile, our AI has generated {recommendations.length} example job matches that align with your skills and preferences. These are AI-generated suggestions to help you understand what kinds of positions to look for.
+                  {jobSource === 'ai-generated' ? (
+                    <>Based on your profile, our AI has generated {recommendations.length} example job matches that align with your skills and preferences. These are AI-generated suggestions to help you understand what kinds of positions to look for.</>
+                  ) : (
+                    <>We've found {recommendations.length} real job listings that match your profile from various job boards. Click on any job to view the full listing.</>
+                  )}
                 </p>
               </div>
 
@@ -304,6 +326,15 @@ export default function JobRecommender() {
                 {recommendations.map((job, index) => (
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
+                    {jobSource && (
+                      <div className="absolute top-2 right-2">
+                        <Badge className={jobSource === 'ai-generated' 
+                          ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' 
+                          : 'bg-green-100 text-green-800 hover:bg-green-200'}>
+                          {jobSource === 'ai-generated' ? 'AI-Generated' : 'Real Listing'}
+                        </Badge>
+                      </div>
+                    )}
                     <CardContent className="p-4">
                       <div className="flex justify-between items-start mb-2">
                         <div>
@@ -343,14 +374,27 @@ export default function JobRecommender() {
                           size="sm" 
                           className="bg-[#4A90E2] hover:bg-opacity-90"
                           onClick={() => {
-                            toast({
-                              title: "Example Job Listing",
-                              description: "This is an AI-generated example to help you in your job search. For real job listings, visit job portals like LinkedIn, Indeed, or JobStreet.",
-                              variant: "default",
-                            });
+                            if (jobSource !== 'ai-generated' && job.url) {
+                              // For real job listings with URLs
+                              window.open(job.url, '_blank', 'noopener,noreferrer');
+                            } else if (jobSource !== 'ai-generated') {
+                              // For real job listings without URLs
+                              toast({
+                                title: "Missing Job Link",
+                                description: "The direct link to this job listing is not available.",
+                                variant: "default",
+                              });
+                            } else {
+                              // For AI-generated examples
+                              toast({
+                                title: "AI-Generated Example",
+                                description: "This is an AI-generated example to help your job search. For real listings, visit job portals like LinkedIn, Indeed, or JobStreet.",
+                                variant: "default",
+                              });
+                            }
                           }}
                         >
-                          View Example
+                          {jobSource === 'ai-generated' ? 'View Example' : 'View Job'}
                           <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
                       </div>
