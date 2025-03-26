@@ -41,8 +41,11 @@ export const removeStoredUser = () => localStorage.removeItem(USER_KEY);
 export const useLogin = () => {
   return useMutation({
     mutationFn: async (credentials: LoginCredentials) => {
-      const res = await apiRequest("POST", "/api/auth/login", credentials);
-      return await res.json() as AuthResponse;
+      return await apiRequest({
+        method: "POST", 
+        url: "/api/auth/login", 
+        body: credentials
+      });
     },
     onSuccess: (data) => {
       setAuthToken(data.token);
@@ -56,8 +59,11 @@ export const useLogin = () => {
 export const useRegister = () => {
   return useMutation({
     mutationFn: async (formData: RegisterData) => {
-      const res = await apiRequest("POST", "/api/auth/register", formData);
-      return await res.json() as AuthResponse;
+      return await apiRequest({
+        method: "POST", 
+        url: "/api/auth/register", 
+        body: formData
+      });
     },
     onSuccess: (data) => {
       setAuthToken(data.token);
