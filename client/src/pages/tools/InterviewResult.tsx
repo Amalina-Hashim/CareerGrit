@@ -304,7 +304,7 @@ export default function InterviewResult() {
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
@@ -340,6 +340,23 @@ export default function InterviewResult() {
                     )}
                   </ul>
                 </div>
+              </div>
+              
+              <div className="bg-green-50 p-4 rounded-md border border-green-100 mb-6">
+                <h3 className="text-[#4A4A4A] font-medium mb-2">Tips for Next Interview</h3>
+                <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
+                  {interview.tips && interview.tips.length > 0 ? (
+                    interview.tips.map((tip, index) => (
+                      <li key={index}>{tip}</li>
+                    ))
+                  ) : (
+                    <>
+                      <li>Research the company's role in Singapore's business ecosystem before the interview</li>
+                      <li>Practice the STAR method (Situation, Task, Action, Result) with Singapore-specific examples</li>
+                      <li>Mention any familiarity with local business practices or cultural awareness relevant to the role</li>
+                    </>
+                  )}
+                </ul>
               </div>
             </TabsContent>
             
