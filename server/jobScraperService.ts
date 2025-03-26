@@ -43,23 +43,25 @@ For each job:
 8. Include work arrangement (Remote, Hybrid, or On-site)
 9. Calculate a match score (70-98) based on how well it matches the search criteria
 
-Format the output as a valid JSON array following this structure exactly:
-[
-  {
-    "title": "Job Title",
-    "company": "Company Name",
-    "location": "Specific Area, Singapore",
-    "description": "Detailed job description...",
-    "salary": "S$X,XXX - S$Y,YYY",
-    "url": "https://careers.company.com.sg/jobs/job-title-123",
-    "datePosted": "Mar 15, 2025",
-    "jobType": "Remote/Hybrid/On-site",
-    "matchScore": 85
-  },
-  ...more jobs
-]
+Format the output as a valid JSON object with a "jobs" key containing the array of jobs like:
+{
+  "jobs": [
+    {
+      "title": "Job Title",
+      "company": "Company Name",
+      "location": "Specific Area, Singapore",
+      "description": "Detailed job description...",
+      "salary": "S$X,XXX - S$Y,YYY",
+      "url": "https://careers.company.com.sg/jobs/job-title-123",
+      "datePosted": "Mar 15, 2025",
+      "jobType": "Remote/Hybrid/On-site",
+      "matchScore": 85
+    },
+    ...more jobs
+  ]
+}
 
-The response must be a valid, parseable JSON array. Do not include any text, explanations, or markdown outside the JSON structure.`;
+The response must be a valid, parseable JSON object. Do not include any text, explanations, or markdown outside the JSON structure.`;
 
     // Call OpenAI to get job listings
     const response = await openai.chat.completions.create({
