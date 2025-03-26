@@ -20,6 +20,10 @@ interface JobRecommendation {
   location: string;
   description: string;
   matchScore: number;
+  url?: string;
+  salary?: string;
+  datePosted?: string;
+  jobType?: string;
 }
 
 export default function JobRecommender() {
@@ -335,7 +339,21 @@ export default function JobRecommender() {
                           <Star className="h-4 w-4 text-amber-500 mr-1" />
                           <span className="text-sm text-gray-500">Top skills match</span>
                         </div>
-                        <Button size="sm" className="bg-[#4A90E2] hover:bg-opacity-90">
+                        <Button 
+                          size="sm" 
+                          className="bg-[#4A90E2] hover:bg-opacity-90"
+                          onClick={() => {
+                            if (job.url) {
+                              window.open(job.url, '_blank', 'noopener,noreferrer');
+                            } else {
+                              toast({
+                                title: "No job URL available",
+                                description: "This job listing doesn't have a direct link available.",
+                                variant: "default",
+                              });
+                            }
+                          }}
+                        >
                           View Job
                           <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
