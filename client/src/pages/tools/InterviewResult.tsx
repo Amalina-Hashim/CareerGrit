@@ -86,9 +86,13 @@ export default function InterviewResult() {
 
   // Convert string Blob URLs to actual Blobs for VideoReview component
   const [videoBlobs, setVideoBlobs] = useState<Record<string, Blob>>({});
+  const [loadingVideos, setLoadingVideos] = useState(false);
   
   useEffect(() => {
     if (interview?.videoResponseUrls) {
+      setLoadingVideos(true);
+      console.log("Fetching video responses:", interview.videoResponseUrls);
+      
       const fetchVideos = async () => {
         const blobs: Record<string, Blob> = {};
         
@@ -99,6 +103,9 @@ export default function InterviewResult() {
             if (response.ok) {
               const blob = await response.blob();
               blobs[questionIndex] = blob;
+              console.log(`Successfully loaded video for question ${parseInt(questionIndex) + 1}`);
+            } else {
+              console.error(`Failed to fetch video with status: ${response.status}`);
             }
           } catch (error) {
             console.error("Failed to fetch video:", error);
@@ -106,6 +113,7 @@ export default function InterviewResult() {
         }
         
         setVideoBlobs(blobs);
+        setLoadingVideos(false);
       };
       
       fetchVideos();
@@ -317,25 +325,54 @@ export default function InterviewResult() {
               </h2>
               
               {Object.keys(interview.videoResponseUrls || {}).length > 0 ? (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {Object.entries(videoBlobs).map(([questionIndex, blob]) => (
-                      <div key={questionIndex} className="bg-white shadow-sm border rounded-lg p-4 hover:shadow-md transition-shadow">
-                        <div className="font-medium text-gray-700 mb-2 flex items-center">
-                          <div className="bg-blue-100 text-blue-800 w-6 h-6 rounded-full flex items-center justify-center mr-2 text-xs font-bold">
-                            {parseInt(questionIndex) + 1}
+                loadingVideos ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {Array.from({ length: Object.keys(interview.videoResponseUrls).length }).map((_, i) => (
+                        <div key={i} className="bg-white shadow-sm border rounded-lg p-4 animate-pulse">
+                          <div className="flex items-center mb-3">
+                            <div className="h-6 w-6 rounded-full bg-gray-200 mr-2"></div>
+                            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                           </div>
-                          <div className="text-sm">{interview.questions[parseInt(questionIndex)].substring(0, 70)}...</div>
+                          <div className="h-40 bg-gray-200 rounded"></div>
+                          <div className="mt-3 flex justify-center">
+                            <div className="h-8 w-20 bg-gray-200 rounded"></div>
+                          </div>
                         </div>
-                        <VideoReview 
-                          videoBlob={blob} 
-                          questionText={interview.questions[parseInt(questionIndex)]}
-                          questionNumber={parseInt(questionIndex) + 1}
-                        />
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
+                ) : Object.keys(videoBlobs).length > 0 ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {Object.entries(videoBlobs).map(([questionIndex, blob]) => (
+                        <div key={questionIndex} className="bg-white shadow-sm border rounded-lg p-4 hover:shadow-md transition-shadow">
+                          <div className="font-medium text-gray-700 mb-2 flex items-center">
+                            <div className="bg-blue-100 text-blue-800 w-6 h-6 rounded-full flex items-center justify-center mr-2 text-xs font-bold">
+                              {parseInt(questionIndex) + 1}
+                            </div>
+                            <div className="text-sm">{interview.questions[parseInt(questionIndex)].substring(0, 70)}...</div>
+                          </div>
+                          <VideoReview 
+                            videoBlob={blob} 
+                            questionText={interview.questions[parseInt(questionIndex)]}
+                            questionNumber={parseInt(questionIndex) + 1}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 border rounded-lg bg-blue-50">
+                    <div className="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <h3 className="text-[#4A4A4A] font-medium">Could not load video responses</h3>
+                    <p className="text-gray-500 text-sm mt-1 mb-4">The recorded videos may no longer be available</p>
+                  </div>
+                )
               ) : (
                 <div className="text-center py-8 border rounded-lg bg-gray-50">
                   <div className="mx-auto w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mb-3">
