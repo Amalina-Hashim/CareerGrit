@@ -60,12 +60,15 @@ export async function searchJobMatches(
           job descriptions, and match scores based on relevance to the search criteria.
           Ensure all jobs are in Singapore (unless another location is specified) and include
           realistic salaries, company names, and details relevant to the Singapore job market.
-          Generate match scores based on how well each job aligns with the provided criteria.`
+          Generate match scores based on how well each job aligns with the provided criteria.
+          Return the results as a JSON object with a "jobs" array.`
         },
         {
           role: "user",
           content: `Search for jobs with the following criteria: ${searchTerms}. 
-          Return exactly 6-8 job results that closely match the criteria.`
+          Return exactly 6-8 job results that closely match the criteria.
+          Format your response as a JSON object with a "jobs" array containing objects with these properties:
+          "title", "company", "location", "description", "matchScore", "salary", "datePosted", "jobType", and "url".`
         }
       ],
       response_format: { type: "json_object" }
