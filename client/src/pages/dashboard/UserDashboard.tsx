@@ -576,7 +576,10 @@ export default function UserDashboard() {
             </div>
           ) : Array.isArray(interviews) && interviews.length > 0 ? (
             <div className="space-y-4">
-              {interviews.slice(0, 3).map((interview) => (
+              {[...interviews]
+                .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+                .slice(0, 3)
+                .map((interview) => (
                 <div key={interview.id} className="border rounded-lg p-4">
                   <div className="flex justify-between items-start">
                     <h3 className="font-semibold text-[#4A4A4A]">{interview.jobTitle}</h3>
