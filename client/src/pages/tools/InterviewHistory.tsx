@@ -221,9 +221,12 @@ export default function InterviewHistory() {
                         variant="outline" 
                         size="sm" 
                         className="text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
+                        asChild
                       >
-                        <BarChart className="h-3 w-3 mr-1" />
-                        View Details
+                        <WouterLink href={`/tools/interview-result?id=${interview.id}`}>
+                          <BarChart className="h-3 w-3 mr-1" />
+                          View Details
+                        </WouterLink>
                       </Button>
                     </div>
                   </CardContent>
@@ -299,8 +302,11 @@ export default function InterviewHistory() {
                             variant="ghost" 
                             size="sm" 
                             className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                            asChild
                           >
-                            View Details
+                            <WouterLink href={`/tools/interview-result?id=${interview.id}`}>
+                              View Details
+                            </WouterLink>
                           </Button>
                         </TableCell>
                       </TableRow>

@@ -94,7 +94,8 @@ export default function InterviewResult() {
         
         for (const [questionIndex, url] of Object.entries(interview.videoResponseUrls)) {
           try {
-            const response = await fetch(url);
+            // Type assertion for the URL
+            const response = await fetch(url as string);
             if (response.ok) {
               const blob = await response.blob();
               blobs[questionIndex] = blob;

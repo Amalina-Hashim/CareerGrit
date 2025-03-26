@@ -592,7 +592,7 @@ export default function UserDashboard() {
                       <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                         Completed
                       </Badge>
-                      <Link href={`/tools/interview-history?id=${interview.id}`}>
+                      <Link href={`/tools/interview-result?id=${interview.id}`}>
                         <Button 
                           variant="ghost" 
                           size="sm" 
