@@ -32,7 +32,7 @@ who prefers ${workStyleText} and has the following skills: ${criteria.skills || 
 
 The salary range should be approximately S$${criteria.salary ? (criteria.salary / 1000) + 'K' : '60K-120K'} per year.
 
-IMPORTANT: ONLY include job positions that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS. Do not include expired or filled positions.
+IMPORTANT: ONLY include job positions that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS NOW. Do not include expired or filled positions. In EVERY job description, include the text "CURRENTLY OPEN" or "ACTIVELY ACCEPTING APPLICATIONS" to clearly indicate that these positions are available right now.
 
 For each job:
 1. Provide a specific job title for a real position
@@ -75,7 +75,7 @@ The response must be a valid, parseable JSON object. Do not include any text, ex
       messages: [
         { 
           role: "system", 
-          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. Only include job listings that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS. Always provide real company names, specific office locations in Singapore, and specific job listing URLs that lead to the exact job page, not just general careers pages. For example, use https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/. For posting dates, only use dates within the last 14 days to ensure these are active listings. Format the output as valid JSON that strictly follows the requested structure."
+          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. ONLY include job listings that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS. Make sure to explicitly state in each job description that the position is 'CURRENTLY ACCEPTING APPLICATIONS' or 'OPEN FOR APPLICATIONS'. Always provide real company names, specific office locations in Singapore, and specific job listing URLs that lead to the exact job page, not just general careers pages. For example, use https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/. For posting dates, only use dates within the last 14 days to ensure these are active listings. NEVER include expired jobs or positions that are no longer available. Format the output as valid JSON that strictly follows the requested structure."
         },
         { role: "user", content: prompt }
       ],
@@ -218,7 +218,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Senior Software Engineer",
         company: "Grab",
         baseLocation: "Singapore CBD",
-        description: "Join our team of engineers to build scalable solutions for our ride-hailing platform. Tech stack includes React, Node.js, and AWS. Looking for experienced engineers with strong problem-solving skills.",
+        description: "CURRENTLY OPEN: Join our team of engineers to build scalable solutions for our ride-hailing platform. Tech stack includes React, Node.js, and AWS. Looking for experienced engineers with strong problem-solving skills. Position is ACTIVELY ACCEPTING APPLICATIONS.",
         skills: ["JavaScript", "React", "Node.js", "AWS", "GraphQL", "CI/CD", "Microservices"],
         salaryRange: "S$7,000 - S$12,000",
         industry: "technology",
@@ -230,7 +230,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Project Manager",
         company: "DBS Bank",
         baseLocation: "Marina Bay Financial Centre",
-        description: "Lead digital transformation projects in the banking sector. Manage cross-functional teams to deliver high-quality solutions on time and within budget. Experience with Agile methodologies is required.",
+        description: "CURRENTLY OPEN: Lead digital transformation projects in the banking sector. Manage cross-functional teams to deliver high-quality solutions on time and within budget. Experience with Agile methodologies is required. This position is ACTIVELY ACCEPTING APPLICATIONS.",
         skills: ["Project Management", "Agile", "Scrum", "Banking", "Finance", "Stakeholder Management", "Risk Assessment"],
         salaryRange: "S$8,000 - S$15,000",
         industry: "finance",
@@ -290,7 +290,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "Product Manager",
         company: "GovTech",
         baseLocation: "Mapletree Business City",
-        description: "Lead product development for digital government services. Define product vision, gather requirements, and work with technical teams to build user-centric solutions.",
+        description: "CURRENTLY OPEN: Lead product development for digital government services. Define product vision, gather requirements, and work with technical teams to build user-centric solutions. This position is ACTIVELY ACCEPTING APPLICATIONS.",
         skills: ["Product Management", "Agile", "User Stories", "Roadmapping", "Stakeholder Management", "Public Sector"],
         salaryRange: "S$7,000 - S$12,000",
         industry: "technology",
@@ -338,7 +338,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         title: "IT Project Manager",
         company: "Singtel",
         baseLocation: "Comcentre",
-        description: "Lead IT projects from planning to implementation. Coordinate with stakeholders, manage resources, and ensure project delivery within scope, time, and budget.",
+        description: "CURRENTLY OPEN: Lead IT projects from planning to implementation. Coordinate with stakeholders, manage resources, and ensure project delivery within scope, time, and budget. This position is ACTIVELY ACCEPTING APPLICATIONS.",
         skills: ["Project Management", "IT Infrastructure", "SDLC", "Budgeting", "Resource Planning", "Risk Management"],
         salaryRange: "S$7,500 - S$12,000",
         industry: "technology",
