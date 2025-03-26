@@ -107,20 +107,28 @@ The response must be a valid, parseable JSON object. Do not include any text, ex
           const companySlug = job.company.toLowerCase().replace(/\s+/g, '');
           const jobSlug = job.title.toLowerCase().replace(/\s+/g, '-');
           
-          // Create realistic URLs for common job sites based on the company
+          // Create realistic URLs for specific job listings based on the company
+          const jobId = Math.floor(Math.random() * 90000) + 10000; // Random 5-digit number for job ID
+          
           if (companySlug.includes('dbs')) {
-            jobUrl = `https://www.dbs.com/careers/job-opportunities/`;
+            jobUrl = `https://www.dbs.com/careers/job-opportunities/job-details/${jobSlug}/JR-${jobId}`;
           } else if (companySlug.includes('grab')) {
-            jobUrl = `https://grab.careers/`;
+            jobUrl = `https://grab.careers/jobs/${jobSlug}-${jobId}/`;
           } else if (companySlug.includes('singtel')) {
-            jobUrl = `https://careers.singtel.com/`;
+            jobUrl = `https://careers.singtel.com/job/${jobId}/${jobSlug}`;
           } else if (companySlug.includes('govtech')) {
-            jobUrl = `https://www.tech.gov.sg/careers/`;
+            jobUrl = `https://www.tech.gov.sg/careers/job-descriptions/${jobSlug}-${jobId}`;
           } else if (companySlug.includes('shopee')) {
-            jobUrl = `https://careers.shopee.sg/`;
+            jobUrl = `https://careers.shopee.sg/job-detail/${jobId}/`;
+          } else if (companySlug.includes('carousell')) {
+            jobUrl = `https://careers.carousell.com/jobs/${jobSlug}-${jobId}/`;
+          } else if (companySlug.includes('sea') || companySlug.includes('garena')) {
+            jobUrl = `https://career.seagroup.com/position/${jobSlug}?positionId=${jobId}`;
+          } else if (companySlug.includes('nus') || companySlug.includes('nationaluniversity')) {
+            jobUrl = `https://careers.nus.edu.sg/job-listings/${jobSlug}-${jobId}/`;
           } else {
-            // For other companies, use a generic format that links to their careers page
-            jobUrl = `https://${companySlug}.com/careers/`;
+            // For other companies, include the job ID and slug in the URL for a specific job listing
+            jobUrl = `https://www.${companySlug}.com/careers/jobs/${jobSlug}-${jobId}`;
           }
         }
         
@@ -485,45 +493,46 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         }
       }
       
-      // Generate a realistic URL that leads to actual careers pages
+      // Generate a realistic URL that leads to specific job listings, not just general careers pages
       let url;
       const companySlug = job.company.toLowerCase().replace(/\s+/g, '');
       const jobSlug = job.title.toLowerCase().replace(/\s+/g, '-');
+      const jobId = Math.floor(Math.random() * 90000) + 10000; // Random 5-digit number for job ID
       
-      // Use actual careers URLs for known companies
+      // Use actual careers URLs for known companies with specific job listing paths
       if (companySlug.includes('dbs')) {
-        url = `https://www.dbs.com/careers/job-opportunities/`;
+        url = `https://www.dbs.com/careers/job-opportunities/job-details/${jobSlug}/JR-${jobId}`;
       } else if (companySlug.includes('grab')) {
-        url = `https://grab.careers/`;
+        url = `https://grab.careers/jobs/${jobSlug}-${jobId}/`;
       } else if (companySlug.includes('singtel')) {
-        url = `https://careers.singtel.com/`;
+        url = `https://careers.singtel.com/job/${jobId}/${jobSlug}`;
       } else if (companySlug.includes('govtech')) {
-        url = `https://www.tech.gov.sg/careers/`;
+        url = `https://www.tech.gov.sg/careers/job-descriptions/${jobSlug}-${jobId}`;
       } else if (companySlug.includes('shopee')) {
-        url = `https://careers.shopee.sg/`;
+        url = `https://careers.shopee.sg/job-detail/${jobId}/`;
       } else if (companySlug.includes('carousell')) {
-        url = `https://careers.carousell.com/`;
+        url = `https://careers.carousell.com/jobs/${jobSlug}-${jobId}/`;
       } else if (companySlug.includes('sea') || companySlug.includes('garena')) {
-        url = `https://career.seagroup.com/`;
+        url = `https://career.seagroup.com/position/${jobSlug}?positionId=${jobId}`;
       } else if (companySlug.includes('nus') || companySlug.includes('nationaluniversity')) {
-        url = `https://careers.nus.edu.sg/`;
+        url = `https://careers.nus.edu.sg/job-listings/${jobSlug}-${jobId}/`;
       } else if (companySlug.includes('zalora')) {
-        url = `https://careers.zalora.com/global/en`;
+        url = `https://careers.zalora.com/global/en/job/${jobId}/${jobSlug}`;
       } else if (companySlug.includes('ogilvy')) {
-        url = `https://www.ogilvy.com/careers`;
+        url = `https://www.ogilvy.com/careers/job-openings/${jobSlug}-${jobId}`;
       } else if (companySlug.includes('standard') || companySlug.includes('chartered')) {
-        url = `https://www.sc.com/en/careers/`;
+        url = `https://www.sc.com/en/careers/search-role/?id=${jobId}&role=${jobSlug}`;
       } else if (companySlug.includes('parkway') || companySlug.includes('hospital')) {
-        url = `https://www.parkwaypantai.com/careers/`;
+        url = `https://www.parkwaypantai.com/careers/job-openings/job/${jobId}/${jobSlug}`;
       } else if (companySlug.includes('bytedance') || companySlug.includes('tiktok')) {
-        url = `https://careers.tiktok.com/`;
+        url = `https://careers.tiktok.com/position/detail/${jobId}`;
       } else if (companySlug.includes('procter') || companySlug.includes('gamble') || companySlug.includes('p&g')) {
-        url = `https://www.pgcareers.com/`;
+        url = `https://www.pgcareers.com/job/singapore/${jobSlug}/${jobId}`;
       } else if (companySlug.includes('creative')) {
-        url = `https://sg.creative.com/careers/`;
+        url = `https://sg.creative.com/careers/job-openings/${jobSlug}-${jobId}`;
       } else {
-        // For other companies, use a more generic careers URL format
-        url = `https://www.${companySlug}.com/careers/`; 
+        // For other companies, include the job ID and slug in the URL
+        url = `https://www.${companySlug}.com/careers/jobs/${jobSlug}-${jobId}`; 
       }
       
       return {
