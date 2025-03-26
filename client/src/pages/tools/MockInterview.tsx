@@ -242,9 +242,20 @@ export default function MockInterview() {
       setIsRecording(false);
       setInterviewerSpeaking(false);
       
-      // Reset speaking/ready state for new question
-      setShowQuestions(false);
-      // Keep interviewerReady true after first question
+      // Keep interviewer ready state true
+      setInterviewerReady(true);
+      
+      // If in text mode, always show questions immediately
+      if (responseMode === "text") {
+        setShowQuestions(true);
+      } else {
+        // Only in video mode, we temporarily hide questions
+        setShowQuestions(false);
+        // But make sure they reappear soon
+        setTimeout(() => {
+          setShowQuestions(true);
+        }, 500);
+      }
     } else {
       // End interview and calculate score
       setStep("feedback");
