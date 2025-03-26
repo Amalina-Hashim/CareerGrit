@@ -115,7 +115,7 @@ export default function JobRecommender() {
               <div>
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">Find Your Perfect Job Match</h2>
                 <p className="text-gray-600 mb-6">
-                  Our AI-powered job recommender will analyze your skills, experience, and preferences to find the best job matches for you.
+                  Our AI-powered job recommender will analyze your skills, experience, and preferences to generate example job matches that align with your profile. These AI-generated examples will help you understand what positions to look for on actual job portals like LinkedIn, Indeed, or JobStreet.
                 </p>
               </div>
 
@@ -274,7 +274,7 @@ export default function JobRecommender() {
               <div>
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Your Job Matches</h2>
                 <p className="text-gray-600">
-                  Based on your profile, we've found {recommendations.length} jobs that match your skills and preferences.
+                  Based on your profile, our AI has generated {recommendations.length} example job matches that align with your skills and preferences. These are AI-generated suggestions to help you understand what kinds of positions to look for.
                 </p>
               </div>
 
@@ -343,18 +343,14 @@ export default function JobRecommender() {
                           size="sm" 
                           className="bg-[#4A90E2] hover:bg-opacity-90"
                           onClick={() => {
-                            if (job.url) {
-                              window.open(job.url, '_blank', 'noopener,noreferrer');
-                            } else {
-                              toast({
-                                title: "No job URL available",
-                                description: "This job listing doesn't have a direct link available.",
-                                variant: "default",
-                              });
-                            }
+                            toast({
+                              title: "Example Job Listing",
+                              description: "This is an AI-generated example to help you in your job search. For real job listings, visit job portals like LinkedIn, Indeed, or JobStreet.",
+                              variant: "default",
+                            });
                           }}
                         >
-                          View Job
+                          View Example
                           <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
                       </div>
