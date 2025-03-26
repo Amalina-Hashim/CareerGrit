@@ -427,8 +427,8 @@ export default function MockInterview() {
 
               {/* Two column layout with interviewer on left, response on right */}
               <div className="flex flex-col sm:flex-row justify-center gap-6 my-6 relative">
-                {/* Interviewer column - use a 16:9 aspect ratio container */}
-                <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "320px", height: "180px" }}>
+                {/* Interviewer column - use a 9:16 aspect ratio container (portrait) */}
+                <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
                   <Interviewer 
                     question={activeQuestions[currentQuestion]}
                     speaking={showQuestions}
@@ -453,7 +453,7 @@ export default function MockInterview() {
                 </div>
                 
                 {/* Response area column - match the same dimensions */}
-                <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "320px", height: "180px" }}>
+                <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
                   {responseMode === "video" && !videoResponses[currentQuestion] ? (
                     <VideoRecorder 
                       isRecording={isRecording}
@@ -708,7 +708,7 @@ export default function MockInterview() {
 
               <div className="flex justify-center my-8">
                 <div className="flex justify-center">
-                  <div className="bg-black rounded-lg shadow-md overflow-hidden" style={{ width: "320px", height: "180px" }}>
+                  <div className="bg-black rounded-lg shadow-md overflow-hidden" style={{ width: "180px", height: "320px" }}>
                     <Interviewer 
                       question={feedback}
                       speaking={true}
