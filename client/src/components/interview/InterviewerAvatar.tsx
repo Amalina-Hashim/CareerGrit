@@ -258,9 +258,9 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             // Use proper timing to signal that speaking is complete
             if (speaking) {
               // Signal to the parent that speaking is done
-              if (props.onFinishedSpeaking) {
+              if (onFinishedSpeaking) {
                 console.log("Audio & Animation COMPLETE - Calling onFinishedSpeaking callback");
-                props.onFinishedSpeaking();
+                onFinishedSpeaking();
               }
             }
           }, 1000); // Longer delay to ensure all animations are complete
