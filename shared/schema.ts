@@ -126,6 +126,10 @@ export const userInterviews = pgTable("user_interviews", {
   videoResponseUrls: json("video_response_urls"),
   feedback: text("feedback"),
   score: integer("score").default(0),
+  // Add new detailed feedback fields
+  strengths: json("strengths").$type<string[]>(),
+  areasForImprovement: json("areas_for_improvement").$type<string[]>(),
+  tips: json("tips").$type<string[]>(),
   status: interviewStatusEnum("status").notNull().default("completed"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

@@ -21,7 +21,7 @@ import { useAuth } from "@/lib/auth";
 import { UserInterview } from "@shared/schema"; 
 
 // Define a type that extends UserInterview with additional fields used in this component
-interface InterviewWithResponses extends UserInterview {
+interface InterviewWithResponses extends Omit<UserInterview, 'strengths' | 'areasForImprovement' | 'tips'> {
   videoResponseUrls: Record<string, string>;
   questions: string[];
   responses: Record<string, string>;
@@ -30,6 +30,10 @@ interface InterviewWithResponses extends UserInterview {
   industry: string;
   interviewType: string;
   score: number;
+  // Override the feedback fields with appropriate types
+  strengths: string[] | null;
+  areasForImprovement: string[] | null;
+  tips: string[] | null;
 }
 
 export default function InterviewResult() {
@@ -304,20 +308,36 @@ export default function InterviewResult() {
                 <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Strengths</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    <li>Clear communication style with appropriate Singlish phrases</li>
-                    <li>Good eye contact and professional demeanor valued in Singapore</li>
-                    <li>Strong responses to behavioral questions with local context</li>
-                    <li>Demonstrated enthusiasm and knowledge of Singapore's industry</li>
+                    {interview.strengths && interview.strengths.length > 0 ? (
+                      interview.strengths.map((strength, index) => (
+                        <li key={index}>{strength}</li>
+                      ))
+                    ) : (
+                      <>
+                        <li>Clear communication style with appropriate Singlish phrases</li>
+                        <li>Good eye contact and professional demeanor valued in Singapore</li>
+                        <li>Strong responses to behavioral questions with local context</li>
+                        <li>Demonstrated enthusiasm and knowledge of Singapore's industry</li>
+                      </>
+                    )}
                   </ul>
                 </div>
 
                 <div className="bg-amber-50 p-4 rounded-md border border-amber-100">
                   <h3 className="text-[#4A4A4A] font-medium mb-2">Areas for Improvement</h3>
                   <ul className="text-sm text-gray-600 space-y-2 list-disc pl-5">
-                    <li>Include more quantifiable results in S$ or local metrics</li>
-                    <li>Be more concise with technical explanations for Singapore's context</li>
-                    <li>Demonstrate familiarity with local regulatory frameworks</li>
-                    <li>Prepare examples relevant to Singapore's multicultural workplace</li>
+                    {interview.areasForImprovement && interview.areasForImprovement.length > 0 ? (
+                      interview.areasForImprovement.map((area, index) => (
+                        <li key={index}>{area}</li>
+                      ))
+                    ) : (
+                      <>
+                        <li>Include more quantifiable results in S$ or local metrics</li>
+                        <li>Be more concise with technical explanations for Singapore's context</li>
+                        <li>Demonstrate familiarity with local regulatory frameworks</li>
+                        <li>Prepare examples relevant to Singapore's multicultural workplace</li>
+                      </>
+                    )}
                   </ul>
                 </div>
               </div>
