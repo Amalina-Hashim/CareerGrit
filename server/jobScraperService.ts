@@ -38,7 +38,11 @@ For each job:
 3. Include specific office location within Singapore (actual business districts or areas)
 4. Write a realistic job description (50-100 words) that mentions key responsibilities
 5. Specify a salary range in Singapore dollars (SGD)
-6. IMPORTANT: Include a URL to the company's careers page that is accurate and real (e.g., https://www.dbs.com/careers/job-opportunities/ for DBS Bank, https://careers.shopee.sg/ for Shopee, etc.). Use real company websites, not placeholder URLs.
+6. CRITICALLY IMPORTANT: For the URL, provide an actual specific job listing URL that would lead to this exact job position, not just a general careers page. For example:
+   - DBS Bank: https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-consumer-banking-group-singapore/JR-3000012345
+   - Shopee: https://careers.shopee.sg/job-detail/16789/
+   - GovTech: https://www.tech.gov.sg/careers/job-descriptions/software-engineer-full-stack
+   Use the correct URL format for each company's job listing page with a proper job ID or path component.
 7. Include a realistic posting date within the last 30 days
 8. Include work arrangement (Remote, Hybrid, or On-site)
 9. Calculate a match score (70-98) based on how well it matches the search criteria
@@ -52,7 +56,7 @@ Format the output as a valid JSON object with a "jobs" key containing the array 
       "location": "Specific Area, Singapore",
       "description": "Detailed job description...",
       "salary": "S$X,XXX - S$Y,YYY",
-      "url": "https://careers.company.com.sg/jobs/job-title-123",
+      "url": "https://careers.company.com.sg/jobs/software-engineer-id-12345",
       "datePosted": "Mar 15, 2025",
       "jobType": "Remote/Hybrid/On-site",
       "matchScore": 85
@@ -69,7 +73,7 @@ The response must be a valid, parseable JSON object. Do not include any text, ex
       messages: [
         { 
           role: "system", 
-          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. Always provide real company names, realistic URLs, and specific office locations in Singapore. Format the output as valid JSON that strictly follows the requested structure."
+          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. Always provide real company names, specific office locations in Singapore, and specific job listing URLs that lead to the exact job page, not just general careers pages. For example, use https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/. Format the output as valid JSON that strictly follows the requested structure."
         },
         { role: "user", content: prompt }
       ],
