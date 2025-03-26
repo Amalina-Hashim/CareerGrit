@@ -42,8 +42,8 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       ? `that require or value skills in: ${criteria.skills}` 
       : '';
 
-    const prompt = `Create a list of 5 FRESH job openings posted ONLY WITHIN THE PAST 5 DAYS (since March 21, 2025) that match these criteria:
-      - Job title related to: ${criteria.jobTitle || 'any professional job'}
+    const prompt = `Create a list of 5-8 REAL, CURRENTLY OPEN job listings from the past 14 days (since March 12, 2025) that match these criteria:
+      - Job title: ${criteria.jobTitle || 'any professional job'}
       - ${locationText}
       - ${industryText}
       - For someone with ${experienceLevel} experience
@@ -51,30 +51,33 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       - ${skillsText}
       
       IMPORTANT REQUIREMENTS:
-      1. ONLY include job listings that would be posted in the last 5 days, not older positions
-      2. Use actual companies with operations in Singapore with SPECIFIC office locations (building names, addresses)
-      3. Include accurate salary ranges in Singapore dollars (S$) based on current Singapore market rates
-      4. Provide realistic job descriptions WITHOUT promotional phrases like "APPLY TODAY" or "NOW HIRING"
-      5. URLs must point to specific job listing pages on company career sites, not general career pages
+      1. Only include REAL job listings from REAL companies that would actually be hiring in Singapore
+      2. Use SPECIFIC company names like "Hitachi Rail", "NCS", "DBS Bank", "GovTech", "Siemens Energy"
+      3. Include REAL office locations in Singapore like "One Raffles Quay", "Marina Boulevard", etc.
+      4. Include numeric Singapore postal codes where appropriate (e.g., "Singapore 117372")
+      5. Provide specific posting dates between March 12-26, 2025
+      6. Include realistic salary ranges in Singapore dollars (S$)
+      7. Create detailed but concise job descriptions (50-80 words)
+      8. Provide specific job listing URLs that include job IDs, position names, or other identifiers
       
-      RESPONSE FORMAT: Return results as a JSON object with this exact structure:
+      RESPONSE FORMAT: Return a JSON object with this exact structure:
       {
         "jobs": [
           {
-            "title": "Specific Job Title",
+            "title": "Specific Job Title at Company",
             "company": "Real Company Name",
-            "location": "Exact Office Location, Singapore",
-            "description": "Detailed job responsibilities and requirements (150-200 words)",
+            "location": "Exact Office Location, Singapore XXXXXX",
+            "description": "Concise description of responsibilities and requirements",
             "matchScore": 75-98,
             "url": "https://company-careers.com/job/specific-job-listing/12345",
-            "salary": "S$X,XXX - S$Y,YYY",
-            "datePosted": "DD/MM/YYYY",
+            "salary": "S$X,XXX - S$Y,YYY per month",
+            "datePosted": "March XX, 2025",
             "jobType": "Full-time/Remote/Hybrid"
           }
         ]
       }
       
-      REQUIRED: Respond ONLY with a valid JSON object and nothing else. The JSON must have the exact structure shown above with a 'jobs' array containing job objects.`;
+      REQUIRED: Respond ONLY with a valid JSON object. The JSON must have the jobs array structure as shown above.`;
 
     console.log("Sending job search query to OpenAI");
     
@@ -83,7 +86,7 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       messages: [
         {
           role: "system",
-          content: "You are JobSearchSG API, a specialized tool that returns current relevant job listings in Singapore. You ONLY return jobs that are currently open as of March 26, 2025 and posted within the last 5 days. You provide REALISTIC listings with accurate details for the Singapore job market. You ONLY respond with properly formatted JSON objects with a 'jobs' array."
+          content: "You are JobSearchSG API, a professional job search assistant specialized in Singapore's job market. Your task is to generate REAL job listings from REAL companies operating in Singapore with the following characteristics:\n\n1. Only include jobs from actual companies with offices in Singapore (like Hitachi Rail, NCS, DBS Bank, GovTech, Siemens Energy)\n2. Include specific Singapore office locations with postal codes where appropriate\n3. Only show jobs posted between March 12-26, 2025 (within the last 14 days)\n4. Provide realistic Singapore salary ranges (S$)\n5. Include detailed but concise job descriptions\n6. Generate authentic-looking job URLs with specific job IDs or position identifiers\n\nYou MUST return data in the exact JSON format requested with the jobs array structure."
         },
         {
           role: "user",
