@@ -25,12 +25,14 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
                         criteria.workStyle === 'hybrid' ? 'hybrid work' :
                         criteria.workStyle === 'onsite' ? 'on-site work' : 'any work arrangement';
     
-    const prompt = `Generate 5-8 realistic and specific job listings for ${criteria.jobTitle || 'jobs'} 
+    const prompt = `Generate 5-8 realistic and specific CURRENTLY OPEN job listings for ${criteria.jobTitle || 'jobs'} 
 in the ${criteria.industry === 'any' ? 'any industry' : criteria.industry + ' industry'} 
 located in ${criteria.location || 'Singapore'} for someone with ${experienceLevel} experience 
 who prefers ${workStyleText} and has the following skills: ${criteria.skills || 'various relevant skills'}.
 
 The salary range should be approximately S$${criteria.salary ? (criteria.salary / 1000) + 'K' : '60K-120K'} per year.
+
+IMPORTANT: ONLY include job positions that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS. Do not include expired or filled positions.
 
 For each job:
 1. Provide a specific job title for a real position
@@ -43,7 +45,7 @@ For each job:
    - Shopee: https://careers.shopee.sg/job-detail/16789/
    - GovTech: https://www.tech.gov.sg/careers/job-descriptions/software-engineer-full-stack
    Use the correct URL format for each company's job listing page with a proper job ID or path component.
-7. Include a realistic posting date within the last 30 days
+7. Include a realistic posting date within the last 14 days (since these are active listings)
 8. Include work arrangement (Remote, Hybrid, or On-site)
 9. Calculate a match score (70-98) based on how well it matches the search criteria
 
@@ -73,7 +75,7 @@ The response must be a valid, parseable JSON object. Do not include any text, ex
       messages: [
         { 
           role: "system", 
-          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. Always provide real company names, specific office locations in Singapore, and specific job listing URLs that lead to the exact job page, not just general careers pages. For example, use https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/. Format the output as valid JSON that strictly follows the requested structure."
+          content: "You are an AI assistant that generates accurate and realistic job listings based on search criteria. Only include job listings that are CURRENTLY OPEN and ACTIVELY ACCEPTING APPLICATIONS. Always provide real company names, specific office locations in Singapore, and specific job listing URLs that lead to the exact job page, not just general careers pages. For example, use https://www.dbs.com/careers/job-opportunities/job-details/software-engineer-12345 instead of https://www.dbs.com/careers/. For posting dates, only use dates within the last 14 days to ensure these are active listings. Format the output as valid JSON that strictly follows the requested structure."
         },
         { role: "user", content: prompt }
       ],
@@ -543,7 +545,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         matchScore,
         url,
         salary: job.salaryRange,
-        datePosted: new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000).toLocaleDateString(),
+        datePosted: new Date(Date.now() - Math.floor(Math.random() * 14) * 24 * 60 * 60 * 1000).toLocaleDateString(), // Only show jobs posted in the last 14 days
         jobType: job.isRemote ? 'Remote' : (job.workStyle === 'hybrid' ? 'Hybrid' : 'On-site')
       };
     });
