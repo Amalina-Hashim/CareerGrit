@@ -299,9 +299,10 @@ export default function MockInterview() {
     generateQuestions.mutate({
       jobTitle,
       industry: industry || undefined,
-      experience: experience || "entry-level", // Provide a default if empty
+      experience: experience || "entry-level", // Using enum value that matches the schema
       interviewType,
-      count: 5 // Requesting 5 questions
+      count: 5, // Requesting 5 questions
+      country: "Singapore" // Add the country parameter
     });
     
     // Then start the interview
@@ -573,9 +574,9 @@ export default function MockInterview() {
                         <SelectValue placeholder="Select experience level" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="entry">Entry Level (0-2 years)</SelectItem>
-                        <SelectItem value="mid">Mid Level (3-5 years)</SelectItem>
-                        <SelectItem value="senior">Senior Level (6+ years)</SelectItem>
+                        <SelectItem value="entry-level">Entry Level (0-2 years)</SelectItem>
+                        <SelectItem value="mid-level">Mid Level (3-5 years)</SelectItem>
+                        <SelectItem value="senior-level">Senior Level (6+ years)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
