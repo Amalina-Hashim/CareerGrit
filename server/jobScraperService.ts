@@ -38,7 +38,7 @@ For each job:
 3. Include specific office location within Singapore (actual business districts or areas)
 4. Write a realistic job description (50-100 words) that mentions key responsibilities
 5. Specify a salary range in Singapore dollars (SGD)
-6. Include a URL to the company's careers page (must be the real website format like https://careers.company.com.sg/jobs/...)
+6. IMPORTANT: Include a URL to the company's careers page that is accurate and real (e.g., https://www.dbs.com/careers/job-opportunities/ for DBS Bank, https://careers.shopee.sg/ for Shopee, etc.). Use real company websites, not placeholder URLs.
 7. Include a realistic posting date within the last 30 days
 8. Include work arrangement (Remote, Hybrid, or On-site)
 9. Calculate a match score (70-98) based on how well it matches the search criteria

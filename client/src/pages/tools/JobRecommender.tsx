@@ -374,27 +374,20 @@ export default function JobRecommender() {
                           size="sm" 
                           className="bg-[#4A90E2] hover:bg-opacity-90"
                           onClick={() => {
-                            if (jobSource !== 'ai-generated' && job.url) {
-                              // For real job listings with URLs
+                            if (job.url) {
+                              // For any job listing with URL (AI-generated or scraped)
                               window.open(job.url, '_blank', 'noopener,noreferrer');
-                            } else if (jobSource !== 'ai-generated') {
-                              // For real job listings without URLs
+                            } else {
+                              // For job listings without URLs
                               toast({
                                 title: "Missing Job Link",
                                 description: "The direct link to this job listing is not available.",
                                 variant: "default",
                               });
-                            } else {
-                              // For AI-generated examples
-                              toast({
-                                title: "AI-Generated Example",
-                                description: "This is an AI-generated example to help your job search. For real listings, visit job portals like LinkedIn, Indeed, or JobStreet.",
-                                variant: "default",
-                              });
                             }
                           }}
                         >
-                          {jobSource === 'ai-generated' ? 'View Example' : 'View Job'}
+                          View Job
                           <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
                       </div>
