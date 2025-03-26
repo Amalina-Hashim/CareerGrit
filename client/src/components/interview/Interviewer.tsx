@@ -31,11 +31,14 @@ export const Interviewer: React.FC<InterviewerProps> = ({
     // When question changes, reset display and speaking state
     setDisplayedText("");
     setIsSpeaking(true); // Always start speaking when question changes
+    setAvatarReady(false); // Reset avatar ready state for the new question
     
     // Small delay to ensure components have time to update
     const timer = setTimeout(() => {
       // Ensure this component knows we're in speaking mode
       setIsSpeaking(true);
+      
+      console.log("Interviewer speaking state set to TRUE for question:", question);
     }, 100);
     
     return () => clearTimeout(timer);

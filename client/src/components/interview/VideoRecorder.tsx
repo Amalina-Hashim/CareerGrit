@@ -26,6 +26,7 @@ export function VideoRecorder({
   useEffect(() => {
     const initCamera = async () => {
       try {
+        console.log("Initializing camera...");
         const stream = await navigator.mediaDevices.getUserMedia({ 
           video: {
             width: { ideal: 1080 },
@@ -37,11 +38,20 @@ export function VideoRecorder({
         
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          
+          // Make sure video is displayed properly
+          videoRef.current.onloadedmetadata = () => {
+            console.log("Video metadata loaded, playing video");
+            videoRef.current?.play().catch(e => {
+              console.error("Error playing camera video:", e);
+            });
+          };
         }
         
         streamRef.current = stream;
         setIsCameraOn(true);
         setError(null);
+        console.log("Camera initialized successfully");
       } catch (err) {
         console.error("Error accessing camera:", err);
         setError("Could not access camera. Please check permissions.");
@@ -49,6 +59,7 @@ export function VideoRecorder({
       }
     };
 
+    // Initialize camera immediately
     initCamera();
 
     // Cleanup function
@@ -57,7 +68,7 @@ export function VideoRecorder({
         streamRef.current.getTracks().forEach(track => track.stop());
       }
     };
-  }, []);
+  }, [isMicOn]);
 
   // Toggle microphone
   const toggleMicrophone = () => {
@@ -86,6 +97,7 @@ export function VideoRecorder({
     } else {
       // Turn on camera
       try {
+        console.log("Turning camera on...");
         const stream = await navigator.mediaDevices.getUserMedia({ 
           video: {
             width: { ideal: 1080 },
@@ -97,11 +109,20 @@ export function VideoRecorder({
         
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          
+          // Make sure video is displayed immediately
+          videoRef.current.onloadedmetadata = () => {
+            console.log("Camera video metadata loaded, playing video");
+            videoRef.current?.play().catch(e => {
+              console.error("Error playing camera video:", e);
+            });
+          };
         }
         
         streamRef.current = stream;
         setIsCameraOn(true);
         setError(null);
+        console.log("Camera toggled on successfully");
       } catch (err) {
         console.error("Error accessing camera:", err);
         setError("Could not access camera. Please check permissions.");

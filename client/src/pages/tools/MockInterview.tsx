@@ -426,16 +426,29 @@ export default function MockInterview() {
                 <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
                   <Interviewer 
                     question={activeQuestions[currentQuestion]}
-                    speaking={!interviewerReady ? false : !showQuestions}
+                    speaking={true} // Always start with speaking=true to enable audio/video playback
                     onFinishedSpeaking={() => {
+                      console.log("Interviewer finished speaking in MockInterview");
+                      
                       if (!interviewerReady) {
+                        console.log("Setting interviewerReady to true");
                         setInterviewerReady(true);
                         // Delay showing questions for a brief moment to ensure avatar is visible
-                        setTimeout(() => setShowQuestions(true), 300);
-                      } else if (showQuestions) {
-                        // After speaking is done (and questions were shown), prepare for response
+                        setTimeout(() => {
+                          console.log("Showing questions after delay");
+                          setShowQuestions(true);
+                        }, 300);
+                      } else {
+                        console.log("Interviewer was already ready");
+                        setShowQuestions(true);
+                        
+                        // After speaking is done, prepare for response if appropriate
                         if (responseMode === "video" && !videoResponses[currentQuestion] && !isRecording) {
-                          setTimeout(() => setIsRecording(true), 500);
+                          console.log("Preparing to start recording after interviewer finished");
+                          setTimeout(() => {
+                            console.log("Starting recording");
+                            setIsRecording(true);
+                          }, 500);
                         }
                       }
                     }}
