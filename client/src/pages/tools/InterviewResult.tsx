@@ -313,12 +313,7 @@ export default function InterviewResult() {
                         <li key={index}>{strength}</li>
                       ))
                     ) : (
-                      <>
-                        <li>Clear communication style with appropriate Singlish phrases</li>
-                        <li>Good eye contact and professional demeanor valued in Singapore</li>
-                        <li>Strong responses to behavioral questions with local context</li>
-                        <li>Demonstrated enthusiasm and knowledge of Singapore's industry</li>
-                      </>
+                      <li>Loading strengths...</li>
                     )}
                   </ul>
                 </div>
@@ -331,12 +326,7 @@ export default function InterviewResult() {
                         <li key={index}>{area}</li>
                       ))
                     ) : (
-                      <>
-                        <li>Include more quantifiable results in S$ or local metrics</li>
-                        <li>Be more concise with technical explanations for Singapore's context</li>
-                        <li>Demonstrate familiarity with local regulatory frameworks</li>
-                        <li>Prepare examples relevant to Singapore's multicultural workplace</li>
-                      </>
+                      <li>Loading areas for improvement...</li>
                     )}
                   </ul>
                 </div>
@@ -350,11 +340,7 @@ export default function InterviewResult() {
                       <li key={index}>{tip}</li>
                     ))
                   ) : (
-                    <>
-                      <li>Research the company's role in Singapore's business ecosystem before the interview</li>
-                      <li>Practice the STAR method (Situation, Task, Action, Result) with Singapore-specific examples</li>
-                      <li>Mention any familiarity with local business practices or cultural awareness relevant to the role</li>
-                    </>
+                    <li>Loading interview tips...</li>
                   )}
                 </ul>
               </div>
