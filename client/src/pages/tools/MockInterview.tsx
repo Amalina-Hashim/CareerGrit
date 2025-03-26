@@ -442,81 +442,96 @@ export default function MockInterview() {
                 </div>
               )}
 
-              <div className="relative flex flex-col sm:flex-row gap-4 items-center justify-center">
-                {/* Interviewer column */}
-                <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
-                  <Interviewer 
-                    question={activeQuestions[currentQuestion]}
-                    speaking={interviewerSpeaking} // Only speak when recording is started
-                    onFinishedSpeaking={() => {
-                      console.log("Interviewer finished speaking in MockInterview");
-                      
-                      // Make sure we're not actively speaking anymore
-                      setInterviewerSpeaking(false);
-                      
-                      if (!interviewerReady) {
-                        console.log("Setting interviewerReady to true");
-                        setInterviewerReady(true);
-                        // Delay showing questions for a brief moment to ensure avatar is visible
-                        setTimeout(() => {
-                          console.log("Showing questions after delay");
+              {responseMode === "text" ? (
+                /* For text mode, don't display video components */
+                null
+              ) : (
+                /* Only display video components for video mode */
+                <div className="relative flex flex-col sm:flex-row gap-4 items-center justify-center">
+                  {/* Interviewer column */}
+                  <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
+                    <Interviewer 
+                      question={activeQuestions[currentQuestion]}
+                      speaking={interviewerSpeaking} // Only speak when recording is started
+                      onFinishedSpeaking={() => {
+                        console.log("Interviewer finished speaking in MockInterview");
+                        
+                        // Make sure we're not actively speaking anymore
+                        setInterviewerSpeaking(false);
+                        
+                        if (!interviewerReady) {
+                          console.log("Setting interviewerReady to true");
+                          setInterviewerReady(true);
+                          // Delay showing questions for a brief moment to ensure avatar is visible
+                          setTimeout(() => {
+                            console.log("Showing questions after delay");
+                            setShowQuestions(true);
+                          }, 300);
+                        } else {
+                          console.log("Interviewer was already ready");
                           setShowQuestions(true);
-                        }, 300);
-                      } else {
-                        console.log("Interviewer was already ready");
-                        setShowQuestions(true);
-                      }
-                    }}
-                    className="w-full h-full"
-                  />
-                </div>
-                
-                {/* Response area column - match the same dimensions */}
-                <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
-                  {responseMode === "video" && !videoResponses[currentQuestion] ? (
-                    <VideoRecorder 
-                      isRecording={isRecording}
-                      onRecordingStateChange={setIsRecording}
-                      onVideoSaved={(blob) => {
-                        setVideoResponses({
-                          ...videoResponses,
-                          [currentQuestion]: blob
-                        });
+                        }
                       }}
+                      className="w-full h-full"
                     />
-                  ) : responseMode === "video" && videoResponses[currentQuestion] ? (
-                    <VideoReview 
-                      videoBlob={videoResponses[currentQuestion]}
-                      questionText={activeQuestions[currentQuestion]}
-                      questionNumber={currentQuestion + 1}
-                      disableControls={true}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                      <div className="text-center p-4">
-                        <p className="text-gray-500 mb-2">Select "Video Response" to record</p>
-                        <p className="text-sm text-gray-400">Or use text mode to type your response</p>
+                  </div>
+                  
+                  {/* Response area column - match the same dimensions */}
+                  <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
+                    {responseMode === "video" && !videoResponses[currentQuestion] ? (
+                      <VideoRecorder 
+                        isRecording={isRecording}
+                        onRecordingStateChange={setIsRecording}
+                        onVideoSaved={(blob) => {
+                          setVideoResponses({
+                            ...videoResponses,
+                            [currentQuestion]: blob
+                          });
+                        }}
+                      />
+                    ) : responseMode === "video" && videoResponses[currentQuestion] ? (
+                      <VideoReview 
+                        videoBlob={videoResponses[currentQuestion]}
+                        questionText={activeQuestions[currentQuestion]}
+                        questionNumber={currentQuestion + 1}
+                        disableControls={true}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                        <div className="text-center p-4">
+                          <p className="text-gray-500 mb-2">Select "Video Response" to record</p>
+                          <p className="text-sm text-gray-400">Or use text mode to type your response</p>
+                        </div>
                       </div>
+                    )}
+                  </div>
+                  
+                  {/* Loading overlay while the interviewer avatar is being prepared */}
+                  {!interviewerReady && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-95 z-10 rounded-lg backdrop-blur-sm">
+                      <div className="relative mb-6">
+                        <div className="animate-spin h-16 w-16 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-600 font-bold">
+                          3s
+                        </div>
+                      </div>
+                      <p className="text-gray-700 font-medium">Preparing your interviewer...</p>
+                      <p className="text-gray-500 text-sm mt-2">This may take a few moments</p>
                     </div>
                   )}
                 </div>
-                
-                {/* Loading overlay while the interviewer avatar is being prepared */}
-                {!interviewerReady && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-95 z-10 rounded-lg backdrop-blur-sm">
-                    <div className="relative mb-6">
-                      <div className="animate-spin h-16 w-16 border-4 border-blue-500 border-t-transparent rounded-full"></div>
-                      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-600 font-bold">
-                        3s
-                      </div>
-                    </div>
-                    <p className="text-gray-700 font-medium">Preparing your interviewer...</p>
-                    <p className="text-gray-500 text-sm mt-2">This may take a few moments</p>
-                  </div>
-                )}
-              </div>
+              )}
 
-              <Tabs defaultValue="video" className="w-full" onValueChange={(value) => setResponseMode(value as "text" | "video")}>
+              <Tabs defaultValue="video" className="w-full" onValueChange={(value) => {
+                  const newMode = value as "text" | "video";
+                  setResponseMode(newMode);
+                  
+                  // If switching to text mode, ensure questions are shown and interviewer is marked as ready
+                  if (newMode === "text") {
+                    setInterviewerReady(true);
+                    setShowQuestions(true);
+                  }
+                }}>
                 <TabsList className="mb-4">
                   <TabsTrigger value="video">
                     <Video className="h-4 w-4 mr-2" />
