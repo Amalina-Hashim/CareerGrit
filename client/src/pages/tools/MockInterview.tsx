@@ -109,12 +109,16 @@ export default function MockInterview() {
   // Generate personalized interview questions mutation
   const generateQuestions = useMutation({
     mutationFn: async (data: InterviewQuestionRequest) => {
-      const response = await apiRequest({
-        method: "POST",
-        url: "/api/tools/generate-interview-questions",
-        body: data
-      });
-      return await response.json();
+      try {
+        return await apiRequest({
+          method: "POST",
+          url: "/api/tools/generate-interview-questions",
+          body: data
+        });
+      } catch (error) {
+        console.error("Question generation exception:", error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
       console.log("API Response:", data);
@@ -142,10 +146,20 @@ export default function MockInterview() {
       }
       setIsLoadingQuestions(false);
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error("Question generation error:", error);
+      
+      // Try to extract the error message from the response if available
+      let errorMessage = "Failed to generate personalized questions. Using default questions instead.";
+      if (error.response && error.response.data && error.response.data.error) {
+        errorMessage = `Error: ${error.response.data.error}`;
+      } else if (error.message) {
+        errorMessage = `Error: ${error.message}`;
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to generate personalized questions. Using default questions instead.",
+        description: errorMessage,
         variant: "destructive",
       });
       setIsLoadingQuestions(false);

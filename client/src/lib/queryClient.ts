@@ -29,7 +29,11 @@ export interface ApiRequestOptions<T = any> {
   headers?: Record<string, string>;
 }
 
-export async function apiRequest<T = any>(options: ApiRequestOptions<T>): Promise<T> {
+/**
+ * Make an API request and return the full Response object without parsing
+ * Useful when you need to inspect status codes or headers
+ */
+export async function apiRequestRaw(options: ApiRequestOptions): Promise<Response> {
   // Import here to avoid circular dependency
   const getToken = () => localStorage.getItem("career_grit_auth_token");
   const token = getToken();
@@ -43,15 +47,42 @@ export async function apiRequest<T = any>(options: ApiRequestOptions<T>): Promis
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(options.url, {
-    method: options.method,
-    headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    credentials: "include",
-  });
+  console.log(`API Request: ${options.method} ${options.url}`, options.body);
+  
+  try {
+    const res = await fetch(options.url, {
+      method: options.method,
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      credentials: "include",
+    });
+    
+    console.log(`API Response: ${res.status} ${res.statusText}`);
+    return res;
+  } catch (error) {
+    console.error("API Request failed:", error);
+    throw error;
+  }
+}
 
-  await throwIfResNotOk(res);
-  return res.json();
+/**
+ * Make an API request and parse the response as JSON
+ * This is a convenience wrapper around apiRequestRaw that handles JSON parsing
+ */
+export async function apiRequest<T = any>(options: ApiRequestOptions): Promise<T> {
+  const response = await apiRequestRaw(options);
+  
+  // Check if response was successful
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    console.error("API error response:", errorData || response.statusText);
+    throw new Error(
+      errorData?.error || errorData?.message || response.statusText || "API request failed"
+    );
+  }
+  
+  // Parse response as JSON
+  return await response.json();
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";

@@ -1179,10 +1179,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { generateInterviewQuestions, interviewQuestionGenerationSchema } = await import("./interviewUtils");
       
+      console.log("Received question generation request:", JSON.stringify(req.body));
+      
       // Validate the request data
       try {
         interviewQuestionGenerationSchema.parse(req.body);
+        console.log("Request validation successful");
       } catch (err) {
+        console.error("Validation error:", err);
         if (err instanceof ZodError) {
           const validationError = fromZodError(err);
           return res.status(400).json({ error: validationError.message });
