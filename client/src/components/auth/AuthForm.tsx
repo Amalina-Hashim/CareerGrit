@@ -51,6 +51,7 @@ export default function AuthForm({ initialFormType = "login" }: AuthFormProps) {
       setLocation("/");
     } catch (error) {
       console.error("Login error:", error);
+      // Error is already handled by the mutation
     }
   });
 
@@ -60,6 +61,7 @@ export default function AuthForm({ initialFormType = "login" }: AuthFormProps) {
       setLocation("/");
     } catch (error) {
       console.error("Registration error:", error);
+      // Error is already handled by the mutation
     }
   });
 

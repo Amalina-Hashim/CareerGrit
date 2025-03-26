@@ -2,8 +2,23 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    // Try to parse as JSON first
+    let errorText = res.statusText;
+    const contentType = res.headers.get('content-type');
+    
+    try {
+      if (contentType && contentType.includes('application/json')) {
+        const errorJson = await res.json();
+        errorText = errorJson.message || errorJson.error || JSON.stringify(errorJson);
+      } else {
+        errorText = await res.text();
+      }
+    } catch (e) {
+      // If JSON parsing fails, fallback to text
+      errorText = await res.text() || res.statusText;
+    }
+    
+    throw new Error(errorText);
   }
 }
 
