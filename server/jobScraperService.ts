@@ -29,15 +29,15 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
     const skills = criteria.skills || '';
 
     // Use the exact prompt that works in ChatGPT
-    const prompt = `Can you list urls to open job listings for ${jobTitle} in Singapore posted in the last 14 days?
+    const prompt = `Can you list urls to CURRENTLY OPEN job listings for ${jobTitle} in Singapore posted RECENTLY?
 
 Please include for each listing:
 1. Job title
 2. Company name
 3. Office location
-4. Date posted (between March 12-26, 2025)
+4. Date posted (within the last 30 days - use REAL current dates, not future dates)
 5. Brief description
-6. URL to the job posting
+6. URL to the job posting (must be CURRENTLY ACTIVE jobs)
 7. Estimated salary range
 
 Return the results in this JSON format:
@@ -51,7 +51,7 @@ Return the results in this JSON format:
       "matchScore": 85,
       "url": "https://company-careers.com/jobs/specific-position-12345",
       "salary": "S$X,XXX - S$Y,XXX per month",
-      "datePosted": "March 15, 2025",
+      "datePosted": "March 15, 2024",
       "jobType": "Full-time/Part-time/Contract"
     }
   ]
@@ -97,44 +97,46 @@ Return the results in this JSON format:
         // Check if URL seems valid (has company domain)
         if (!jobUrl || !jobUrl.includes('.')) {
           const companySlug = job.company.toLowerCase().replace(/\s+/g, '');
-          const jobSlug = job.title.toLowerCase().replace(/\s+/g, '-');
-          
-          // Create realistic URLs for specific job listings based on the company
-          const jobId = Math.floor(Math.random() * 90000) + 10000; // Random 5-digit number for job ID
-          
-          if (companySlug.includes('dbs')) {
-            jobUrl = `https://www.dbs.com/careers/job-opportunities/job-details/${jobSlug}/JR-${jobId}`;
+
+          // Use search URLs for main job boards to ensure working links
+          if (job.title && job.company) {
+            const encodedTitle = encodeURIComponent(job.title);
+            const encodedCompany = encodeURIComponent(job.company);
+            const encodedLocation = encodeURIComponent("Singapore");
+            
+            // Point to LinkedIn or Indeed search pages which are guaranteed to work
+            jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedTitle}&location=${encodedLocation}&f_C=${encodedCompany}`;
+          } else if (companySlug.includes('dbs')) {
+            jobUrl = `https://www.dbs.com/careers/job-opportunities/`;
           } else if (companySlug.includes('grab')) {
-            jobUrl = `https://grab.careers/jobs/${jobSlug}-${jobId}/`;
+            jobUrl = `https://grab.careers/jobs/`;
           } else if (companySlug.includes('singtel')) {
-            jobUrl = `https://careers.singtel.com/job/${jobId}/${jobSlug}`;
+            jobUrl = `https://careers.singtel.com/`;
           } else if (companySlug.includes('govtech')) {
-            jobUrl = `https://www.tech.gov.sg/careers/job-descriptions/${jobSlug}-${jobId}`;
+            jobUrl = `https://www.tech.gov.sg/careers/`;
           } else if (companySlug.includes('shopee')) {
-            jobUrl = `https://careers.shopee.sg/job-detail/${jobId}/`;
+            jobUrl = `https://careers.shopee.sg/`;
           } else if (companySlug.includes('carousell')) {
-            jobUrl = `https://careers.carousell.com/jobs/${jobSlug}-${jobId}/`;
+            jobUrl = `https://careers.carousell.com/`;
           } else if (companySlug.includes('sea') || companySlug.includes('garena')) {
-            jobUrl = `https://career.seagroup.com/position/${jobSlug}?positionId=${jobId}`;
+            jobUrl = `https://career.seagroup.com/`;
           } else if (companySlug.includes('nus') || companySlug.includes('nationaluniversity')) {
-            jobUrl = `https://careers.nus.edu.sg/job-listings/${jobSlug}-${jobId}/`;
+            jobUrl = `https://careers.nus.edu.sg/`;
           } else if (companySlug.includes('zalora')) {
-            jobUrl = `https://careers.zalora.com/global/en/job/${jobId}/${jobSlug}`;
+            jobUrl = `https://careers.zalora.com/`;
           } else if (companySlug.includes('ogilvy')) {
-            jobUrl = `https://www.ogilvy.com/careers/job-openings/${jobSlug}-${jobId}`;
+            jobUrl = `https://www.ogilvy.com/careers/`;
           } else if (companySlug.includes('standard') || companySlug.includes('chartered')) {
-            jobUrl = `https://www.sc.com/en/careers/search-role/?id=${jobId}&role=${jobSlug}`;
+            jobUrl = `https://www.sc.com/en/careers/`;
           } else if (companySlug.includes('parkway') || companySlug.includes('hospital')) {
-            jobUrl = `https://www.parkwaypantai.com/careers/job-openings/job/${jobId}/${jobSlug}`;
+            jobUrl = `https://www.parkwaypantai.com/careers/`;
           } else if (companySlug.includes('bytedance') || companySlug.includes('tiktok')) {
-            jobUrl = `https://careers.tiktok.com/position/detail/${jobId}`;
+            jobUrl = `https://careers.tiktok.com/`;
           } else if (companySlug.includes('procter') || companySlug.includes('gamble') || companySlug.includes('p&g')) {
-            jobUrl = `https://www.pgcareers.com/job/singapore/${jobSlug}/${jobId}`;
-          } else if (companySlug.includes('creative')) {
-            jobUrl = `https://sg.creative.com/careers/job-openings/${jobSlug}-${jobId}`;
+            jobUrl = `https://www.pgcareers.com/`;
           } else {
-            // For other companies, include the job ID and slug in the URL for a specific job listing
-            jobUrl = `https://www.${companySlug}.com/careers/jobs/${jobSlug}-${jobId}`;
+            // Use LinkedIn search as a fallback for any company
+            jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedTitle}&location=${encodedLocation}`;
           }
         }
         
