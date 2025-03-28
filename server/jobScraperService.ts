@@ -64,7 +64,7 @@ Return the results in this JSON format:
       messages: [
         {
           role: "system",
-          content: "You are a professional job search aggregator. You search through major job sites like LinkedIn, Indeed, JobStreet and MyCareersFuture to find job listings in Singapore. Your goal is to provide ACCURATE job listings with real companies, locations, and URLs. Include exact job titles, company names, posting dates, and detailed descriptions for Singapore job positions."
+          content: "You are a professional job search aggregator with access to the latest job postings. You search through major job sites like LinkedIn, Indeed, JobStreet and MyCareersFuture to find ACTIVE job listings in Singapore that were posted in the LAST 7 DAYS. Your goal is to provide ACCURATE job listings with real companies, locations, and WORKING URLs to jobs that are CURRENTLY OPEN for applications. Include exact job titles, company names, and detailed descriptions for Singapore job positions. NEVER provide expired job listings or jobs posted before 2024."
         },
         {
           role: "user",
@@ -136,7 +136,9 @@ Return the results in this JSON format:
             jobUrl = `https://www.pgcareers.com/`;
           } else {
             // Use LinkedIn search as a fallback for any company
-            jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedTitle}&location=${encodedLocation}`;
+            const encodedJobTitle = encodeURIComponent(job.title || "");
+            const encodedJobLocation = encodeURIComponent("Singapore");
+            jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedJobTitle}&location=${encodedJobLocation}`;
           }
         }
         
