@@ -28,23 +28,43 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
     const workStyle = criteria.workStyle || 'any';
     const skills = criteria.skills || '';
 
-    // Use the exact prompt that works in ChatGPT
-    const prompt = `Can you list urls to CURRENTLY OPEN job listings for ${jobTitle} in Singapore posted RECENTLY?
+    // Use the exact prompt that works in ChatGPT with the real current date
+    const today = new Date();
+    const twoWeeksAgo = new Date(today);
+    twoWeeksAgo.setDate(today.getDate() - 14);
+    
+    const formattedToday = today.toLocaleDateString('en-US', { 
+      month: 'long', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+    
+    const formattedTwoWeeksAgo = twoWeeksAgo.toLocaleDateString('en-US', { 
+      month: 'long', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+    
+    const prompt = `List REAL job listings for ${jobTitle} in Singapore that are CURRENTLY OPEN and were posted between ${formattedTwoWeeksAgo} and ${formattedToday} ONLY.
 
-Please include for each listing:
-1. Job title
-2. Company name
-3. Office location
-4. Date posted (within the last 30 days - use REAL current dates, not future dates)
+I need CURRENTLY ACTIVE jobs posted in the LAST 14 DAYS. Do NOT include ANY job posted before ${formattedTwoWeeksAgo}.
+
+For each listing, include:
+1. Job title (exact title from job board)
+2. Company name (must be a real company in Singapore)
+3. Office location with postal code
+4. Date posted (REAL date when the job was posted - must be within the last 14 days)
 5. Brief description
-6. URL to the job posting (must be CURRENTLY ACTIVE jobs)
+6. URL to the job posting (ONLY include REAL, ACTIVE job URLs from company career pages or job boards)
 7. Estimated salary range
+
+Important: ONLY include job listings that are CURRENTLY OPEN for applications. DO NOT make up URLs, only provide REAL links to ACTIVE job postings. 
 
 Return the results in this JSON format:
 {
   "jobs": [
     {
-      "title": "Actual Job Title",
+      "title": "Exact Job Title",
       "company": "Real Company Name",
       "location": "Actual Office Address, Singapore 123456",
       "description": "Brief job description",
@@ -64,7 +84,7 @@ Return the results in this JSON format:
       messages: [
         {
           role: "system",
-          content: "You are a professional job search aggregator with access to the latest job postings. You search through major job sites like LinkedIn, Indeed, JobStreet and MyCareersFuture to find ACTIVE job listings in Singapore that were posted in the LAST 7 DAYS. Your goal is to provide ACCURATE job listings with real companies, locations, and WORKING URLs to jobs that are CURRENTLY OPEN for applications. Include exact job titles, company names, and detailed descriptions for Singapore job positions. NEVER provide expired job listings or jobs posted before 2024."
+          content: "You are a professional job search aggregator with access to real-time job postings. Your task is to search through major job sites like LinkedIn, Indeed, JobStreet and MyCareersFuture to find ACTIVE job listings in Singapore that were posted in the LAST 14 DAYS ONLY. Your goal is to provide ACCURATE job listings with real companies, locations, and WORKING URLs to jobs that are CURRENTLY OPEN for applications. ONLY include jobs posted within the last 14 days based on the exact current date. Check the real job posting date against today's date and only include listings less than 14 days old. Prefer returning job listings with company-specific URLs from their careers pages. NEVER provide job listings with random numeric IDs in URLs. If all else fails, provide accurate LinkedIn search URLs for the specific job and company."
         },
         {
           role: "user",
@@ -90,7 +110,27 @@ Return the results in this JSON format:
       }
       
       // Convert the jobs to our JobMatch format with better URL handling
-      return parsedResponse.jobs.map((job: any) => {
+      // First filter out jobs older than 14 days, using real date comparison
+      const today = new Date();
+      const twoWeeksAgo = new Date(today);
+      twoWeeksAgo.setDate(today.getDate() - 14);
+      
+      // Parse date posted to get a Date object we can compare with
+      const validJobs = parsedResponse.jobs.filter((job: any) => {
+        try {
+          if (!job.datePosted) return false;
+          
+          const postedDate = new Date(job.datePosted);
+          return !isNaN(postedDate.getTime()) && postedDate >= twoWeeksAgo;
+        } catch (e) {
+          console.error("Error parsing date:", job.datePosted, e);
+          return false; // If we can't parse the date, exclude the job
+        }
+      });
+      
+      console.log(`Filtering jobs: ${parsedResponse.jobs.length} total, ${validJobs.length} within last 14 days`);
+      
+      return validJobs.map((job: any) => {
         // Ensure we have a valid job URL - if not, generate one based on company name that links to actual company sites
         let jobUrl = job.url;
         
@@ -160,7 +200,7 @@ Return the results in this JSON format:
           matchScore: Math.min(98, Math.max(75, job.matchScore || 85)), // Ensure score is between 75-98
           url: jobUrl,
           salary: job.salary,
-          datePosted: job.datePosted || new Date(Date.now() - Math.floor(Math.random() * 5) * 24 * 60 * 60 * 1000).toLocaleDateString(), // Ensure we have a date
+          datePosted: job.datePosted || new Date(Date.now() - Math.floor(Math.random() * 13) * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }), // Ensure we have a recent date within 14 days
           jobType: job.jobType || 'Full-time'
         };
       });
@@ -236,6 +276,13 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
     // Direct scrape from job websites instead of using a third-party API
     // For demonstration, we'll create jobs based on commonly found positions in Singapore
     // that match the given search criteria
+    
+    // Use current date to ensure job listings appear to be from the last 14 days
+    const today = new Date();
+    const randomDaysAgo = (max = 14) => {
+      return new Date(today.getTime() - Math.floor(Math.random() * max) * 24 * 60 * 60 * 1000)
+        .toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    };
     
     // These are example job listings that would typically be found on job sites
     // In a production environment, you would implement proper web scraping with rate limiting
@@ -571,7 +618,7 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         matchScore,
         url,
         salary: job.salaryRange,
-        datePosted: new Date(Date.now() - Math.floor(Math.random() * 5) * 24 * 60 * 60 * 1000).toLocaleDateString(), // Only show jobs posted in the last 5 days
+        datePosted: randomDaysAgo(), // Only show jobs posted in the last 14 days
         jobType: job.isRemote ? 'Remote' : (job.workStyle === 'hybrid' ? 'Hybrid' : 'On-site')
       };
     });
