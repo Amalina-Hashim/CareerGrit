@@ -193,15 +193,17 @@ export async function scrapeJobListings(
     // First, try to get real job listings using OpenAI
     try {
       console.log("Attempting to fetch real job listings using OpenAI...");
+      console.log("Search criteria:", JSON.stringify(criteria));
       const aiJobListings = await fetchRealJobListingsViaAI(criteria);
       
       if (aiJobListings && aiJobListings.length > 0) {
         console.log(`Successfully found ${aiJobListings.length} real job listings via OpenAI`);
+        console.log("Sample listing:", JSON.stringify(aiJobListings[0]));
         return aiJobListings;
       } else {
         console.log("OpenAI returned 0 job listings, will use fallback");
       }
-    } catch (aiError) {
+    } catch (aiError: any) {
       console.error("Error getting jobs via OpenAI:", aiError);
       console.error("Error details:", aiError.message);
       if (aiError.response) {
