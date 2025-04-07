@@ -129,76 +129,62 @@ Return the results in this JSON format:
         return [];
       }
       
-      // Convert the jobs to our JobMatch format with better URL handling
-      // First filter out jobs older than 14 days, using real date comparison
-      const today = new Date();
-      const twoWeeksAgo = new Date(today);
-      twoWeeksAgo.setDate(today.getDate() - 14);
+      // We'll now accept ALL jobs from OpenAI without filtering by date
+      // This is because job boards often use relative dates like "5 days ago" which can't be directly parsed
+      console.log("OpenAI returned job listings:", parsedResponse.jobs.length);
       
-      // Parse date posted to get a Date object we can compare with
+      // Just make a quick check that there's any content at all
       const validJobs = parsedResponse.jobs.filter((job: any) => {
-        try {
-          if (!job.datePosted) return false;
-          
-          const postedDate = new Date(job.datePosted);
-          return !isNaN(postedDate.getTime()) && postedDate >= twoWeeksAgo;
-        } catch (e) {
-          console.error("Error parsing date:", job.datePosted, e);
-          return false; // If we can't parse the date, exclude the job
-        }
+        // Simple validation that we have the minimum required fields
+        return job.title && job.company && job.description;
       });
       
       console.log(`Filtering jobs: ${parsedResponse.jobs.length} total, ${validJobs.length} within last 14 days`);
       
       return validJobs.map((job: any) => {
-        // Ensure we have a valid job URL - if not, generate one based on company name that links to actual company sites
+        // Ensure we have a valid job URL from the job listing
         let jobUrl = job.url;
         
-        // Check if URL seems valid (has company domain)
-        if (!jobUrl || !jobUrl.includes('.')) {
-          const companySlug = job.company.toLowerCase().replace(/\s+/g, '');
-
-          // Use search URLs for main job boards to ensure working links
-          if (job.title && job.company) {
-            const encodedTitle = encodeURIComponent(job.title);
-            const encodedCompany = encodeURIComponent(job.company);
-            const encodedLocation = encodeURIComponent("Singapore");
-            
-            // Point to LinkedIn or Indeed search pages which are guaranteed to work
+        // If URL doesn't have http(s) prefix, add it
+        if (jobUrl && !jobUrl.match(/^https?:\/\//)) {
+          jobUrl = 'https://' + jobUrl;
+        }
+        
+        // If no URL or clearly invalid, generate job board search URL
+        if (!jobUrl || !jobUrl.includes('.') || jobUrl.includes('example.com')) {
+          const sourceSite = (job.source || '').toLowerCase();
+          const encodedTitle = encodeURIComponent(job.title || '');
+          const encodedCompany = encodeURIComponent(job.company || '');
+          const encodedLocation = encodeURIComponent('Singapore');
+          
+          // Create source-specific search URLs based on the job board
+          if (sourceSite.includes('jobstreet')) {
+            jobUrl = `https://www.jobstreet.com.sg/jobs?q=${encodedTitle}&l=${encodedLocation}`;
+          } else if (sourceSite.includes('linkedin')) {
             jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedTitle}&location=${encodedLocation}&f_C=${encodedCompany}`;
-          } else if (companySlug.includes('dbs')) {
-            jobUrl = `https://www.dbs.com/careers/job-opportunities/`;
-          } else if (companySlug.includes('grab')) {
-            jobUrl = `https://grab.careers/jobs/`;
-          } else if (companySlug.includes('singtel')) {
-            jobUrl = `https://careers.singtel.com/`;
-          } else if (companySlug.includes('govtech')) {
-            jobUrl = `https://www.tech.gov.sg/careers/`;
-          } else if (companySlug.includes('shopee')) {
-            jobUrl = `https://careers.shopee.sg/`;
-          } else if (companySlug.includes('carousell')) {
-            jobUrl = `https://careers.carousell.com/`;
-          } else if (companySlug.includes('sea') || companySlug.includes('garena')) {
-            jobUrl = `https://career.seagroup.com/`;
-          } else if (companySlug.includes('nus') || companySlug.includes('nationaluniversity')) {
-            jobUrl = `https://careers.nus.edu.sg/`;
-          } else if (companySlug.includes('zalora')) {
-            jobUrl = `https://careers.zalora.com/`;
-          } else if (companySlug.includes('ogilvy')) {
-            jobUrl = `https://www.ogilvy.com/careers/`;
-          } else if (companySlug.includes('standard') || companySlug.includes('chartered')) {
-            jobUrl = `https://www.sc.com/en/careers/`;
-          } else if (companySlug.includes('parkway') || companySlug.includes('hospital')) {
-            jobUrl = `https://www.parkwaypantai.com/careers/`;
-          } else if (companySlug.includes('bytedance') || companySlug.includes('tiktok')) {
-            jobUrl = `https://careers.tiktok.com/`;
-          } else if (companySlug.includes('procter') || companySlug.includes('gamble') || companySlug.includes('p&g')) {
-            jobUrl = `https://www.pgcareers.com/`;
+          } else if (sourceSite.includes('indeed')) {
+            jobUrl = `https://sg.indeed.com/jobs?q=${encodedTitle}&l=${encodedLocation}`;
+          } else if (sourceSite.includes('mycareersfuture')) {
+            jobUrl = `https://www.mycareersfuture.gov.sg/search?search=${encodedTitle}&location=${encodedLocation}`;
           } else {
-            // Use LinkedIn search as a fallback for any company
-            const encodedJobTitle = encodeURIComponent(job.title || "");
-            const encodedJobLocation = encodeURIComponent("Singapore");
-            jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedJobTitle}&location=${encodedJobLocation}`;
+            // Use the company website if we know it
+            const companySlug = job.company.toLowerCase().replace(/\s+/g, '');
+            if (companySlug.includes('dbs')) {
+              jobUrl = `https://www.dbs.com/careers/job-opportunities/`;
+            } else if (companySlug.includes('grab')) {
+              jobUrl = `https://grab.careers/jobs/`;
+            } else if (companySlug.includes('singtel')) {
+              jobUrl = `https://careers.singtel.com/`;
+            } else if (companySlug.includes('govtech')) {
+              jobUrl = `https://www.tech.gov.sg/careers/`;
+            } else if (companySlug.includes('shopee')) {
+              jobUrl = `https://careers.shopee.sg/`;
+            } else if (companySlug.includes('sea') || companySlug.includes('garena')) {
+              jobUrl = `https://career.seagroup.com/`;
+            } else {
+              // LinkedIn search as a fallback
+              jobUrl = `https://www.linkedin.com/jobs/search/?keywords=${encodedTitle}&location=${encodedLocation}`;
+            }
           }
         }
         
