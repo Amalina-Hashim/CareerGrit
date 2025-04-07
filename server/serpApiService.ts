@@ -3,7 +3,8 @@ import { z } from "zod";
 import { jobRecommendationSchema, JobMatch } from './jobSearchService';
 
 // The SerpAPI key for Google Jobs search 
-const SERPAPI_KEY = process.env.SERPAPI_KEY || 'b5475ff2f18115ae497fac2d75f07d1e608b423a';
+// Using the direct key because of environment variable access issues
+const SERPAPI_KEY = 'b5475ff2f18115ae497fac2d75f07d1e608b423a';
 
 /**
  * Fetches real job listings from Google Jobs via SerpAPI
