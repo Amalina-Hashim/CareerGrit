@@ -145,39 +145,40 @@ export default function JobRecommender() {
           {step === "form" && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">Find Your Perfect Job Match</h2>
-                <p className="text-gray-600 mb-6">
+                <h2 className="text-lg sm:text-xl font-semibold text-[#4A4A4A] mb-3 sm:mb-4">Find Your Perfect Job Match</h2>
+                <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
                   Our AI tool will analyze your skills and preferences to create example job matches that might be available. <strong>These are AI-generated examples</strong> to help guide your job search on real job sites like LinkedIn, Indeed, or JobStreet. Use these examples to understand what positions might match your profile, then visit actual job boards to find current openings.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-3 sm:space-y-4">
                   <div>
-                    <Label htmlFor="skills">Skills & Expertise</Label>
+                    <Label htmlFor="skills" className="text-xs sm:text-sm">Skills & Expertise</Label>
                     <Textarea
                       id="skills"
                       placeholder="Enter your key skills, separated by commas (e.g., JavaScript, Project Management, Marketing)"
                       value={skills}
                       onChange={(e) => setSkills(e.target.value)}
-                      className="min-h-[100px]"
+                      className="min-h-[80px] sm:min-h-[100px] text-xs sm:text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="job-title">Current or Desired Job Title</Label>
+                    <Label htmlFor="job-title" className="text-xs sm:text-sm">Current or Desired Job Title</Label>
                     <Input
                       id="job-title"
                       placeholder="e.g., Software Engineer, Product Manager"
                       value={jobTitle}
                       onChange={(e) => setJobTitle(e.target.value)}
+                      className="h-8 sm:h-10 text-xs sm:text-sm"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="experience">Experience Level</Label>
+                    <Label htmlFor="experience" className="text-xs sm:text-sm">Experience Level</Label>
                     <Select value={experience} onValueChange={setExperience}>
-                      <SelectTrigger id="experience">
+                      <SelectTrigger id="experience" className="h-8 sm:h-10 text-xs sm:text-sm">
                         <SelectValue placeholder="Select experience level" />
                       </SelectTrigger>
                       <SelectContent>
@@ -190,9 +191,9 @@ export default function JobRecommender() {
                   </div>
 
                   <div>
-                    <Label htmlFor="industry">Preferred Industry</Label>
+                    <Label htmlFor="industry" className="text-xs sm:text-sm">Preferred Industry</Label>
                     <Select value={industry} onValueChange={setIndustry}>
-                      <SelectTrigger id="industry">
+                      <SelectTrigger id="industry" className="h-8 sm:h-10 text-xs sm:text-sm">
                         <SelectValue placeholder="Select preferred industry" />
                       </SelectTrigger>
                       <SelectContent>
@@ -209,30 +210,32 @@ export default function JobRecommender() {
                   </div>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                   <div>
-                    <Label htmlFor="location">Preferred Location</Label>
+                    <Label htmlFor="location" className="text-xs sm:text-sm">Preferred Location</Label>
                     <Input
                       id="location"
                       placeholder="Area in Singapore (e.g., CBD, Jurong East, Tampines)"
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
+                      className="h-8 sm:h-10 text-xs sm:text-sm"
                     />
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="remote" className="cursor-pointer">Open to Remote Work</Label>
+                    <Label htmlFor="remote" className="cursor-pointer text-xs sm:text-sm">Open to Remote Work</Label>
                     <Switch 
                       id="remote" 
                       checked={remote} 
-                      onCheckedChange={setRemote} 
+                      onCheckedChange={setRemote}
+                      className="scale-90 sm:scale-100" 
                     />
                   </div>
 
                   <div>
-                    <div className="flex justify-between mb-2">
-                      <Label>Desired Salary Range</Label>
-                      <span className="text-sm text-gray-500">S${salary[0].toLocaleString()}</span>
+                    <div className="flex justify-between mb-1 sm:mb-2">
+                      <Label className="text-xs sm:text-sm">Desired Salary Range</Label>
+                      <span className="text-xs sm:text-sm text-gray-500">S${salary[0].toLocaleString()}</span>
                     </div>
                     <Slider
                       value={salary}
@@ -240,31 +243,32 @@ export default function JobRecommender() {
                       max={180000}
                       step={3000}
                       onValueChange={setSalary}
+                      className="py-1"
                     />
                   </div>
 
                   <div>
-                    <Label className="mb-2 block">Preferred Work Style</Label>
-                    <RadioGroup value={workStyle} onValueChange={setWorkStyle} className="flex space-x-4">
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="remote" id="remote-work" />
-                        <Label htmlFor="remote-work">Remote</Label>
+                    <Label className="mb-1 sm:mb-2 block text-xs sm:text-sm">Preferred Work Style</Label>
+                    <RadioGroup value={workStyle} onValueChange={setWorkStyle} className="flex flex-wrap sm:flex-nowrap gap-x-3 sm:space-x-4">
+                      <div className="flex items-center space-x-1 sm:space-x-2">
+                        <RadioGroupItem value="remote" id="remote-work" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        <Label htmlFor="remote-work" className="text-xs sm:text-sm">Remote</Label>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="hybrid" id="hybrid-work" />
-                        <Label htmlFor="hybrid-work">Hybrid</Label>
+                      <div className="flex items-center space-x-1 sm:space-x-2">
+                        <RadioGroupItem value="hybrid" id="hybrid-work" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        <Label htmlFor="hybrid-work" className="text-xs sm:text-sm">Hybrid</Label>
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="onsite" id="onsite-work" />
-                        <Label htmlFor="onsite-work">On-site</Label>
+                      <div className="flex items-center space-x-1 sm:space-x-2">
+                        <RadioGroupItem value="onsite" id="onsite-work" className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        <Label htmlFor="onsite-work" className="text-xs sm:text-sm">On-site</Label>
                       </div>
                     </RadioGroup>
                   </div>
 
                   <div>
-                    <Label htmlFor="job-size">Company Size</Label>
+                    <Label htmlFor="job-size" className="text-xs sm:text-sm">Company Size</Label>
                     <Select value={jobSize} onValueChange={setJobSize}>
-                      <SelectTrigger id="job-size">
+                      <SelectTrigger id="job-size" className="h-8 sm:h-10 text-xs sm:text-sm">
                         <SelectValue placeholder="Select company size" />
                       </SelectTrigger>
                       <SelectContent>
@@ -282,18 +286,18 @@ export default function JobRecommender() {
               <div className="flex justify-end">
                 <Button 
                   onClick={handleGenerateRecommendations}
-                  className="bg-[#4A90E2] hover:bg-opacity-90"
+                  className="bg-[#4A90E2] hover:bg-opacity-90 w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm"
                   disabled={generateRecommendations.isPending}
                 >
                   {generateRecommendations.isPending ? (
                     <>
-                      <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
+                      <span className="animate-spin mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 border-b-2 border-white rounded-full"></span>
                       Finding matches...
                     </>
                   ) : (
                     <>
                       Find Job Matches
-                      <Search className="ml-2 h-4 w-4" />
+                      <Search className="ml-1.5 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </>
                   )}
                 </Button>
@@ -304,8 +308,8 @@ export default function JobRecommender() {
           {step === "results" && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Your Job Matches</h2>
-                <p className="text-gray-600">
+                <h2 className="text-lg sm:text-xl font-semibold text-[#4A4A4A] mb-2">Your Job Matches</h2>
+                <p className="text-xs sm:text-sm text-gray-600">
                   {jobSource === 'ai-generated' ? (
                     <strong>These are AI-generated example job listings based on your criteria. The "Search This Job" button will take you to a job search page on the relevant job board where you can find real current openings.</strong>
                   ) : jobSource === 'mixed' ? (
@@ -342,76 +346,82 @@ export default function JobRecommender() {
                 {recommendations.map((job, index) => (
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
-                    <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
+                    <div className="absolute top-2 right-2 flex flex-col gap-1 items-end max-w-[120px] sm:max-w-[150px] md:max-w-[180px] z-10">
                       {job.source && job.source.includes("AI-Generated") ? (
                         <>
-                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs sm:text-sm w-full justify-center">
                             AI-Generated
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-xs bg-white mt-1">
+                            <Badge variant="outline" className="text-xs bg-white mt-1 w-full justify-center">
                               {job.source.replace(" (AI-Generated)", "")}
                             </Badge>
                           )}
                         </>
                       ) : (
                         <>
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-xs sm:text-sm w-full justify-center">
                             Real Listing
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-xs bg-white mt-1 block">
+                            <Badge variant="outline" className="text-xs bg-white mt-1 block w-full justify-center">
                               {job.source}
                             </Badge>
                           )}
                         </>
                       )}
                     </div>
-                    <CardContent className="p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <h3 className="font-semibold text-[#4A4A4A] text-lg">{job.title}</h3>
-                          <div className="flex items-center text-gray-500 text-sm mt-1">
-                            <Building className="h-4 w-4 mr-1" />
-                            <span>{job.company}</span>
-                            <span className="mx-2">•</span>
-                            <MapPin className="h-4 w-4 mr-1" />
-                            <span>{job.location}</span>
+                    <CardContent className="p-3 sm:p-4">
+                      <div className="flex flex-col sm:flex-row justify-between items-start mb-2 gap-2">
+                        <div className="pr-12 sm:pr-0">
+                          <h3 className="font-semibold text-[#4A4A4A] text-md sm:text-lg">{job.title}</h3>
+                          <div className="flex flex-col sm:flex-row sm:items-center text-gray-500 text-xs sm:text-sm mt-1 gap-1 sm:gap-0">
+                            <div className="flex items-center">
+                              <Building className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                              <span>{job.company}</span>
+                            </div>
+                            <span className="hidden sm:inline mx-2">•</span>
+                            <div className="flex items-center">
+                              <MapPin className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                              <span>{job.location}</span>
+                            </div>
                             {job.datePosted && (
                               <>
-                                <span className="mx-2">•</span>
-                                <Calendar className="h-4 w-4 mr-1" />
-                                <span>Posted {job.datePosted}</span>
+                                <span className="hidden sm:inline mx-2">•</span>
+                                <div className="flex items-center">
+                                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                                  <span>Posted {job.datePosted}</span>
+                                </div>
                               </>
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center">
-                          <span className={`font-bold text-lg ${getMatchScoreColor(job.matchScore)}`}>
+                        <div className="flex items-center absolute top-4 right-2 sm:static">
+                          <span className={`font-bold text-md sm:text-lg ${getMatchScoreColor(job.matchScore)}`}>
                             {job.matchScore}%
                           </span>
-                          <span className="text-sm text-gray-500 ml-1">match</span>
+                          <span className="text-xs sm:text-sm text-gray-500 ml-1">match</span>
                         </div>
                       </div>
                       
-                      <p className="text-sm text-gray-600 my-4">{job.description}</p>
+                      <p className="text-xs sm:text-sm text-gray-600 my-3 sm:my-4">{job.description}</p>
                       
-                      <div className="flex flex-wrap gap-2 mb-4">
+                      <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3 sm:mb-4">
                         {skills.split(",").slice(0, 3).map((skill, i) => (
-                          <Badge key={i} variant="outline" className="bg-gray-50">
+                          <Badge key={i} variant="outline" className="bg-gray-50 text-xs">
                             {skill.trim()}
                           </Badge>
                         ))}
                       </div>
                       
-                      <div className="flex justify-between items-center mt-2">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mt-2">
                         <div className="flex items-center">
-                          <Star className="h-4 w-4 text-amber-500 mr-1" />
-                          <span className="text-sm text-gray-500">Top skills match</span>
+                          <Star className="h-3 w-3 sm:h-4 sm:w-4 text-amber-500 mr-1" />
+                          <span className="text-xs sm:text-sm text-gray-500">Top skills match</span>
                         </div>
                         <Button 
                           size="sm" 
-                          className={`${job.source && job.source.includes("AI-Generated") ? 'bg-blue-500' : 'bg-green-600'} hover:bg-opacity-90`}
+                          className={`${job.source && job.source.includes("AI-Generated") ? 'bg-blue-500' : 'bg-green-600'} hover:bg-opacity-90 w-full sm:w-auto text-xs sm:text-sm`}
                           onClick={() => {
                             if (job.url) {
                               try {
@@ -480,11 +490,17 @@ export default function JobRecommender() {
                 ))}
               </div>
 
-              <div className="flex justify-between mt-8">
-                <Button variant="outline" onClick={handleReset}>
+              <div className="flex flex-col sm:flex-row sm:justify-between gap-3 sm:gap-0 mt-6 sm:mt-8">
+                <Button 
+                  variant="outline" 
+                  onClick={handleReset}
+                  className="text-xs sm:text-sm h-9 sm:h-10 order-2 sm:order-1"
+                >
                   Refine Search
                 </Button>
-                <Button className="bg-[#4A90E2] hover:bg-opacity-90">
+                <Button 
+                  className="bg-[#4A90E2] hover:bg-opacity-90 text-xs sm:text-sm h-9 sm:h-10 order-1 sm:order-2"
+                >
                   Save Results
                 </Button>
               </div>
