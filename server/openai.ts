@@ -16,6 +16,10 @@ export const getOpenAI = () => {
   
   return new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
+    organization: "org-NgL7NRAOPpqIVT8vZBCPTrB4",
+    defaultHeaders: {
+      "OpenAI-Project": "proj_r5Rq0bHRPf8MEK4Z1HdYacMY"
+    }
   });
 };
 
