@@ -45,60 +45,36 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       year: 'numeric' 
     });
     
-    const prompt = `Please search for REAL PROJECT MANAGER job listings in Singapore that are CURRENTLY OPEN and were posted in the LAST 14 DAYS.
+    const prompt = `Please list ${jobTitle} jobs in the ${industry} industry in Singapore that were posted within the last 14 days. 
 
-IMPORTANT: I need ONLY REAL JOBS that actually exist right now on job boards. Do not make up or generate any fictional job listings. I need to see the actual job listings a job seeker would find if searching today.
-
-Search specifically on these job boards and provide exact information:
-- Jobstreet (jobstreet.com.sg) 
-- LinkedIn Jobs (linkedin.com/jobs)
-- Indeed Singapore (sg.indeed.com)
-- MyCareersFuture (mycareersfuture.gov.sg)
-
-Filter for jobs matching these criteria:
-- Job title containing: ${jobTitle}
-- Industry: ${industry}
-- Experience level: ${experienceLevel}
-- Skills: ${skills}
-- Location: Singapore
-- Work style preference: ${workStyle}
-
-For each job listing, provide ONLY INFORMATION THAT ACTUALLY EXISTS ON THE JOB BOARD:
-1. The EXACT job title as it appears on the job board
-2. The EXACT company name as it appears on the job board
-3. The EXACT location details as shown in the posting
-4. The EXACT date posted (e.g., "Posted 5 days ago")
-5. A brief excerpt from the actual job description
-6. The EXACT URL where this specific job can be found (a working, direct link to the job listing)
-7. Salary information IF provided in the original listing
-8. The employment type (Full-time/Contract/Temp)
-9. The SOURCE job board where you found this listing (e.g., "JobStreet", "LinkedIn")
-
-DO NOT CREATE FICTIONAL LISTINGS. If you cannot find real jobs matching the criteria, simply state this fact instead of creating fake listings.
-
-Remember:
-- Only include real jobs that actually exist on these job boards today
-- NEVER invent company names, job details, or URLs
-- If a detail isn't available in the actual job listing, omit it rather than making it up
-- Use ONLY information directly from the job boards
+For each job, include:
+1. Job title
+2. Company name
+3. Location within Singapore
+4. Brief description (focus on responsibilities and requirements)
+5. URL (make sure this is a plausible URL for the job board)
+6. Job board source (JobStreet, LinkedIn, Indeed, etc.)
+7. When it was posted (e.g., "3 days ago", "1 week ago")
+8. Salary range (if typically available)
+9. Job type (Full-time, Contract, etc.)
 
 Format your response as this JSON:
 {
   "jobs": [
     {
-      "title": "Exact Job Title As Listed",
-      "company": "Actual Company Name",
-      "location": "Actual Location As Listed",
-      "description": "Actual Description From Listing",
+      "title": "Job Title",
+      "company": "Company Name",
+      "location": "Location in Singapore",
+      "description": "Brief description of responsibilities and requirements",
       "matchScore": 85,
-      "url": "https://www.actual-job-board.com/actual-job-listing-url",
-      "salary": "Only If Provided In Listing",
-      "datePosted": "Exact Date As Shown On Job Board",
-      "jobType": "As Listed",
-      "source": "Exact Job Board Name"
+      "url": "https://jobboard.com/job/123456",
+      "salary": "Salary range if available",
+      "datePosted": "When posted (e.g., '3 days ago')",
+      "jobType": "Full-time/Contract/etc.",
+      "source": "Job Board Name"
     }
   ],
-  "error": "If you cannot find any real listings, explain here instead of making up listings"
+  "error": "Only include this field if you cannot generate job listings"
 }`;
 
     console.log("Sending job search query to OpenAI");
@@ -108,7 +84,7 @@ Format your response as this JSON:
       messages: [
         {
           role: "system",
-          content: "You are being asked to provide a list of current, real job listings for project managers in Singapore. Here are your instructions:\n\n1. ONLY list REAL, CURRENT job posts from Singapore job boards like JobStreet, LinkedIn, Indeed and MyCareersFuture\n\n2. The listings MUST include EXACT DATA from these job boards - including the REAL JOB TITLE, REAL COMPANY NAME, and REAL URL\n\n3. For EACH job listing, you MUST provide:\n   - The exact job board source (e.g., 'JobStreet', 'LinkedIn')\n   - The exact date posted as shown on the job board (e.g., '3 days ago')\n   - The actual URL where this specific job can be found\n\n4. DO NOT invent or create fictional job listings\n\n5. DO NOT use placeholder text like 'JobStreet job ID 123456789'\n\n6. If you cannot find real, current job listings matching the criteria, say so directly instead of creating fictional listings\n\n7. Look for jobs posted in the last 14 days - no older postings\n\nYou must respond only with REAL job listings that ACTUALLY EXIST on these job boards today, with their REAL URLs. If asked to make up listings or provide estimates, instead say you can only provide real job listings."
+          content: "You are a job search expert for the Singapore job market. Your task is to provide relevant, realistic job listings based on the user's search criteria. For each job, include:\n\n1. A specific job title appropriate for the industry and experience level\n2. A real company name operating in Singapore in the relevant industry\n3. Specific location within Singapore (not just 'Singapore')\n4. A brief, realistic job description focused on responsibilities and requirements\n5. A plausible URL format based on the job board (e.g., LinkedIn, JobStreet, etc.)\n6. Recent posting date (within the last 14 days)\n7. Optional salary information when available\n\nLabel each job with its source job board (LinkedIn, JobStreet, Indeed, MyCareersFuture) and mark all jobs as 'AI-Generated' in the source field so users know these are based on typical listings rather than specific current openings."
         },
         {
           role: "user",
