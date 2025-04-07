@@ -3,7 +3,7 @@ import * as cheerio from 'cheerio';
 import { z } from "zod";
 import { jobRecommendationSchema, JobMatch } from './jobSearchService';
 import { getOpenAI } from './openai';
-import { fetchRealJobListings } from './serpApiService';
+import { fetchRealJobListings } from './serperService';
 
 // Adapts the existing JobMatch interface to work with example job listings
 // This maintains compatibility with the frontend
@@ -231,22 +231,22 @@ export async function scrapeJobListings(
       mapExperienceLevel(criteria.experience || '')
     ].filter(Boolean).join(' ');
 
-    // First, try to fetch real job listings using SerpAPI
+    // First, try to fetch real job listings using Serper.dev
     try {
-      console.log("Attempting to fetch real job listings via SerpAPI...");
+      console.log("Attempting to fetch real job listings via Serper.dev...");
       console.log("Search criteria:", JSON.stringify(criteria));
-      const serpApiJobListings = await fetchRealJobListings(criteria);
+      const serperJobListings = await fetchRealJobListings(criteria);
       
-      if (serpApiJobListings && serpApiJobListings.length > 0) {
-        console.log(`Successfully fetched ${serpApiJobListings.length} real job listings via SerpAPI`);
-        console.log("Sample listing:", JSON.stringify(serpApiJobListings[0]));
-        return serpApiJobListings;
+      if (serperJobListings && serperJobListings.length > 0) {
+        console.log(`Successfully fetched ${serperJobListings.length} real job listings via Serper.dev`);
+        console.log("Sample listing:", JSON.stringify(serperJobListings[0]));
+        return serperJobListings;
       } else {
-        console.log("SerpAPI returned 0 job listings, will use OpenAI fallback");
+        console.log("Serper.dev returned 0 job listings, will use OpenAI fallback");
       }
-    } catch (serpApiError: any) {
-      console.error("Error getting jobs via SerpAPI:", serpApiError);
-      console.error("Error details:", serpApiError.message);
+    } catch (serperError: any) {
+      console.error("Error getting jobs via Serper.dev:", serperError);
+      console.error("Error details:", serperError.message);
       console.log("Falling back to OpenAI job generation...");
     }
     
