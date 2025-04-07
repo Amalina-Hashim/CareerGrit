@@ -349,7 +349,7 @@ export default function JobRecommender() {
                             AI-Generated
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-xs bg-white">
+                            <Badge variant="outline" className="text-xs bg-white mt-1">
                               {job.source.replace(" (AI-Generated)", "")}
                             </Badge>
                           )}
@@ -360,7 +360,7 @@ export default function JobRecommender() {
                             Real Listing
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-xs bg-white">
+                            <Badge variant="outline" className="text-xs bg-white mt-1 block">
                               {job.source}
                             </Badge>
                           )}
