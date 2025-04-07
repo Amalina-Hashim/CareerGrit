@@ -320,24 +320,24 @@ export default function JobRecommender() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2 mb-4">
-                <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-4">
+                <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs justify-center sm:justify-start">
                   {experience === "entry" ? "Entry Level" : experience === "mid" ? "Mid Level" : experience === "senior" ? "Senior Level" : "Executive"}
                 </Badge>
-                <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+                <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-xs justify-center sm:justify-start">
                   {industry.charAt(0).toUpperCase() + industry.slice(1)}
                 </Badge>
                 {location && (
-                  <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">
+                  <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200 text-xs justify-center sm:justify-start">
                     {location}
                   </Badge>
                 )}
                 {remote && (
-                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-200">
+                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-200 text-xs justify-center sm:justify-start">
                     Remote
                   </Badge>
                 )}
-                <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">
+                <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200 text-xs justify-center sm:justify-start">
                   S${salary[0].toLocaleString()}
                 </Badge>
               </div>
@@ -346,25 +346,25 @@ export default function JobRecommender() {
                 {recommendations.map((job, index) => (
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
-                    <div className="absolute top-2 right-2 flex flex-col gap-1 items-end max-w-[120px] sm:max-w-[150px] md:max-w-[180px] z-10">
+                    <div className="absolute top-2 right-2 flex flex-col gap-1 items-end max-w-[90px] xs:max-w-[100px] sm:max-w-[120px] z-10">
                       {job.source && job.source.includes("AI-Generated") ? (
                         <>
-                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs sm:text-sm w-full justify-center">
+                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto">
                             AI-Generated
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-xs bg-white mt-1 w-full justify-center">
+                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto">
                               {job.source.replace(" (AI-Generated)", "")}
                             </Badge>
                           )}
                         </>
                       ) : (
                         <>
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-xs sm:text-sm w-full justify-center">
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto">
                             Real Listing
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-xs bg-white mt-1 block w-full justify-center">
+                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto">
                               {job.source}
                             </Badge>
                           )}
@@ -373,8 +373,8 @@ export default function JobRecommender() {
                     </div>
                     <CardContent className="p-3 sm:p-4">
                       <div className="flex flex-col sm:flex-row justify-between items-start mb-2 gap-2">
-                        <div className="pr-12 sm:pr-0">
-                          <h3 className="font-semibold text-[#4A4A4A] text-md sm:text-lg">{job.title}</h3>
+                        <div className="pr-20 xs:pr-16 sm:pr-0 w-full">
+                          <h3 className="font-semibold text-[#4A4A4A] text-sm xs:text-md sm:text-lg pr-8 xs:pr-0">{job.title}</h3>
                           <div className="flex flex-col sm:flex-row sm:items-center text-gray-500 text-xs sm:text-sm mt-1 gap-1 sm:gap-0">
                             <div className="flex items-center">
                               <Building className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
@@ -396,11 +396,11 @@ export default function JobRecommender() {
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center absolute top-4 right-2 sm:static">
-                          <span className={`font-bold text-md sm:text-lg ${getMatchScoreColor(job.matchScore)}`}>
+                        <div className="flex items-center absolute top-3 right-3 sm:static">
+                          <span className={`font-bold text-sm xs:text-md sm:text-lg ${getMatchScoreColor(job.matchScore)}`}>
                             {job.matchScore}%
                           </span>
-                          <span className="text-xs sm:text-sm text-gray-500 ml-1">match</span>
+                          <span className="text-[10px] xs:text-xs sm:text-sm text-gray-500 ml-0.5 xs:ml-1">match</span>
                         </div>
                       </div>
                       
