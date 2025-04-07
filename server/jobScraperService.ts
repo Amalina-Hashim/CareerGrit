@@ -125,8 +125,16 @@ Format your response as this JSON:
       return [];
     }
 
+    // Log the full response for debugging
+    console.log("Full response from OpenAI:", responseContent);
+
     try {
       const parsedResponse = JSON.parse(responseContent);
+      
+      // Log any error message that might be returned
+      if (parsedResponse.error) {
+        console.log("OpenAI returned an error message:", parsedResponse.error);
+      }
       
       if (!parsedResponse.jobs || !Array.isArray(parsedResponse.jobs)) {
         console.error("Invalid response format from OpenAI:", parsedResponse);
@@ -143,7 +151,7 @@ Format your response as this JSON:
         return job.title && job.company && job.description;
       });
       
-      console.log(`Filtering jobs: ${parsedResponse.jobs.length} total, ${validJobs.length} within last 14 days`);
+      console.log(`Filtering jobs: ${parsedResponse.jobs.length} total, ${validJobs.length} valid jobs`);
       
       return validJobs.map((job: any) => {
         // Ensure we have a valid job URL from the job listing

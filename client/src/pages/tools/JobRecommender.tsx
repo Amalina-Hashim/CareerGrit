@@ -29,7 +29,7 @@ interface JobRecommendation {
 
 interface JobResponse {
   jobs: JobRecommendation[];
-  source?: 'ai-generated' | 'scraped';
+  source?: 'ai-generated' | 'scraped' | 'mixed';
   message?: string;
 }
 
@@ -46,7 +46,7 @@ export default function JobRecommender() {
   const [workStyle, setWorkStyle] = useState("hybrid");
   const [jobSize, setJobSize] = useState("any");
   const [recommendations, setRecommendations] = useState<JobRecommendation[]>([]);
-  const [jobSource, setJobSource] = useState<'ai-generated' | 'scraped' | undefined>(undefined);
+  const [jobSource, setJobSource] = useState<'ai-generated' | 'scraped' | 'mixed' | undefined>(undefined);
 
   // Generate job recommendations mutation
   const generateRecommendations = useMutation({
@@ -58,24 +58,37 @@ export default function JobRecommender() {
       });
     },
     onSuccess: (data: JobResponse) => {
-      setRecommendations(data.jobs || []);
-      setJobSource(data.source);
-      setStep("results");
+      const jobs = data.jobs || [];
+      setRecommendations(jobs);
       
-      // Show custom toast based on data source
-      if (data.source === 'ai-generated') {
+      // Check if all jobs have source "AI-Generated"
+      const hasOnlyAiGeneratedJobs = jobs.length > 0 && jobs.every(job => job.source === "AI-Generated");
+      const hasSomeAiGeneratedJobs = jobs.some(job => job.source === "AI-Generated");
+      
+      if (hasOnlyAiGeneratedJobs) {
+        setJobSource('ai-generated');
         toast({
-          title: "AI Job Suggestions Ready",
-          description: data.message || "We've generated some AI-based job suggestions to help guide your search.",
+          title: "AI Job Suggestions Only",
+          description: "We couldn't find real job listings that match your criteria, so we've generated some example jobs to help guide your search.",
+          variant: "default",
+        });
+      } else if (hasSomeAiGeneratedJobs) {
+        setJobSource('mixed');
+        toast({
+          title: "Mixed Job Recommendations",
+          description: "We found some real job listings and added AI-generated suggestions. Check the source badge on each listing.",
           variant: "default",
         });
       } else {
+        setJobSource('scraped');
         toast({
           title: "Job Recommendations Ready",
           description: "We've found real job listings that match your profile.",
           variant: "default",
         });
       }
+      
+      setStep("results");
     },
     onError: (error) => {
       toast({
@@ -295,6 +308,8 @@ export default function JobRecommender() {
                 <p className="text-gray-600">
                   {jobSource === 'ai-generated' ? (
                     <>Based on your profile, our AI has generated {recommendations.length} example job matches that align with your skills and preferences. These are AI-generated suggestions to help you understand what kinds of positions to look for.</>
+                  ) : jobSource === 'mixed' ? (
+                    <>We've found a mix of real job listings and AI-generated suggestions. Check the badge on each listing to see its source. AI-generated listings are marked in blue.</>
                   ) : (
                     <>We've found {recommendations.length} real job listings that match your profile from various job boards. Click on any job to view the full listing.</>
                   )}
@@ -328,17 +343,21 @@ export default function JobRecommender() {
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
                     <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
-                      {jobSource && (
-                        <Badge className={jobSource === 'ai-generated' 
-                          ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' 
-                          : 'bg-green-100 text-green-800 hover:bg-green-200'}>
-                          {jobSource === 'ai-generated' ? 'AI-Generated' : 'Real Listing'}
+                      {job.source === "AI-Generated" ? (
+                        <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                          AI-Generated
                         </Badge>
-                      )}
-                      {job.source && jobSource === 'scraped' && (
-                        <Badge variant="outline" className="text-xs bg-white">
-                          {job.source}
-                        </Badge>
+                      ) : (
+                        <>
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+                            Real Listing
+                          </Badge>
+                          {job.source && (
+                            <Badge variant="outline" className="text-xs bg-white">
+                              {job.source}
+                            </Badge>
+                          )}
+                        </>
                       )}
                     </div>
                     <CardContent className="p-4">
