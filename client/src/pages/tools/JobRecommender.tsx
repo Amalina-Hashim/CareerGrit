@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Briefcase, Building, MapPin, ArrowRight, Star, ExternalLink } from "lucide-react";
+import { Search, Briefcase, Building, MapPin, ArrowRight, Star, ExternalLink, Calendar } from "lucide-react";
 
 interface JobRecommendation {
   title: string;
@@ -345,6 +345,13 @@ export default function JobRecommender() {
                             <span className="mx-2">•</span>
                             <MapPin className="h-4 w-4 mr-1" />
                             <span>{job.location}</span>
+                            {job.datePosted && (
+                              <>
+                                <span className="mx-2">•</span>
+                                <Calendar className="h-4 w-4 mr-1" />
+                                <span>Posted {job.datePosted}</span>
+                              </>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center">
@@ -375,13 +382,34 @@ export default function JobRecommender() {
                           className="bg-[#4A90E2] hover:bg-opacity-90"
                           onClick={() => {
                             if (job.url) {
-                              // For any job listing with URL (AI-generated or scraped)
-                              window.open(job.url, '_blank', 'noopener,noreferrer');
+                              try {
+                                // Create a temporary link element to validate URL
+                                const link = document.createElement('a');
+                                link.href = job.url;
+                                
+                                // Check if URL has a valid protocol
+                                if (!link.protocol || !['http:', 'https:'].includes(link.protocol)) {
+                                  // Fix URL if it doesn't have a protocol
+                                  link.href = 'https://' + job.url.replace(/^(https?:\/\/)?/, '');
+                                }
+                                
+                                // Open in new tab with security attributes
+                                window.open(link.href, '_blank', 'noopener,noreferrer');
+                                
+                                // Track click for analytics
+                                console.log('Job link clicked:', job.title, 'at company:', job.company);
+                              } catch (error) {
+                                toast({
+                                  title: "Invalid Job Link",
+                                  description: "There was an issue with this job link. Please try searching for this company directly.",
+                                  variant: "destructive",
+                                });
+                              }
                             } else {
                               // For job listings without URLs
                               toast({
                                 title: "Missing Job Link",
-                                description: "The direct link to this job listing is not available.",
+                                description: "The direct link to this job listing is not available. Try searching for the company directly.",
                                 variant: "default",
                               });
                             }
