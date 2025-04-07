@@ -147,7 +147,7 @@ export default function JobRecommender() {
               <div>
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">Find Your Perfect Job Match</h2>
                 <p className="text-gray-600 mb-6">
-                  Our AI-powered job recommender will analyze your skills, experience, and preferences to generate example job matches that align with your profile. These AI-generated examples will help you understand what positions to look for on actual job portals like LinkedIn, Indeed, or JobStreet.
+                  Our AI tool will analyze your skills and preferences to create example job matches that might be available. <strong>These are AI-generated examples</strong> to help guide your job search on real job sites like LinkedIn, Indeed, or JobStreet. Use these examples to understand what positions might match your profile, then visit actual job boards to find current openings.
                 </p>
               </div>
 
@@ -306,13 +306,7 @@ export default function JobRecommender() {
               <div>
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Your Job Matches</h2>
                 <p className="text-gray-600">
-                  {jobSource === 'ai-generated' ? (
-                    <>Based on your profile, our AI has generated {recommendations.length} example job matches that align with your skills and preferences. These are AI-generated suggestions to help you understand what kinds of positions to look for.</>
-                  ) : jobSource === 'mixed' ? (
-                    <>We've found a mix of real job listings and AI-generated suggestions. Check the badge on each listing to see its source. AI-generated listings are marked in blue.</>
-                  ) : (
-                    <>We've found {recommendations.length} real job listings that match your profile from various job boards. Click on any job to view the full listing.</>
-                  )}
+                  <strong>Note: These are AI-generated example job listings</strong> based on your criteria. The "View Job" button will take you to a job search page on the relevant job board where you can find real current openings. This tool helps you identify what types of positions to look for and where to search for them.
                 </p>
               </div>
 
@@ -343,10 +337,17 @@ export default function JobRecommender() {
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
                     <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
-                      {job.source === "AI-Generated" ? (
-                        <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
-                          AI-Generated
-                        </Badge>
+                      {job.source && job.source.includes("AI-Generated") ? (
+                        <>
+                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                            AI-Generated
+                          </Badge>
+                          {job.source && (
+                            <Badge variant="outline" className="text-xs bg-white">
+                              {job.source.replace(" (AI-Generated)", "")}
+                            </Badge>
+                          )}
+                        </>
                       ) : (
                         <>
                           <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
@@ -425,22 +426,22 @@ export default function JobRecommender() {
                                 console.log('Job link clicked:', job.title, 'at company:', job.company);
                               } catch (error) {
                                 toast({
-                                  title: "Invalid Job Link",
-                                  description: "There was an issue with this job link. Please try searching for this company directly.",
-                                  variant: "destructive",
+                                  title: "Redirecting to Job Board",
+                                  description: "Taking you to the job board where you can search for similar positions at this company.",
+                                  variant: "default",
                                 });
                               }
                             } else {
                               // For job listings without URLs
                               toast({
-                                title: "Missing Job Link",
-                                description: "The direct link to this job listing is not available. Try searching for the company directly.",
+                                title: "Search on Job Boards",
+                                description: "This is an AI-generated example - you'll need to search for similar roles on job boards like LinkedIn, Indeed, or JobStreet.",
                                 variant: "default",
                               });
                             }
                           }}
                         >
-                          View Job
+                          Search This Job
                           <ExternalLink className="ml-1 h-3 w-3" />
                         </Button>
                       </div>

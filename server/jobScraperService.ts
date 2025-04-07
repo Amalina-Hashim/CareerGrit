@@ -4,14 +4,15 @@ import { z } from "zod";
 import { jobRecommendationSchema, JobMatch } from './jobSearchService';
 import { getOpenAI } from './openai';
 
-// Adapts the existing JobMatch interface to work with real job listings
+// Adapts the existing JobMatch interface to work with example job listings
 // This maintains compatibility with the frontend
 
 /**
- * Use OpenAI to perform real-time job searches by generating realistic and current job listings
- * based on the user's criteria
+ * Use OpenAI to generate example job listings based on the user's criteria
+ * These are AI-generated examples to help users understand what kinds of positions
+ * might be available and where to search for them on actual job boards
  */
-async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendationSchema>): Promise<JobMatch[]> {
+async function generateExampleJobListings(criteria: z.infer<typeof jobRecommendationSchema>): Promise<JobMatch[]> {
   try {
     const openai = getOpenAI();
     
@@ -84,7 +85,7 @@ Format your response as this JSON:
       messages: [
         {
           role: "system",
-          content: "You are a job search expert for the Singapore job market. Your task is to provide relevant, realistic job listings based on the user's search criteria. For each job, include:\n\n1. A specific job title appropriate for the industry and experience level\n2. A real company name operating in Singapore in the relevant industry\n3. Specific location within Singapore (not just 'Singapore')\n4. A brief, realistic job description focused on responsibilities and requirements\n5. A plausible URL format based on the job board (e.g., LinkedIn, JobStreet, etc.)\n6. Recent posting date (within the last 14 days)\n7. Optional salary information when available\n\nLabel each job with its source job board (LinkedIn, JobStreet, Indeed, MyCareersFuture) and mark all jobs as 'AI-Generated' in the source field so users know these are based on typical listings rather than specific current openings."
+          content: "You are a job search expert for the Singapore job market. Your task is to provide EXAMPLE job listings based on the user's criteria. Create EXAMPLES that would be similar to real jobs, but always make it clear these are AI-generated examples. For each example job, include:\n\n1. A specific job title appropriate for the industry and experience level\n2. A real company name operating in Singapore in the relevant industry\n3. Specific location within Singapore (not just 'Singapore')\n4. A brief, realistic job description focused on responsibilities and requirements\n5. A plausible URL format that leads to the general job board (NOT a specific job listing)\n6. A generic posting date (like 'Recently posted' or '2 days ago')\n7. Optional salary information that's realistic for Singapore\n\nEach job's source field MUST include 'AI-Generated' (e.g., 'LinkedIn (AI-Generated)') to ensure complete transparency that these are example listings to help users know what to search for, not actual current job openings."
         },
         {
           role: "user",
@@ -229,14 +230,14 @@ export async function scrapeJobListings(
       mapExperienceLevel(criteria.experience || '')
     ].filter(Boolean).join(' ');
 
-    // First, try to get real job listings using OpenAI
+    // First, try to get AI-generated example job listings using OpenAI
     try {
-      console.log("Attempting to fetch real job listings using OpenAI...");
+      console.log("Attempting to generate example job listings using OpenAI...");
       console.log("Search criteria:", JSON.stringify(criteria));
-      const aiJobListings = await fetchRealJobListingsViaAI(criteria);
+      const aiJobListings = await generateExampleJobListings(criteria);
       
       if (aiJobListings && aiJobListings.length > 0) {
-        console.log(`Successfully found ${aiJobListings.length} real job listings via OpenAI`);
+        console.log(`Successfully generated ${aiJobListings.length} example job listings via OpenAI`);
         console.log("Sample listing:", JSON.stringify(aiJobListings[0]));
         return aiJobListings;
       } else {

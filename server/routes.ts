@@ -1018,10 +1018,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           jobSize
         });
         
-        // Return scraped job results with source flag
+        // Check if all jobs have AI-Generated in their source
+        const allAiGenerated = jobs.length > 0 && jobs.every(job => job.source && job.source.includes('AI-Generated'));
+        const someAiGenerated = jobs.some(job => job.source && job.source.includes('AI-Generated'));
+        
+        // Return scraped job results with appropriate source flag
         res.json({ 
           jobs,
-          source: 'scraped'
+          source: allAiGenerated ? 'ai-generated' : someAiGenerated ? 'mixed' : 'scraped'
         });
       } catch (scrapeError) {
         console.error("Job scraping error:", scrapeError);
