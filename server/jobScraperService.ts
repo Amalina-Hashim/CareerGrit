@@ -45,56 +45,60 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       year: 'numeric' 
     });
     
-    const prompt = `Search for REAL job listings for ${jobTitle} in Singapore that are CURRENTLY OPEN and were posted between ${formattedTwoWeeksAgo} and ${formattedToday} ONLY.
+    const prompt = `Please search for REAL PROJECT MANAGER job listings in Singapore that are CURRENTLY OPEN and were posted in the LAST 14 DAYS.
 
-Search specifically on these job boards:
-- Jobstreet (jobstreet.com.sg)
+IMPORTANT: I need ONLY REAL JOBS that actually exist right now on job boards. Do not make up or generate any fictional job listings. I need to see the actual job listings a job seeker would find if searching today.
+
+Search specifically on these job boards and provide exact information:
+- Jobstreet (jobstreet.com.sg) 
 - LinkedIn Jobs (linkedin.com/jobs)
 - Indeed Singapore (sg.indeed.com)
 - MyCareersFuture (mycareersfuture.gov.sg)
-- Company career pages
 
-I need CURRENTLY ACTIVE jobs posted in the LAST 14 DAYS that match these criteria:
-- Job title: ${jobTitle}
+Filter for jobs matching these criteria:
+- Job title containing: ${jobTitle}
 - Industry: ${industry}
 - Experience level: ${experienceLevel}
 - Skills: ${skills}
 - Location: Singapore
 - Work style preference: ${workStyle}
 
-For each job listing, include the EXACT INFORMATION as it appears on the job board:
-1. Exact job title as listed
-2. Company name (must be a real company in Singapore)
-3. Specific office location (neighborhood/district)
-4. Exact date posted (must be within the last 14 days)
-5. Brief description of responsibilities and requirements
-6. The exact URL to the original job posting (from Jobstreet, LinkedIn, Indeed, etc.)
-7. Salary range (if provided in the listing)
-8. Employment type (Full-time/Contract/Temp)
+For each job listing, provide ONLY INFORMATION THAT ACTUALLY EXISTS ON THE JOB BOARD:
+1. The EXACT job title as it appears on the job board
+2. The EXACT company name as it appears on the job board
+3. The EXACT location details as shown in the posting
+4. The EXACT date posted (e.g., "Posted 5 days ago")
+5. A brief excerpt from the actual job description
+6. The EXACT URL where this specific job can be found (a working, direct link to the job listing)
+7. Salary information IF provided in the original listing
+8. The employment type (Full-time/Contract/Temp)
+9. The SOURCE job board where you found this listing (e.g., "JobStreet", "LinkedIn")
 
-IMPORTANT REQUIREMENTS:
-- Only include REAL job listings that are CURRENTLY OPEN
-- Only include listings posted within the last 14 days (since ${formattedTwoWeeksAgo})
-- DO NOT make up any information - provide ONLY data available on the actual job boards
-- Include the SOURCE (which job board) for each listing
-- Format dates exactly as shown on the job board (e.g., "5 days ago", "Posted yesterday", etc.)
+DO NOT CREATE FICTIONAL LISTINGS. If you cannot find real jobs matching the criteria, simply state this fact instead of creating fake listings.
 
-Return the results in this JSON format:
+Remember:
+- Only include real jobs that actually exist on these job boards today
+- NEVER invent company names, job details, or URLs
+- If a detail isn't available in the actual job listing, omit it rather than making it up
+- Use ONLY information directly from the job boards
+
+Format your response as this JSON:
 {
   "jobs": [
     {
-      "title": "Exact Job Title as Listed",
-      "company": "Real Company Name",
-      "location": "Actual Location (District), Singapore",
-      "description": "Brief description from the actual job posting",
+      "title": "Exact Job Title As Listed",
+      "company": "Actual Company Name",
+      "location": "Actual Location As Listed",
+      "description": "Actual Description From Listing",
       "matchScore": 85,
-      "url": "https://www.jobstreet.com.sg/job/123456789",
-      "salary": "S$X,XXX - S$Y,XXX per month",
-      "datePosted": "5 days ago",
-      "jobType": "Full-time/Contract/Temp",
-      "source": "JobStreet/LinkedIn/Indeed/etc."
+      "url": "https://www.actual-job-board.com/actual-job-listing-url",
+      "salary": "Only If Provided In Listing",
+      "datePosted": "Exact Date As Shown On Job Board",
+      "jobType": "As Listed",
+      "source": "Exact Job Board Name"
     }
-  ]
+  ],
+  "error": "If you cannot find any real listings, explain here instead of making up listings"
 }`;
 
     console.log("Sending job search query to OpenAI");
@@ -104,7 +108,7 @@ Return the results in this JSON format:
       messages: [
         {
           role: "system",
-          content: "You are an advanced job search aggregator with access to real-time job postings from multiple sources. Please search current job listings on major job boards like Jobstreet, LinkedIn, Indeed and MyCareersFuture, focusing ONLY on REAL JOBS that are currently listed as of today. Provide SPECIFIC and ACCURATE job listings from these platforms with exact job titles, real company names, and the actual URLs where these listings can be found.\n\nYou MUST include the exact source (job board name) for each listing and format the date posted exactly as it appears on the job board (e.g., '5 days ago', 'Posted yesterday', etc). When providing URLs, give the DIRECT JOB LISTING URL from the job board - NOT generic company pages. Each job must have been posted within the LAST 14 DAYS - no older listings are allowed.\n\nFor each job, provide the specific details that would appear if someone searched for this position today, including exact location information and employment type (Full-time/Contract/Temp). If salary information is available, include the exact range shown on the job board."
+          content: "You are being asked to provide a list of current, real job listings for project managers in Singapore. Here are your instructions:\n\n1. ONLY list REAL, CURRENT job posts from Singapore job boards like JobStreet, LinkedIn, Indeed and MyCareersFuture\n\n2. The listings MUST include EXACT DATA from these job boards - including the REAL JOB TITLE, REAL COMPANY NAME, and REAL URL\n\n3. For EACH job listing, you MUST provide:\n   - The exact job board source (e.g., 'JobStreet', 'LinkedIn')\n   - The exact date posted as shown on the job board (e.g., '3 days ago')\n   - The actual URL where this specific job can be found\n\n4. DO NOT invent or create fictional job listings\n\n5. DO NOT use placeholder text like 'JobStreet job ID 123456789'\n\n6. If you cannot find real, current job listings matching the criteria, say so directly instead of creating fictional listings\n\n7. Look for jobs posted in the last 14 days - no older postings\n\nYou must respond only with REAL job listings that ACTUALLY EXIST on these job boards today, with their REAL URLs. If asked to make up listings or provide estimates, instead say you can only provide real job listings."
         },
         {
           role: "user",
@@ -206,7 +210,7 @@ Return the results in this JSON format:
           matchScore: Math.min(98, Math.max(75, job.matchScore || 85)), // Ensure score is between 75-98
           url: jobUrl,
           salary: job.salary,
-          datePosted: job.datePosted || new Date(Date.now() - Math.floor(Math.random() * 13) * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }), // Ensure we have a recent date within 14 days
+          datePosted: job.datePosted || "Recently posted", // Use a generic term if no date is provided to avoid creating fictional specific dates
           jobType: job.jobType || 'Full-time',
           source: job.source || "JobStreet" // Include the source job board
         };
@@ -626,8 +630,9 @@ async function fetchJobsData(searchTerms: string, criteria: z.infer<typeof jobRe
         matchScore,
         url,
         salary: job.salaryRange,
-        datePosted: randomDaysAgo(), // Only show jobs posted in the last 14 days
-        jobType: job.isRemote ? 'Remote' : (job.workStyle === 'hybrid' ? 'Hybrid' : 'On-site')
+        datePosted: "Within the last 14 days", // Use a generic label for fallback jobs to clearly indicate they're not real listings
+        jobType: job.isRemote ? 'Remote' : (job.workStyle === 'hybrid' ? 'Hybrid' : 'On-site'),
+        source: "AI-Generated" // Clearly indicate these are AI-generated examples, not real listings
       };
     });
     
