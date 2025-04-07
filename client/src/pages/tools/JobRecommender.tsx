@@ -24,6 +24,7 @@ interface JobRecommendation {
   salary?: string;
   datePosted?: string;
   jobType?: string;
+  source?: string; // The job board source (JobStreet, LinkedIn, Indeed, etc.)
 }
 
 interface JobResponse {
@@ -326,15 +327,20 @@ export default function JobRecommender() {
                 {recommendations.map((job, index) => (
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
-                    {jobSource && (
-                      <div className="absolute top-2 right-2">
+                    <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
+                      {jobSource && (
                         <Badge className={jobSource === 'ai-generated' 
                           ? 'bg-blue-100 text-blue-800 hover:bg-blue-200' 
                           : 'bg-green-100 text-green-800 hover:bg-green-200'}>
                           {jobSource === 'ai-generated' ? 'AI-Generated' : 'Real Listing'}
                         </Badge>
-                      </div>
-                    )}
+                      )}
+                      {job.source && jobSource === 'scraped' && (
+                        <Badge variant="outline" className="text-xs bg-white">
+                          {job.source}
+                        </Badge>
+                      )}
+                    </div>
                     <CardContent className="p-4">
                       <div className="flex justify-between items-start mb-2">
                         <div>

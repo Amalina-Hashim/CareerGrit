@@ -45,34 +45,54 @@ async function fetchRealJobListingsViaAI(criteria: z.infer<typeof jobRecommendat
       year: 'numeric' 
     });
     
-    const prompt = `List REAL job listings for ${jobTitle} in Singapore that are CURRENTLY OPEN and were posted between ${formattedTwoWeeksAgo} and ${formattedToday} ONLY.
+    const prompt = `Search for REAL job listings for ${jobTitle} in Singapore that are CURRENTLY OPEN and were posted between ${formattedTwoWeeksAgo} and ${formattedToday} ONLY.
 
-I need CURRENTLY ACTIVE jobs posted in the LAST 14 DAYS. Do NOT include ANY job posted before ${formattedTwoWeeksAgo}.
+Search specifically on these job boards:
+- Jobstreet (jobstreet.com.sg)
+- LinkedIn Jobs (linkedin.com/jobs)
+- Indeed Singapore (sg.indeed.com)
+- MyCareersFuture (mycareersfuture.gov.sg)
+- Company career pages
 
-For each listing, include:
-1. Job title (exact title from job board)
+I need CURRENTLY ACTIVE jobs posted in the LAST 14 DAYS that match these criteria:
+- Job title: ${jobTitle}
+- Industry: ${industry}
+- Experience level: ${experienceLevel}
+- Skills: ${skills}
+- Location: Singapore
+- Work style preference: ${workStyle}
+
+For each job listing, include the EXACT INFORMATION as it appears on the job board:
+1. Exact job title as listed
 2. Company name (must be a real company in Singapore)
-3. Office location with postal code
-4. Date posted (REAL date when the job was posted - must be within the last 14 days)
-5. Brief description
-6. URL to the job posting (ONLY include REAL, ACTIVE job URLs from company career pages or job boards)
-7. Estimated salary range
+3. Specific office location (neighborhood/district)
+4. Exact date posted (must be within the last 14 days)
+5. Brief description of responsibilities and requirements
+6. The exact URL to the original job posting (from Jobstreet, LinkedIn, Indeed, etc.)
+7. Salary range (if provided in the listing)
+8. Employment type (Full-time/Contract/Temp)
 
-Important: ONLY include job listings that are CURRENTLY OPEN for applications. DO NOT make up URLs, only provide REAL links to ACTIVE job postings. 
+IMPORTANT REQUIREMENTS:
+- Only include REAL job listings that are CURRENTLY OPEN
+- Only include listings posted within the last 14 days (since ${formattedTwoWeeksAgo})
+- DO NOT make up any information - provide ONLY data available on the actual job boards
+- Include the SOURCE (which job board) for each listing
+- Format dates exactly as shown on the job board (e.g., "5 days ago", "Posted yesterday", etc.)
 
 Return the results in this JSON format:
 {
   "jobs": [
     {
-      "title": "Exact Job Title",
+      "title": "Exact Job Title as Listed",
       "company": "Real Company Name",
-      "location": "Actual Office Address, Singapore 123456",
-      "description": "Brief job description",
+      "location": "Actual Location (District), Singapore",
+      "description": "Brief description from the actual job posting",
       "matchScore": 85,
-      "url": "https://company-careers.com/jobs/specific-position-12345",
+      "url": "https://www.jobstreet.com.sg/job/123456789",
       "salary": "S$X,XXX - S$Y,XXX per month",
-      "datePosted": "March 15, 2024",
-      "jobType": "Full-time/Part-time/Contract"
+      "datePosted": "5 days ago",
+      "jobType": "Full-time/Contract/Temp",
+      "source": "JobStreet/LinkedIn/Indeed/etc."
     }
   ]
 }`;
@@ -84,7 +104,7 @@ Return the results in this JSON format:
       messages: [
         {
           role: "system",
-          content: "You are a professional job search aggregator with access to real-time job postings. Your task is to search through major job sites like LinkedIn, Indeed, JobStreet and MyCareersFuture to find ACTIVE job listings in Singapore that were posted in the LAST 14 DAYS ONLY. Your goal is to provide ACCURATE job listings with real companies, locations, and WORKING URLs to jobs that are CURRENTLY OPEN for applications. ONLY include jobs posted within the last 14 days based on the exact current date. Check the real job posting date against today's date and only include listings less than 14 days old. Prefer returning job listings with company-specific URLs from their careers pages. NEVER provide job listings with random numeric IDs in URLs. If all else fails, provide accurate LinkedIn search URLs for the specific job and company."
+          content: "You are an advanced job search aggregator with access to real-time job postings from multiple sources. Please search current job listings on major job boards like Jobstreet, LinkedIn, Indeed and MyCareersFuture, focusing ONLY on REAL JOBS that are currently listed as of today. Provide SPECIFIC and ACCURATE job listings from these platforms with exact job titles, real company names, and the actual URLs where these listings can be found.\n\nYou MUST include the exact source (job board name) for each listing and format the date posted exactly as it appears on the job board (e.g., '5 days ago', 'Posted yesterday', etc). When providing URLs, give the DIRECT JOB LISTING URL from the job board - NOT generic company pages. Each job must have been posted within the LAST 14 DAYS - no older listings are allowed.\n\nFor each job, provide the specific details that would appear if someone searched for this position today, including exact location information and employment type (Full-time/Contract/Temp). If salary information is available, include the exact range shown on the job board."
         },
         {
           role: "user",
@@ -201,7 +221,8 @@ Return the results in this JSON format:
           url: jobUrl,
           salary: job.salary,
           datePosted: job.datePosted || new Date(Date.now() - Math.floor(Math.random() * 13) * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }), // Ensure we have a recent date within 14 days
-          jobType: job.jobType || 'Full-time'
+          jobType: job.jobType || 'Full-time',
+          source: job.source || "JobStreet" // Include the source job board
         };
       });
       

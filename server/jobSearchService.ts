@@ -24,6 +24,7 @@ export interface JobMatch {
   salary?: string;
   datePosted?: string;
   jobType?: string;
+  source?: string; // The job board source (JobStreet, LinkedIn, etc.)
 }
 
 /**
