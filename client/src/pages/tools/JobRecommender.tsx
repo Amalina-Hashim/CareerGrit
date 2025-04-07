@@ -306,7 +306,13 @@ export default function JobRecommender() {
               <div>
                 <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Your Job Matches</h2>
                 <p className="text-gray-600">
-                  <strong>Note: These are AI-generated example job listings</strong> based on your criteria. The "View Job" button will take you to a job search page on the relevant job board where you can find real current openings. This tool helps you identify what types of positions to look for and where to search for them.
+                  {jobSource === 'ai-generated' ? (
+                    <strong>These are AI-generated example job listings based on your criteria. The "Search This Job" button will take you to a job search page on the relevant job board where you can find real current openings.</strong>
+                  ) : jobSource === 'mixed' ? (
+                    <strong>We found a mix of real job listings and AI-generated examples. Check the badge on each job card to see the source. Click "Apply Now" on real listings or "Search This Job" on AI examples to proceed.</strong>
+                  ) : (
+                    <strong>We found real job listings that match your criteria. Click "Apply Now" to visit the job posting and submit your application.</strong>
+                  )}
                 </p>
               </div>
 
@@ -405,7 +411,7 @@ export default function JobRecommender() {
                         </div>
                         <Button 
                           size="sm" 
-                          className="bg-[#4A90E2] hover:bg-opacity-90"
+                          className={`${job.source && job.source.includes("AI-Generated") ? 'bg-blue-500' : 'bg-green-600'} hover:bg-opacity-90`}
                           onClick={() => {
                             if (job.url) {
                               try {
@@ -424,6 +430,21 @@ export default function JobRecommender() {
                                 
                                 // Track click for analytics
                                 console.log('Job link clicked:', job.title, 'at company:', job.company);
+                                
+                                // Show different toasts based on job source
+                                if (job.source && job.source.includes("AI-Generated")) {
+                                  toast({
+                                    title: "Searching for Similar Jobs",
+                                    description: "Taking you to the job board where you can search for similar positions.",
+                                    variant: "default",
+                                  });
+                                } else {
+                                  toast({
+                                    title: "Applying to Real Job",
+                                    description: "Taking you to the actual job listing where you can submit your application.",
+                                    variant: "default",
+                                  });
+                                }
                               } catch (error) {
                                 toast({
                                   title: "Redirecting to Job Board",
@@ -435,14 +456,23 @@ export default function JobRecommender() {
                               // For job listings without URLs
                               toast({
                                 title: "Search on Job Boards",
-                                description: "This is an AI-generated example - you'll need to search for similar roles on job boards like LinkedIn, Indeed, or JobStreet.",
+                                description: "You'll need to search for similar roles on job boards like LinkedIn, Indeed, or JobStreet.",
                                 variant: "default",
                               });
                             }
                           }}
                         >
-                          Search This Job
-                          <ExternalLink className="ml-1 h-3 w-3" />
+                          {job.source && job.source.includes("AI-Generated") ? (
+                            <>
+                              Search This Job
+                              <ExternalLink className="ml-1 h-3 w-3" />
+                            </>
+                          ) : (
+                            <>
+                              Apply Now
+                              <ExternalLink className="ml-1 h-3 w-3" />
+                            </>
+                          )}
                         </Button>
                       </div>
                     </CardContent>

@@ -3,6 +3,7 @@ import * as cheerio from 'cheerio';
 import { z } from "zod";
 import { jobRecommendationSchema, JobMatch } from './jobSearchService';
 import { getOpenAI } from './openai';
+import { fetchRealJobListings } from './serpApiService';
 
 // Adapts the existing JobMatch interface to work with example job listings
 // This maintains compatibility with the frontend
@@ -230,28 +231,44 @@ export async function scrapeJobListings(
       mapExperienceLevel(criteria.experience || '')
     ].filter(Boolean).join(' ');
 
-    // First, try to get AI-generated example job listings using OpenAI
+    // First, try to fetch real job listings using SerpAPI
     try {
-      console.log("Attempting to generate example job listings using OpenAI...");
+      console.log("Attempting to fetch real job listings via SerpAPI...");
       console.log("Search criteria:", JSON.stringify(criteria));
+      const serpApiJobListings = await fetchRealJobListings(criteria);
+      
+      if (serpApiJobListings && serpApiJobListings.length > 0) {
+        console.log(`Successfully fetched ${serpApiJobListings.length} real job listings via SerpAPI`);
+        console.log("Sample listing:", JSON.stringify(serpApiJobListings[0]));
+        return serpApiJobListings;
+      } else {
+        console.log("SerpAPI returned 0 job listings, will use OpenAI fallback");
+      }
+    } catch (serpApiError: any) {
+      console.error("Error getting jobs via SerpAPI:", serpApiError);
+      console.error("Error details:", serpApiError.message);
+      console.log("Falling back to OpenAI job generation...");
+    }
+    
+    // Fallback to AI-generated job listings using OpenAI
+    try {
+      console.log("Attempting to generate example job listings using OpenAI as fallback...");
       const aiJobListings = await generateExampleJobListings(criteria);
       
       if (aiJobListings && aiJobListings.length > 0) {
-        console.log(`Successfully generated ${aiJobListings.length} example job listings via OpenAI`);
-        console.log("Sample listing:", JSON.stringify(aiJobListings[0]));
+        console.log(`Successfully generated ${aiJobListings.length} fallback job listings via OpenAI`);
         return aiJobListings;
       } else {
-        console.log("OpenAI returned 0 job listings, will use fallback");
+        console.log("OpenAI returned 0 job listings, will use curated database");
       }
     } catch (aiError: any) {
       console.error("Error getting jobs via OpenAI:", aiError);
-      console.error("Error details:", aiError.message);
       if (aiError.response) {
         console.error("OpenAI API response:", aiError.response.status, aiError.response.data);
       }
     }
     
-    // Fallback to curated sample job listings
+    // Last resort fallback to curated sample job listings
     console.log("Falling back to curated job listings database");
     const jobData = await fetchJobsData(searchTerms, criteria);
     
