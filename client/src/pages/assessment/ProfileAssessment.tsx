@@ -300,15 +300,7 @@ export default function ProfileAssessment() {
     form.setValue(field, newValues);
   };
 
-  // Toggle industry selection
-  const toggleIndustry = (industry: string) => {
-    const currentValue = form.getValues("preferredIndustries") || [];
-    const newValue = currentValue.includes(industry)
-      ? currentValue.filter(i => i !== industry)
-      : [...currentValue, industry];
-    
-    form.setValue("preferredIndustries", newValue, { shouldValidate: true });
-  };
+  // All industry selections now happen directly in the component
 
   // Steps for the multi-step form
   const formSteps = [
@@ -741,12 +733,26 @@ export default function ProfileAssessment() {
                                     ? "border-primary bg-primary/10"
                                     : "border-border hover:border-primary/50"
                                 }`}
-                                onClick={() => toggleIndustry(industry)}
+                                onClick={() => {
+                                  const currentValue = field.value || [];
+                                  const newValue = currentValue.includes(industry)
+                                    ? currentValue.filter(i => i !== industry)
+                                    : [...currentValue, industry];
+                                  
+                                  field.onChange(newValue);
+                                }}
                               >
                                 <div className="flex items-center gap-2">
                                   <Checkbox
-                                    checked={field.value?.includes(industry)}
-                                    onCheckedChange={() => toggleIndustry(industry)}
+                                    checked={field.value?.includes(industry) || false}
+                                    onCheckedChange={(checked) => {
+                                      const currentValue = field.value || [];
+                                      const newValue = checked 
+                                        ? [...currentValue, industry]
+                                        : currentValue.filter(i => i !== industry);
+                                      
+                                      field.onChange(newValue);
+                                    }}
                                     id={`industry-${industry}`}
                                   />
                                   <label
