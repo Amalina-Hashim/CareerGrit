@@ -724,46 +724,63 @@ export default function ProfileAssessment() {
                           <FormDescription>
                             Select industries you're interested in pursuing
                           </FormDescription>
-                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
-                            {industryOptions.map((industry) => (
-                              <div
-                                key={industry}
-                                className={`border rounded-md px-4 py-3 cursor-pointer transition-colors ${
-                                  field.value?.includes(industry)
-                                    ? "border-primary bg-primary/10"
-                                    : "border-border hover:border-primary/50"
-                                }`}
-                                onClick={() => {
-                                  const currentValue = field.value || [];
-                                  const newValue = currentValue.includes(industry)
-                                    ? currentValue.filter(i => i !== industry)
-                                    : [...currentValue, industry];
-                                  
-                                  field.onChange(newValue);
-                                }}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <Checkbox
-                                    checked={field.value?.includes(industry) || false}
-                                    onCheckedChange={(checked) => {
-                                      const currentValue = field.value || [];
-                                      const newValue = checked 
-                                        ? [...currentValue, industry]
-                                        : currentValue.filter(i => i !== industry);
-                                      
-                                      field.onChange(newValue);
-                                    }}
-                                    id={`industry-${industry}`}
-                                  />
-                                  <label
-                                    htmlFor={`industry-${industry}`}
-                                    className="text-sm font-medium cursor-pointer flex-1"
+                          <div className="mt-3">
+                            <Select
+                              onValueChange={(value) => {
+                                // Add selected industry if not already in the list
+                                if (value && !field.value?.includes(value)) {
+                                  const currentValues = field.value || [];
+                                  field.onChange([...currentValues, value]);
+                                }
+                              }}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select an industry to add" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {industryOptions
+                                  .filter(industry => !field.value?.includes(industry))
+                                  .map((industry) => (
+                                    <SelectItem key={industry} value={industry}>
+                                      {industry}
+                                    </SelectItem>
+                                  ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          
+                          {/* Display selected industries as badges */}
+                          <div className="mt-3">
+                            {field.value?.length ? (
+                              <div className="flex flex-wrap gap-2">
+                                {field.value.map((industry, idx) => (
+                                  <Badge
+                                    key={idx}
+                                    variant="secondary"
+                                    className="px-2 py-1 flex items-center gap-1"
                                   >
                                     {industry}
-                                  </label>
-                                </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const newValues = [...field.value];
+                                        newValues.splice(idx, 1);
+                                        field.onChange(newValues);
+                                      }}
+                                      className="ml-1 text-xs hover:text-destructive"
+                                    >
+                                      ×
+                                    </button>
+                                  </Badge>
+                                ))}
                               </div>
-                            ))}
+                            ) : (
+                              <p className="text-sm text-muted-foreground">
+                                No industries selected yet
+                              </p>
+                            )}
                           </div>
                           <FormMessage />
                         </FormItem>
