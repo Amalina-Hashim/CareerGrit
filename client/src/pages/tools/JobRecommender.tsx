@@ -349,22 +349,22 @@ export default function JobRecommender() {
                     <div className="absolute top-2 right-2 flex flex-col gap-1 items-end max-w-[90px] xs:max-w-[100px] sm:max-w-[120px] z-10">
                       {job.source && job.source.includes("AI-Generated") ? (
                         <>
-                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto">
+                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto relative">
                             AI-Generated
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto">
+                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto relative">
                               {job.source.replace(" (AI-Generated)", "")}
                             </Badge>
                           )}
                         </>
                       ) : (
                         <>
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto">
+                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto relative">
                             Real Listing
                           </Badge>
                           {job.source && (
-                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto">
+                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto relative">
                               {job.source}
                             </Badge>
                           )}

@@ -61,7 +61,7 @@ export default function AuthenticatedLayout({
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-[#F4F4F4]">
       {/* Mobile Header */}
-      <header className="bg-white shadow md:hidden p-4 flex justify-between items-center">
+      <header className="bg-white shadow md:hidden p-4 flex justify-between items-center z-50 relative">
         <div className="flex items-center">
           <div className="h-8 w-8 bg-[#4A90E2] rounded-md flex items-center justify-center text-white font-bold">
             CG
@@ -71,7 +71,7 @@ export default function AuthenticatedLayout({
         <Button 
           variant="ghost" 
           onClick={toggleSidebar}
-          className="text-[#4A4A4A]"
+          className="text-[#4A4A4A] z-20 relative"
         >
           <Menu className="h-6 w-6" />
         </Button>
