@@ -260,12 +260,15 @@ export default function ProfileAssessment() {
       return;
     }
     
-    // Submit the data with the original date object
-    // The backend should handle the date format conversion
-    submitProfileMutation.mutate({
+    // Convert Date object to ISO string format for API
+    const formattedData = {
       ...data,
-      yearsOfExperience: Number(data.yearsOfExperience)
-    });
+      yearsOfExperience: Number(data.yearsOfExperience),
+      preferredDate: data.preferredDate ? data.preferredDate.toISOString() : undefined
+    };
+    
+    // Submit the data
+    submitProfileMutation.mutate(formattedData);
   };
 
   // Add skills course to the list
@@ -299,15 +302,12 @@ export default function ProfileAssessment() {
 
   // Toggle industry selection
   const toggleIndustry = (industry: string) => {
-    const currentIndustries = form.getValues("preferredIndustries") || [];
-    if (currentIndustries.includes(industry)) {
-      form.setValue(
-        "preferredIndustries",
-        currentIndustries.filter((i) => i !== industry)
-      );
-    } else {
-      form.setValue("preferredIndustries", [...currentIndustries, industry]);
-    }
+    const currentValue = form.getValues("preferredIndustries") || [];
+    const newValue = currentValue.includes(industry)
+      ? currentValue.filter(i => i !== industry)
+      : [...currentValue, industry];
+    
+    form.setValue("preferredIndustries", newValue, { shouldValidate: true });
   };
 
   // Steps for the multi-step form
