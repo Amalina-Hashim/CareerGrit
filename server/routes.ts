@@ -20,7 +20,8 @@ import {
   insertUserAchievementSchema,
   insertCoachProfileSchema,
   insertAppointmentSchema,
-  insertUserInterviewSchema
+  insertUserInterviewSchema,
+  updateCoachAvailabilitySchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
@@ -685,6 +686,171 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Profile Assessment and Scheduling Routes
+  app.get("/api/users/:userId/profile", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      // Users can only access their own profile, coaches and admins can access any user's profile
+      if (req.user?.role === "user" && req.user.id !== userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const { profileAssessmentSchema, getUserProfile } = await import("./profileService");
+      const profile = await getUserProfile(userId);
+      
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      res.status(500).json({ message: "Failed to fetch user profile" });
+    }
+  });
+
+  app.post("/api/users/:userId/profile", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      // Users can only submit their own profile, admins can submit for any user
+      if (req.user?.role !== "admin" && req.user?.id !== userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const { profileAssessmentSchema, submitProfileAssessment } = await import("./profileService");
+      
+      // Validate assessment data
+      const validatedData = profileAssessmentSchema.parse({
+        ...req.body,
+        userId: userId
+      });
+      
+      const result = await submitProfileAssessment(validatedData);
+      res.status(201).json(result);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        res.status(400).json({ error: validationError.message });
+      } else {
+        console.error("Error submitting profile assessment:", error);
+        res.status(500).json({ message: "Failed to submit profile assessment" });
+      }
+    }
+  });
+
+  app.get("/api/profile-completion/:userId", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      // Users can only check their own profile completion, coaches and admins can check any user
+      if (req.user?.role === "user" && req.user?.id !== userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const { hasCompletedProfileAssessment } = await import("./profileService");
+      const isCompleted = await hasCompletedProfileAssessment(userId);
+      
+      res.json({ completed: isCompleted });
+    } catch (error) {
+      console.error("Error checking profile completion:", error);
+      res.status(500).json({ message: "Failed to check profile completion" });
+    }
+  });
+
+  // Advanced Scheduling Routes
+  app.get("/api/coaches/available-slots", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const date = req.query.date as string;
+      
+      if (!date || !date.match(/^\d{4}-\d{2}-\d{2}$/)) {
+        return res.status(400).json({ message: "Invalid date format. Use YYYY-MM-DD" });
+      }
+
+      const { getAvailableTimeSlotsForDate } = await import("./schedulerService");
+      const availableSlots = await getAvailableTimeSlotsForDate(date);
+      
+      res.json(availableSlots);
+    } catch (error) {
+      console.error("Error fetching available slots:", error);
+      res.status(500).json({ message: "Failed to fetch available slots" });
+    }
+  });
+
+  app.post("/api/coaches/:coachId/availability", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const coachId = parseInt(req.params.coachId);
+      
+      // Only coaches can update their own availability, admins can update any coach
+      if (req.user?.role === "coach" && req.user?.id !== coachId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const { updateCoachAvailabilitySchema } = await import("@shared/schema");
+      const { updateCoachAvailability } = await import("./schedulerService");
+      
+      // Validate availability data
+      const validatedData = updateCoachAvailabilitySchema.parse(req.body);
+      
+      const result = await updateCoachAvailability(
+        coachId,
+        validatedData.availableDays,
+        validatedData.availableTimeStart,
+        validatedData.availableTimeEnd,
+        validatedData.sessionDurationMinutes,
+        validatedData.maxDailyBookings
+      );
+      
+      if (!result) {
+        return res.status(404).json({ message: "Coach profile not found" });
+      }
+      
+      res.json(result);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        res.status(400).json({ error: validationError.message });
+      } else {
+        console.error("Error updating coach availability:", error);
+        res.status(500).json({ message: "Failed to update coach availability" });
+      }
+    }
+  });
+
+  app.post("/api/schedule/appointment", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      // Validate scheduling data
+      const { scheduleAppointmentSchema, scheduleAppointment } = await import("./schedulerService");
+      
+      const validatedData = scheduleAppointmentSchema.parse({
+        ...req.body,
+        userId: req.user?.id || req.body.userId
+      });
+      
+      // Only admins and coaches can schedule for other users
+      if (req.user?.role === "user" && validatedData.userId !== req.user.id) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const appointment = await scheduleAppointment(validatedData);
+      
+      if (!appointment) {
+        return res.status(400).json({ message: "No available coaches for the selected date" });
+      }
+      
+      res.status(201).json(appointment);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const validationError = fromZodError(error);
+        res.status(400).json({ error: validationError.message });
+      } else {
+        console.error("Error scheduling appointment:", error);
+        res.status(500).json({ message: "Failed to schedule appointment" });
+      }
+    }
+  });
+
   // AI Mock Tools (simplified implementations)
   app.post("/api/tools/mock-interview", authenticate, async (req, res) => {
     try {
@@ -1229,6 +1395,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         error: "Failed to generate interview questions. Please try again later.",
         message: error.message || "Unknown error"
       });
+    }
+  });
+  
+  // Sample data initialization route (development only)
+  app.post("/api/dev/init-sample-data", authenticate, authorize(["admin"]), async (req, res) => {
+    try {
+      const { addSampleCoaches, addSampleUserProfiles } = await import("./sampleData");
+      
+      // Add sample coaches
+      await addSampleCoaches();
+      
+      // Add sample user profiles
+      await addSampleUserProfiles();
+      
+      res.json({ message: "Sample data initialized successfully" });
+    } catch (error) {
+      console.error("Error initializing sample data:", error);
+      res.status(500).json({ message: "Failed to initialize sample data" });
     }
   });
 

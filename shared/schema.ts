@@ -10,6 +10,9 @@ export const recommendationPriorityEnum = pgEnum("recommendation_priority", ["lo
 export const appointmentStatusEnum = pgEnum("appointment_status", ["scheduled", "completed", "canceled"]);
 export const resumeStatusEnum = pgEnum("resume_status", ["not_started", "in_progress", "completed"]);
 export const interviewStatusEnum = pgEnum("interview_status", ["completed"]);
+export const residencyStatusEnum = pgEnum("residency_status", ["citizen", "permanent_resident", "employment_pass", "dependent_pass", "student_pass", "work_permit", "other"]);
+export const careerStageEnum = pgEnum("career_stage", ["student", "early_career", "mid_career", "senior_career", "career_transition", "returning_to_workforce"]);
+export const educationLevelEnum = pgEnum("education_level", ["secondary", "diploma", "bachelor", "master", "phd", "other"]);
 
 // Users table
 export const users = pgTable("users", {
@@ -80,6 +83,26 @@ export const userAchievements = pgTable("user_achievements", {
   earnedAt: timestamp("earned_at").notNull().defaultNow(),
 });
 
+// User Profiles table
+export const userProfiles = pgTable("user_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().unique(),
+  residencyStatus: residencyStatusEnum("residency_status"),
+  careerStage: careerStageEnum("career_stage"),
+  educationLevel: educationLevelEnum("education_level"),
+  currentJobTitle: text("current_job_title"),
+  currentIndustry: text("current_industry"),
+  yearsOfExperience: integer("years_of_experience"),
+  skillsFutureCourses: json("skillsfuture_courses").$type<string[]>(),
+  otherTrainings: json("other_trainings").$type<string[]>(),
+  careerGoals: text("career_goals"),
+  preferredIndustries: json("preferred_industries").$type<string[]>(),
+  challengesObstacles: text("challenges_obstacles"),
+  additionalInfo: text("additional_info"),
+  isCompleted: boolean("is_completed").notNull().default(false),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Coach Profiles table
 export const coachProfiles = pgTable("coach_profiles", {
   id: serial("id").primaryKey(),
@@ -89,6 +112,12 @@ export const coachProfiles = pgTable("coach_profiles", {
   availability: json("availability"),
   rating: integer("rating"),
   isApproved: boolean("is_approved").notNull().default(false),
+  // Added these fields for scheduling
+  availableDays: json("available_days").$type<number[]>(), // 0-6 for Sunday-Saturday
+  availableTimeStart: text("available_time_start"), // "09:00" format
+  availableTimeEnd: text("available_time_end"), // "17:00" format
+  sessionDurationMinutes: integer("session_duration_minutes").default(30),
+  maxDailyBookings: integer("max_daily_bookings").default(8),
 });
 
 // Appointments table
@@ -98,9 +127,16 @@ export const appointments = pgTable("appointments", {
   coachId: integer("coach_id").notNull(),
   startTime: timestamp("start_time").notNull(),
   endTime: timestamp("end_time").notNull(),
+  meetingType: text("meeting_type").default("career_consultation"),
+  meetingLink: text("meeting_link"),
+  sessionAgenda: text("session_agenda"),
+  userProfileId: integer("user_profile_id"), // Reference to the profile assessment 
+  preferredCoachId: integer("preferred_coach_id"), // For specific coach requests
+  roundRobinAssigned: boolean("round_robin_assigned").default(false), // Indicates if this was auto-assigned
   notes: text("notes"),
   feedback: text("feedback"),
   status: appointmentStatusEnum("status").notNull().default("scheduled"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // User Resumes table
@@ -159,11 +195,38 @@ export const insertAchievementSchema = createInsertSchema(achievements)
 export const insertUserAchievementSchema = createInsertSchema(userAchievements)
   .omit({ id: true, earnedAt: true });
 
+export const insertUserProfileSchema = createInsertSchema(userProfiles)
+  .omit({ id: true, updatedAt: true, isCompleted: true });
+
 export const insertCoachProfileSchema = createInsertSchema(coachProfiles)
-  .omit({ id: true, rating: true, isApproved: true });
+  .omit({ 
+    id: true, 
+    rating: true, 
+    isApproved: true,
+    availableDays: true,
+    availableTimeStart: true,
+    availableTimeEnd: true,
+    sessionDurationMinutes: true,
+    maxDailyBookings: true
+  });
+
+export const updateCoachAvailabilitySchema = z.object({
+  availableDays: z.array(z.number().min(0).max(6)),
+  availableTimeStart: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/),
+  availableTimeEnd: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/),
+  sessionDurationMinutes: z.number().min(15).max(120),
+  maxDailyBookings: z.number().min(1).max(24)
+});
 
 export const insertAppointmentSchema = createInsertSchema(appointments)
-  .omit({ id: true, notes: true, feedback: true });
+  .omit({ 
+    id: true, 
+    notes: true, 
+    feedback: true, 
+    createdAt: true,
+    meetingLink: true,
+    roundRobinAssigned: true
+  });
 
 export const insertUserResumeSchema = createInsertSchema(userResumes)
   .omit({ id: true, createdAt: true, updatedAt: true });
@@ -196,6 +259,10 @@ export type Achievement = typeof achievements.$inferSelect;
 export type InsertUserAchievement = z.infer<typeof insertUserAchievementSchema>;
 export type UserAchievement = typeof userAchievements.$inferSelect;
 
+export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
+export type UserProfile = typeof userProfiles.$inferSelect;
+
+export type UpdateCoachAvailability = z.infer<typeof updateCoachAvailabilitySchema>;
 export type InsertCoachProfile = z.infer<typeof insertCoachProfileSchema>;
 export type CoachProfile = typeof coachProfiles.$inferSelect;
 
