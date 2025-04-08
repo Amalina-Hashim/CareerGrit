@@ -12,12 +12,25 @@ export default function AssessmentPage() {
   const { data: profileCompletionData } = useQuery({
     queryKey: [`/api/profile-completion/${user?.id}`],
     enabled: !!user,
+    retry: false
   });
   
   // Check for available assessments (traditional ones)
   const { data: assessmentsData } = useQuery({
     queryKey: ["/api/assessments"],
     enabled: !!user,
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch('/api/assessments', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch assessments');
+      }
+      return response.json();
+    }
   });
   
   useEffect(() => {
