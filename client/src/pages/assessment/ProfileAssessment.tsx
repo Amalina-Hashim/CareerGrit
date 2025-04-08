@@ -205,12 +205,19 @@ export default function ProfileAssessment() {
         preferredIndustries: profileData.preferredIndustries || [],
         challengesObstacles: profileData.challengesObstacles || "",
         additionalInfo: profileData.additionalInfo || "",
-        scheduleCoaching: false,
+        // We should not pre-set this value as it needs to be user-controlled per session
+        scheduleCoaching: !!form.getValues("scheduleCoaching"),
       });
     }
   }, [profileData, form]);
   
   // Mutation for submitting the profile
+  // Store the formatted data to be shared with the mutation
+  interface FormattedData extends FormValues {
+    scheduleCoaching: boolean;
+  }
+  const [formattedSubmitData, setFormattedSubmitData] = useState<FormattedData | null>(null);
+
   const submitProfileMutation = useMutation({
     mutationFn: async (data: FormValues) => {
       const url = `/api/users/${user?.id}/profile`;
@@ -232,12 +239,14 @@ export default function ProfileAssessment() {
         variant: "default",
       });
       
-      // Get the value DIRECTLY from the submitted data instead of form.getValues
+      // Get the value DIRECTLY from the submitted form data that we stored
       // This ensures we have the most accurate state at submission time
-      const requestedCoaching = form.getValues("scheduleCoaching");
+      const submittedData = formattedSubmitData || { scheduleCoaching: false };
+      const requestedCoaching = !!submittedData.scheduleCoaching;
       
       // Log detailed state for debugging
       console.log("Profile submission success:", { 
+        submittedData,
         requestedCoaching,
         formValue: form.getValues("scheduleCoaching"),
         watchValue: form.watch("scheduleCoaching") 
@@ -296,6 +305,9 @@ export default function ProfileAssessment() {
       // Ensure the scheduleCoaching value is properly included
       scheduleCoaching: !!data.scheduleCoaching
     };
+    
+    // Store the formatted data for access in the mutation success handler
+    setFormattedSubmitData(formattedData);
     
     // Submit the data
     submitProfileMutation.mutate(formattedData);
