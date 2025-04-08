@@ -878,9 +878,9 @@ export default function ProfileAssessment() {
 
                     <Separator className="my-6" />
 
-                    <div className="bg-muted/50 p-4 rounded-lg">
-                      <h3 className="text-lg font-medium mb-2">Career Coaching Session</h3>
-                      <p className="text-sm text-muted-foreground mb-4">
+                    <div className="bg-blue-50 p-6 rounded-lg border-2 border-blue-200">
+                      <h3 className="text-lg font-medium mb-2 text-blue-800">Career Coaching Session</h3>
+                      <p className="text-sm text-blue-700 mb-4">
                         Would you like to schedule a one-on-one session with a career coach to discuss your assessment results?
                       </p>
 
@@ -888,17 +888,25 @@ export default function ProfileAssessment() {
                         control={form.control}
                         name="scheduleCoaching"
                         render={({ field }) => (
-                          <FormItem className="flex flex-row items-center gap-2 space-y-0 mb-4">
+                          <FormItem className="flex flex-row items-center gap-3 space-y-0 mb-4">
                             <FormControl>
                               <Checkbox
+                                className="h-5 w-5 border-blue-500"
                                 checked={field.value}
                                 onCheckedChange={(checked) => {
                                   console.log("Schedule coaching checkbox changed to:", checked);
                                   field.onChange(checked);
+                                  
+                                  // Force the form state to be updated directly
+                                  form.setValue("scheduleCoaching", !!checked, { 
+                                    shouldDirty: true,
+                                    shouldTouch: true,
+                                    shouldValidate: true
+                                  });
                                 }}
                               />
                             </FormControl>
-                            <FormLabel className="font-normal cursor-pointer">
+                            <FormLabel className="font-medium cursor-pointer text-blue-800">
                               Yes, I would like to schedule a coaching session
                             </FormLabel>
                           </FormItem>

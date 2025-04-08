@@ -23,7 +23,7 @@ export default function AssessmentPage() {
     queryFn: async () => {
       const response = await fetch('/api/assessments', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('career_grit_auth_token')}`
         }
       });
       if (!response.ok) {
