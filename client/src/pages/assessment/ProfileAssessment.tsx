@@ -220,7 +220,7 @@ export default function ProfileAssessment() {
         body: data
       });
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       // Invalidate profile queries to refetch updated data
       queryClient.invalidateQueries({
         queryKey: [`/api/users/${user?.id}/profile`],
@@ -232,8 +232,16 @@ export default function ProfileAssessment() {
         variant: "default",
       });
       
-      // Redirect to dashboard after successful submission
-      navigate("/dashboard");
+      // Check if they've requested coaching
+      const requestedCoaching = form.getValues("scheduleCoaching");
+      
+      if (requestedCoaching) {
+        // Redirect to coaching scheduler
+        navigate("/tools/coach-scheduler");
+      } else {
+        // Redirect to dashboard after successful submission
+        navigate("/dashboard");
+      }
     },
     onError: (error) => {
       console.error("Error submitting profile:", error);
@@ -260,11 +268,10 @@ export default function ProfileAssessment() {
       return;
     }
     
-    // Convert Date object to ISO string format for API
+    // No need to convert Date object - we'll let the form data pass directly
     const formattedData = {
       ...data,
-      yearsOfExperience: Number(data.yearsOfExperience),
-      preferredDate: data.preferredDate ? data.preferredDate.toISOString() : undefined
+      yearsOfExperience: Number(data.yearsOfExperience)
     };
     
     // Submit the data

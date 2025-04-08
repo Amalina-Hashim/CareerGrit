@@ -14,7 +14,7 @@ export const scheduleAppointmentSchema = z.object({
   userId: z.number(),
   userProfileId: z.number().optional(),
   coachId: z.number().optional(),
-  preferredDate: z.string(),
+  preferredDate: z.union([z.string(), z.date()]),
   sessionAgenda: z.string().optional(),
   meetingType: z.enum(["initial_assessment", "resume_review", "interview_prep", "job_search", "general"]).default("general"),
 });

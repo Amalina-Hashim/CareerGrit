@@ -45,7 +45,7 @@ export const profileAssessmentSchema = z.object({
   
   // Optional fields for scheduling a coaching session
   scheduleCoaching: z.boolean().optional(),
-  preferredDate: z.string().optional(),
+  preferredDate: z.union([z.string(), z.date()]).optional(),
   sessionAgenda: z.string().optional(),
 });
 
@@ -156,10 +156,15 @@ export async function submitProfileAssessment(
     // Schedule coaching appointment if requested
     let appointment = null;
     if (data.scheduleCoaching && data.preferredDate) {
+      // Convert Date object to string if needed
+      const preferredDateString = typeof data.preferredDate === 'string' 
+        ? data.preferredDate 
+        : data.preferredDate.toISOString();
+      
       appointment = await scheduleAppointment({
         userId: data.userId,
         userProfileId: profile.id,
-        preferredDate: data.preferredDate,
+        preferredDate: preferredDateString,
         sessionAgenda: data.sessionAgenda,
         meetingType: "initial_assessment",
       });
