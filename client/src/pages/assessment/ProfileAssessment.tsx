@@ -247,8 +247,8 @@ export default function ProfileAssessment() {
       setTimeout(() => {
         if (requestedCoaching) {
           console.log("Redirecting to coach scheduler...");
-          // Use navigate from wouter instead of window.location for proper routing
-          navigate("/tools/coach-scheduler");
+          // Navigate by directly modifying the window location as a fallback for wouter
+          window.location.href = "/tools/coach-scheduler";
         } else {
           console.log("Redirecting to dashboard...");
           // Use navigate from wouter instead of window.location for proper routing
