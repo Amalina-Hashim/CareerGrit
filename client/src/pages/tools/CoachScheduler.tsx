@@ -61,8 +61,12 @@ export default function CoachScheduler() {
   // Create appointment mutation
   const createAppointment = useMutation({
     mutationFn: async (appointmentData: any) => {
-      const res = await apiRequest("POST", "/api/appointments", appointmentData);
-      return await res.json();
+      // Use the correct apiRequest format
+      return await apiRequest({
+        method: "POST", 
+        url: "/api/appointments", 
+        body: appointmentData
+      });
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });

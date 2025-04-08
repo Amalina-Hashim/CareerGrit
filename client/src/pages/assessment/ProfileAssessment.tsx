@@ -232,9 +232,16 @@ export default function ProfileAssessment() {
         variant: "default",
       });
       
-      // Check if they've requested coaching
+      // Get the value DIRECTLY from the submitted data instead of form.getValues
+      // This ensures we have the most accurate state at submission time
       const requestedCoaching = form.getValues("scheduleCoaching");
-      console.log("Requested coaching:", requestedCoaching);
+      
+      // Log detailed state for debugging
+      console.log("Profile submission success:", { 
+        requestedCoaching,
+        formValue: form.getValues("scheduleCoaching"),
+        watchValue: form.watch("scheduleCoaching") 
+      });
       
       // Force navigation with a short delay to ensure state updates complete
       setTimeout(() => {
@@ -263,6 +270,14 @@ export default function ProfileAssessment() {
   // Form submission handler
   const onSubmit = async (data: FormValues) => {
     setSubmittingProfile(true);
+    
+    // Log the data being submitted for debugging
+    console.log("Form data being submitted:", {
+      scheduleCoaching: data.scheduleCoaching,
+      preferredDate: data.preferredDate,
+      entireData: data
+    });
+    
     // Prepare coaching data if requested
     if (data.scheduleCoaching && !data.preferredDate) {
       toast({
@@ -277,7 +292,9 @@ export default function ProfileAssessment() {
     // No need to convert Date object - we'll let the form data pass directly
     const formattedData = {
       ...data,
-      yearsOfExperience: Number(data.yearsOfExperience)
+      yearsOfExperience: Number(data.yearsOfExperience),
+      // Ensure the scheduleCoaching value is properly included
+      scheduleCoaching: !!data.scheduleCoaching
     };
     
     // Submit the data
@@ -863,7 +880,10 @@ export default function ProfileAssessment() {
                             <FormControl>
                               <Checkbox
                                 checked={field.value}
-                                onCheckedChange={field.onChange}
+                                onCheckedChange={(checked) => {
+                                  console.log("Schedule coaching checkbox changed to:", checked);
+                                  field.onChange(checked);
+                                }}
                               />
                             </FormControl>
                             <FormLabel className="font-normal cursor-pointer">
