@@ -313,64 +313,18 @@ export default function JobRecommender() {
                   {jobSource === 'ai-generated' ? (
                     <strong>These are AI-generated example job listings based on your criteria. The "Search This Job" button will take you to a job search page on the relevant job board where you can find real current openings.</strong>
                   ) : jobSource === 'mixed' ? (
-                    <strong>We found a mix of real job listings and AI-generated examples. Check the badge on each job card to see the source. Click "Apply Now" on real listings or "Search This Job" on AI examples to proceed.</strong>
+                    <strong>We found a mix of real job listings and AI-generated examples. Look for the "Apply Now" button on real listings and "Search This Job" on AI examples to proceed.</strong>
                   ) : (
                     <strong>We found real job listings that match your criteria. Click "Apply Now" to visit the job posting and submit your application.</strong>
                   )}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-4">
-                <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs justify-center sm:justify-start">
-                  {experience === "entry" ? "Entry Level" : experience === "mid" ? "Mid Level" : experience === "senior" ? "Senior Level" : "Executive"}
-                </Badge>
-                <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-xs justify-center sm:justify-start">
-                  {industry.charAt(0).toUpperCase() + industry.slice(1)}
-                </Badge>
-                {location && (
-                  <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200 text-xs justify-center sm:justify-start">
-                    {location}
-                  </Badge>
-                )}
-                {remote && (
-                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-200 text-xs justify-center sm:justify-start">
-                    Remote
-                  </Badge>
-                )}
-                <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200 text-xs justify-center sm:justify-start">
-                  S${salary[0].toLocaleString()}
-                </Badge>
-              </div>
-
-              <div className="space-y-4">
+              <div className="space-y-4 mt-4">
                 {recommendations.map((job, index) => (
                   <Card key={index} className="overflow-hidden hover:shadow-md transition-shadow">
                     <div className={`h-1 ${job.matchScore >= 90 ? 'bg-green-500' : job.matchScore >= 75 ? 'bg-blue-500' : 'bg-amber-500'}`}></div>
-                    <div className="absolute top-2 right-2 flex flex-col gap-1 items-end max-w-[90px] xs:max-w-[100px] sm:max-w-[120px] z-10">
-                      {job.source && job.source.includes("AI-Generated") ? (
-                        <>
-                          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto relative">
-                            AI-Generated
-                          </Badge>
-                          {job.source && (
-                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto relative">
-                              {job.source.replace(" (AI-Generated)", "")}
-                            </Badge>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-[10px] xs:text-[11px] sm:text-xs w-full justify-center py-1 h-auto relative">
-                            Real Listing
-                          </Badge>
-                          {job.source && (
-                            <Badge variant="outline" className="text-[10px] xs:text-[11px] sm:text-xs bg-white mt-0.5 sm:mt-1 w-full justify-center py-0.5 h-auto relative">
-                              {job.source}
-                            </Badge>
-                          )}
-                        </>
-                      )}
-                    </div>
+
                     <CardContent className="p-3 sm:p-4">
                       <div className="flex flex-col sm:flex-row justify-between items-start mb-2 gap-2">
                         <div className="pr-20 xs:pr-16 sm:pr-0 w-full">
