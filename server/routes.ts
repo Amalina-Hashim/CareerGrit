@@ -88,6 +88,18 @@ const authorize = (roles: string[]) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize sample data for development
+  try {
+    const { addSampleCoaches, addSampleUserProfiles } = await import("./sampleData");
+    // Add sample coaches
+    await addSampleCoaches();
+    // Add sample user profiles
+    await addSampleUserProfiles();
+    console.log("Sample data initialized successfully");
+  } catch (error) {
+    console.error("Error initializing sample data:", error);
+  }
+
   // Serve audio files for the interviewer
   app.get('/audio/:filename', (req, res) => {
     const filename = req.params.filename;
