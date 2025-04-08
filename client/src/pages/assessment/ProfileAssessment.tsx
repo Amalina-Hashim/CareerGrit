@@ -192,6 +192,9 @@ export default function ProfileAssessment() {
       const careerStage = profileData.careerStage as "student" | "early_career" | "mid_career" | "senior_career" | "career_transition" | "returning_to_workforce" | undefined;
       const educationLevel = profileData.educationLevel as "secondary" | "diploma" | "bachelor" | "master" | "phd" | "other" | undefined;
       
+      // Start with coaching set to false by default as this is a per-session choice
+      const scheduleCoaching = false;
+      
       form.reset({
         residencyStatus: residencyStatus,
         careerStage: careerStage,
@@ -205,8 +208,8 @@ export default function ProfileAssessment() {
         preferredIndustries: profileData.preferredIndustries || [],
         challengesObstacles: profileData.challengesObstacles || "",
         additionalInfo: profileData.additionalInfo || "",
-        // We should not pre-set this value as it needs to be user-controlled per session
-        scheduleCoaching: !!form.getValues("scheduleCoaching"),
+        // Always set scheduleCoaching to false initially - user can check it if desired
+        scheduleCoaching: scheduleCoaching,
       });
     }
   }, [profileData, form]);
@@ -254,13 +257,16 @@ export default function ProfileAssessment() {
       
       // Force navigation with a short delay to ensure state updates complete
       setTimeout(() => {
-        if (requestedCoaching) {
+        // Check this value immediately before navigation decision
+        const finalScheduleCoaching = !!formattedSubmitData?.scheduleCoaching;
+        
+        if (finalScheduleCoaching) {
           console.log("Redirecting to coach scheduler...");
-          // Navigate by directly modifying the window location as a fallback for wouter
+          // Always use direct window location for coach scheduler as it's more reliable
           window.location.href = "/tools/coach-scheduler";
         } else {
           console.log("Redirecting to dashboard...");
-          // Use navigate from wouter instead of window.location for proper routing
+          // Use navigate from wouter for dashboard
           navigate("/dashboard");
         }
       }, 1000);
@@ -298,12 +304,16 @@ export default function ProfileAssessment() {
       return;
     }
     
+    // Get the scheduleCoaching value directly from the form
+    const isSchedulingCoaching = !!form.getValues("scheduleCoaching");
+    console.log("Form checkbox value just before submit:", isSchedulingCoaching);
+    
     // No need to convert Date object - we'll let the form data pass directly
     const formattedData = {
       ...data,
       yearsOfExperience: Number(data.yearsOfExperience),
-      // Ensure the scheduleCoaching value is properly included
-      scheduleCoaching: !!data.scheduleCoaching
+      // Force the scheduleCoaching value to be consistent
+      scheduleCoaching: isSchedulingCoaching
     };
     
     // Store the formatted data for access in the mutation success handler
@@ -891,13 +901,14 @@ export default function ProfileAssessment() {
                           <FormItem className="flex flex-row items-center gap-3 space-y-0 mb-4">
                             <FormControl>
                               <Checkbox
+                                id="scheduleCoaching"
                                 className="h-5 w-5 border-blue-500"
                                 checked={field.value}
                                 onCheckedChange={(checked) => {
                                   console.log("Schedule coaching checkbox changed to:", checked);
                                   field.onChange(checked);
                                   
-                                  // Force the form state to be updated directly
+                                  // Force the form state to be updated directly and make sure it persists
                                   form.setValue("scheduleCoaching", !!checked, { 
                                     shouldDirty: true,
                                     shouldTouch: true,
