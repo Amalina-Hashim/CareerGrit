@@ -92,9 +92,9 @@ export async function getAvailableTimeSlotsForDate(date: string): Promise<{
       .where(
         and(
           eq(coachProfiles.isApproved, true),
-          // Create a condition that checks if the dayOfWeek is in the availableDays array
-          // Cast explicitly to integer array to avoid type casting issues
-          sql`${dayOfWeek}::integer = ANY((${coachProfiles.availableDays})::integer[])`
+          // Use a more direct approach to check if the day of week is available
+          // This avoids the type casting issues between JSON and integer arrays
+          sql`${coachProfiles.availableDays}::text LIKE '%' || ${dayOfWeek}::text || '%'`
         )
       );
     
