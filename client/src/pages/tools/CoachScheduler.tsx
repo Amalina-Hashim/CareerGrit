@@ -24,7 +24,7 @@ export default function CoachScheduler() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [step, setStep] = useState("coaches");
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedCoachId, setSelectedCoachId] = useState<number | undefined>(undefined);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState("");
@@ -35,19 +35,21 @@ export default function CoachScheduler() {
     time: string;
     type: string;
   } | null>(null);
+  
+  console.log("CoachScheduler mounted", { user });
 
   // Fetch coaches
   const { data: coaches, isLoading: coachesLoading } = useQuery({
     queryKey: ["/api/coach-profiles"],
-    select: (data) => data.filter((coach: any) => coach.isApproved)
+    select: (data: any) => data.filter((coach: any) => coach.isApproved)
   });
 
   // Fetch selected coach availability
   const { data: coachAvailability, isLoading: availabilityLoading } = useQuery({
-    queryKey: selectedCoachId ? [`/api/coach-profiles/${selectedCoachId}`] : null,
+    queryKey: selectedCoachId ? [`/api/coach-profiles/${selectedCoachId}`] : ["/api/no-coach"],
     enabled: !!selectedCoachId,
-    select: (data) => {
-      if (!data?.availability) return {};
+    select: (data: any) => {
+      if (!data?.availability) return {} as Record<string, string[]>;
       
       // Convert availability data to day-based format
       const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -58,8 +60,8 @@ export default function CoachScheduler() {
 
   // Create appointment mutation
   const createAppointment = useMutation({
-    mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/appointments", data);
+    mutationFn: async (appointmentData: any) => {
+      const res = await apiRequest("POST", "/api/appointments", appointmentData);
       return await res.json();
     },
     onSuccess: (data) => {

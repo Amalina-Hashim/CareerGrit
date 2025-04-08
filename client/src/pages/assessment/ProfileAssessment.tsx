@@ -234,14 +234,20 @@ export default function ProfileAssessment() {
       
       // Check if they've requested coaching
       const requestedCoaching = form.getValues("scheduleCoaching");
+      console.log("Requested coaching:", requestedCoaching);
       
-      if (requestedCoaching) {
-        // Redirect to coaching scheduler
-        navigate("/tools/coach-scheduler");
-      } else {
-        // Redirect to dashboard after successful submission
-        navigate("/dashboard");
-      }
+      // Force navigation with a short delay to ensure state updates complete
+      setTimeout(() => {
+        if (requestedCoaching) {
+          console.log("Redirecting to coach scheduler...");
+          // Use navigate from wouter instead of window.location for proper routing
+          navigate("/tools/coach-scheduler");
+        } else {
+          console.log("Redirecting to dashboard...");
+          // Use navigate from wouter instead of window.location for proper routing
+          navigate("/dashboard");
+        }
+      }, 1000);
     },
     onError: (error) => {
       console.error("Error submitting profile:", error);

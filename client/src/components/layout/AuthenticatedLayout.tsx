@@ -44,12 +44,25 @@ export default function AuthenticatedLayout({
   // Check role permissions
   if (requiredRole) {
     const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
-    const hasPermission = 
-      (roles.includes("admin") && isAdmin) ||
-      (roles.includes("coach") && isCoach) ||
-      (roles.includes("user") && isUser);
+    let hasPermission = false;
+    
+    // More robust permission checking to handle potential undefined values
+    if (isAdmin && roles.includes("admin")) hasPermission = true;
+    if (isCoach && roles.includes("coach")) hasPermission = true;
+    if (isUser && roles.includes("user")) hasPermission = true;
+    
+    // Always log role information for debugging
+    console.log("AuthenticatedLayout - Checking permissions:", { 
+      requiredRole, 
+      user: user?.role,
+      isAdmin, 
+      isCoach, 
+      isUser, 
+      hasPermission 
+    });
     
     if (!hasPermission) {
+      console.log("Permission denied, redirecting");
       return (
         isAuthenticated ? 
           <Redirect to="/" /> : 
