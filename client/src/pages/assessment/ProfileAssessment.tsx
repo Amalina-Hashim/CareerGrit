@@ -723,44 +723,46 @@ export default function ProfileAssessment() {
                       )}
                     />
 
-                    <FormItem>
-                      <FormLabel>Preferred Industries</FormLabel>
-                      <FormDescription>
-                        Select industries you're interested in pursuing
-                      </FormDescription>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
-                        {industryOptions.map((industry) => (
-                          <div
-                            key={industry}
-                            className={`border rounded-md px-4 py-3 cursor-pointer transition-colors ${
-                              form.getValues("preferredIndustries")?.includes(industry)
-                                ? "border-primary bg-primary/10"
-                                : "border-border hover:border-primary/50"
-                            }`}
-                            onClick={() => toggleIndustry(industry)}
-                          >
-                            <div className="flex items-center gap-2">
-                              <Checkbox
-                                checked={form.getValues("preferredIndustries")?.includes(industry)}
-                                onCheckedChange={() => toggleIndustry(industry)}
-                                id={`industry-${industry}`}
-                              />
-                              <label
-                                htmlFor={`industry-${industry}`}
-                                className="text-sm font-medium cursor-pointer flex-1"
+                    <FormField
+                      control={form.control}
+                      name="preferredIndustries"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Preferred Industries</FormLabel>
+                          <FormDescription>
+                            Select industries you're interested in pursuing
+                          </FormDescription>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
+                            {industryOptions.map((industry) => (
+                              <div
+                                key={industry}
+                                className={`border rounded-md px-4 py-3 cursor-pointer transition-colors ${
+                                  field.value?.includes(industry)
+                                    ? "border-primary bg-primary/10"
+                                    : "border-border hover:border-primary/50"
+                                }`}
+                                onClick={() => toggleIndustry(industry)}
                               >
-                                {industry}
-                              </label>
-                            </div>
+                                <div className="flex items-center gap-2">
+                                  <Checkbox
+                                    checked={field.value?.includes(industry)}
+                                    onCheckedChange={() => toggleIndustry(industry)}
+                                    id={`industry-${industry}`}
+                                  />
+                                  <label
+                                    htmlFor={`industry-${industry}`}
+                                    className="text-sm font-medium cursor-pointer flex-1"
+                                  >
+                                    {industry}
+                                  </label>
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                      {form.formState.errors.preferredIndustries && (
-                        <p className="text-sm font-medium text-destructive mt-2">
-                          {form.formState.errors.preferredIndustries.message}
-                        </p>
+                          <FormMessage />
+                        </FormItem>
                       )}
-                    </FormItem>
+                    />
 
                     <FormField
                       control={form.control}

@@ -92,7 +92,8 @@ export async function getAvailableTimeSlotsForDate(date: string): Promise<{
       .where(
         and(
           eq(coachProfiles.isApproved, true),
-          sql`${coachProfiles.availableDays} @> ARRAY[${dayOfWeek}]`
+          // Use a raw select query instead of the @> operator which can cause type issues
+          sql`${dayOfWeek} = ANY(${coachProfiles.availableDays})`
         )
       );
     
