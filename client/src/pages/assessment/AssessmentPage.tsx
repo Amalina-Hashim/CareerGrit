@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "../../hooks/use-auth.tsx";
+import { useAuth } from "@/lib/auth";
 import ProfileAssessment from "./ProfileAssessment";
 import { Loader2 } from "lucide-react";
 
