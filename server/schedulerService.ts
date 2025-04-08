@@ -347,7 +347,7 @@ export async function scheduleAppointment(
       endTime: nextAvailable.endTime,
       sessionAgenda: data.sessionAgenda || "Initial career assessment",
       meetingType: data.meetingType,
-      status: "scheduled",
+      status: "scheduled" as const,
     };
     
     const [appointment] = await db
