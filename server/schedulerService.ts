@@ -74,8 +74,9 @@ export async function getAvailableTimeSlotsForDate(date: string): Promise<{
     // Get day of week (0-6, where 0 is Sunday)
     const dayOfWeek = parsedDate.getDay();
     
-    // Get all available coaches for this day
-    const availableCoaches = await db
+    // Get all approved coaches first, then filter by availability
+    // This avoids type casting issues completely
+    const allCoaches = await db
       .select({
         id: coachProfiles.id,
         userId: coachProfiles.userId,
@@ -89,14 +90,26 @@ export async function getAvailableTimeSlotsForDate(date: string): Promise<{
       })
       .from(coachProfiles)
       .innerJoin(users, eq(coachProfiles.userId, users.id))
-      .where(
-        and(
-          eq(coachProfiles.isApproved, true),
-          // Use a more direct approach to check if the day of week is available
-          // This avoids the type casting issues between JSON and integer arrays
-          sql`${coachProfiles.availableDays}::text LIKE '%' || ${dayOfWeek}::text || '%'`
-        )
-      );
+      .where(eq(coachProfiles.isApproved, true));
+      
+    console.log(`Found ${allCoaches.length} approved coaches`);
+    
+    // Filter coaches available on this day
+    const availableCoaches = allCoaches.filter(coach => {
+      try {
+        // Convert availableDays to a proper array if it's stored as JSON string
+        let availableDays = coach.availableDays;
+        if (typeof availableDays === 'string') {
+          availableDays = JSON.parse(availableDays);
+        }
+        
+        // Check if the day of week is in the available days
+        return Array.isArray(availableDays) && availableDays.includes(dayOfWeek);
+      } catch (err) {
+        console.error(`Error checking availability for coach ${coach.id}:`, err);
+        return false;
+      }
+    });
     
     // Start and end of the day
     const startOfDay = new Date(`${date}T00:00:00`);
