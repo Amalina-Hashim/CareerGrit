@@ -247,44 +247,38 @@ export default function ProfileAssessment() {
       const submittedData = formattedSubmitData || { scheduleCoaching: false };
       const requestedCoaching = !!submittedData.scheduleCoaching;
       
-      // Get latest value directly from the form again to be 100% certain
-      const latestCoachingValue = !!form.getValues("scheduleCoaching");
+      // CHECK THE SESSION STORAGE FLAG - this is our source of truth
+      const directToCoach = window.sessionStorage.getItem("direct_to_coach_scheduler") === "true";
       
       // Log detailed state for debugging
-      console.log("Profile submission success - CHECKING COACHING STATUS:", { 
+      console.log("Profile submission SUCCESS - CHECKING COACH FLAG:", { 
         submittedData,
-        formattedSubmitData,
-        latestCoachingValue,
-        directFormValue: form.getValues("scheduleCoaching"),
-        watchValue: form.watch("scheduleCoaching") 
+        directToCoach,
+        sessionStorageValue: window.sessionStorage.getItem("direct_to_coach_scheduler"),
+        formValue: form.getValues("scheduleCoaching")
       });
-
-      // Force the coaching value in our navigation check
-      const finalCheckData = {
-        ...formattedSubmitData,
-        scheduleCoaching: latestCoachingValue
-      };
       
-      console.log("FINAL DATA for navigation decision:", finalCheckData);
-      console.log("Navigation routing decision based on value:", latestCoachingValue);
+      // Use the session storage flag as the ultimate source of truth
+      console.log("ROUTING DECISION based on session storage flag:", directToCoach);
       
-      // Use the latest form value for decision
-      if (latestCoachingValue === true) {
-        // Big, clear logging for debugging
+      // Navigate based on the session flag
+      if (directToCoach) {
+        // Clear the flag after we've used it for navigation
         console.log("-------------------------------------");
-        console.log("COACHING WAS DEFINITELY REQUESTED - REDIRECTING TO SCHEDULER");
-        console.log("COACHING VALUE IS TRUE:", latestCoachingValue);
+        console.log("COACHING WAS REQUESTED - REDIRECTING TO SCHEDULER");
+        console.log("SESSION FLAG:", window.sessionStorage.getItem("direct_to_coach_scheduler"));
         console.log("-------------------------------------");
         
-        // Small delay to ensure all state updates are processed
-        setTimeout(() => {
-          console.log("Now attempting navigation to coach scheduler...");
-          // Use wouter's navigate directly
-          navigate("/tools/coach-scheduler");
-        }, 100);
+        // DIRECT NAVIGATION - don't use setTimeout
+        console.log("DIRECTLY navigating to coach scheduler...");
+        window.sessionStorage.removeItem("direct_to_coach_scheduler"); // Clear the flag
+        
+        // Use DIRECT window location for most reliable navigation
+        window.location.href = "/tools/coach-scheduler";
       } else {
-        console.log("No coaching was requested - redirecting to dashboard");
-        console.log("Coaching value was:", latestCoachingValue);
+        console.log("No coaching requested - redirecting to dashboard");
+        // Clear the flag just in case
+        window.sessionStorage.removeItem("direct_to_coach_scheduler");
         navigate("/dashboard");
       }
     },
@@ -303,37 +297,45 @@ export default function ProfileAssessment() {
   const onSubmit = async (data: FormValues) => {
     setSubmittingProfile(true);
     
-    // Force get the absolute latest coaching value directly
-    // This is absolutely critical for correct routing after form submission
-    const formCoachingValue = !!form.getValues("scheduleCoaching");
+    // HANDLE THE SPECIAL CASE FOR DIRECT COACH SCHEDULING
+    // Instead of trying to read from the form, determine if this is a coach scheduling
+    // based on if the button was clicked to force coaching
     
-    console.log("SUBMIT HANDLER - coaching value check:", { 
-      formCoachingValue,
-      directFormValue: form.getValues("scheduleCoaching"),
+    // Add direct flag to handle redirection for coaching
+    const directToCoach = window.sessionStorage.getItem("direct_to_coach_scheduler") === "true";
+    
+    // Force the coaching value if the redirect is needed
+    const forceCoachingValue = directToCoach;
+    
+    console.log("SUBMIT HANDLER - coaching check with SESSION FLAG:", { 
+      directToCoach,
+      forceCoachingValue,
+      formValue: form.getValues("scheduleCoaching"),
       reactHookFormData: data.scheduleCoaching
     });
     
-    // Log prominent notice about coaching value for debugging
+    // Log notice about coaching status for debugging
     console.log("----------------------------------------------");
-    console.log("COACHING STATUS AT SUBMIT TIME:", formCoachingValue ? "REQUESTED" : "NOT REQUESTED");
+    console.log("COACHING FLAG STATUS:", directToCoach ? "DIRECT TO COACH" : "NORMAL FLOW");
     console.log("----------------------------------------------");
     
-    // Create a new object with the forced coaching value
+    // Create data object with the forced coaching value if needed
     const updatedData = {
       ...data,
-      scheduleCoaching: formCoachingValue // Force the value from getValues
+      // Force the coaching value based on our flag
+      scheduleCoaching: forceCoachingValue 
     };
     
-    // Log all data being submitted for debugging
-    console.log("Form data being submitted:", {
+    // Log the data being submitted
+    console.log("Form data being submitted with coaching flag:", {
       originalScheduleCoaching: data.scheduleCoaching,
-      forcedCoachingValue: formCoachingValue, 
+      forceCoachingValue, 
       preferredDate: data.preferredDate,
       entireData: updatedData
     });
     
-    // Check date selection if coaching is requested
-    if (formCoachingValue && !data.preferredDate) {
+    // Only check date if we're forcing coaching
+    if (forceCoachingValue && !data.preferredDate) {
       toast({
         title: "Please select a date",
         description: "You must select a preferred date for your coaching session.",
@@ -343,15 +345,15 @@ export default function ProfileAssessment() {
       return;
     }
     
-    // Final logging checkpoint before submission
-    console.log("Final coaching status before API submit:", formCoachingValue);
+    // Final logging checkpoint
+    console.log("Final coaching status before API submit:", forceCoachingValue);
     
     // Prepare the final data for submission
     const formattedData = {
       ...updatedData,
       yearsOfExperience: Number(data.yearsOfExperience),
-      // ALWAYS use our directly retrieved latest value
-      scheduleCoaching: formCoachingValue
+      // FORCE the coaching value based on our session flag
+      scheduleCoaching: forceCoachingValue
     };
     
     // Store the formatted data for access in the mutation success handler
@@ -940,19 +942,26 @@ export default function ProfileAssessment() {
                           <Button 
                             type="button"
                             size="lg"
-                            className={`min-w-[200px] ${form.watch("scheduleCoaching") ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+                            className={`min-w-[200px] ${window.sessionStorage.getItem("direct_to_coach_scheduler") === "true" ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}`}
                             onClick={() => {
-                              console.log("YES button clicked to schedule coaching");
+                              console.log("YES button clicked - SETTING SESSION FLAG");
+                              
+                              // IMPORTANT: Set a session storage flag that will be checked during submission
+                              window.sessionStorage.setItem("direct_to_coach_scheduler", "true");
+                              
+                              // Also set the form value for UI consistency
                               form.setValue("scheduleCoaching", true, {
                                 shouldDirty: true,
                                 shouldTouch: true,
                                 shouldValidate: true
                               });
-                              console.log("Set coaching value to:", true);
-                              console.log("Form value after setting:", form.getValues("scheduleCoaching"));
+                              
+                              console.log("Set coaching session flag to TRUE");
+                              console.log("Session storage flag now:", window.sessionStorage.getItem("direct_to_coach_scheduler"));
+                              console.log("Form value for UI:", form.getValues("scheduleCoaching"));
                             }}
                           >
-                            {form.watch("scheduleCoaching") ? (
+                            {window.sessionStorage.getItem("direct_to_coach_scheduler") === "true" ? (
                               <>
                                 <CheckCircle className="mr-2 h-5 w-5" />
                                 Yes, I'd like coaching (Selected)
@@ -965,35 +974,26 @@ export default function ProfileAssessment() {
                           <Button 
                             type="button"
                             size="lg"
-                            variant={form.watch("scheduleCoaching") ? "outline" : "secondary"}
+                            variant={window.sessionStorage.getItem("direct_to_coach_scheduler") === "true" ? "outline" : "secondary"}
                             className="min-w-[200px]"
                             onClick={() => {
-                              console.log("NO button clicked to decline coaching");
+                              console.log("NO button clicked - CLEARING SESSION FLAG");
+                              
+                              // Clear the session storage flag
+                              window.sessionStorage.removeItem("direct_to_coach_scheduler");
+                              
+                              // Also update form value for UI consistency
                               form.setValue("scheduleCoaching", false, {
                                 shouldDirty: true,
                                 shouldTouch: true,
                                 shouldValidate: true
                               });
-                              console.log("Set coaching value to:", false);
+                              
+                              console.log("Cleared coaching session flag");
                             }}
                           >
                             No, maybe later
                           </Button>
-                        </div>
-                        
-                        <div className="hidden">
-                          <Checkbox
-                            id="scheduleCoaching"
-                            checked={form.watch("scheduleCoaching")}
-                            onCheckedChange={(checked) => {
-                              const newValue = !!checked;
-                              form.setValue("scheduleCoaching", newValue, {
-                                shouldDirty: true,
-                                shouldTouch: true,
-                                shouldValidate: true
-                              });
-                            }}
-                          />
                         </div>
                       </div>
 
