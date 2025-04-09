@@ -267,10 +267,11 @@ export default function ProfileAssessment() {
         console.log("COACHING WAS REQUESTED - REDIRECTING TO SCHEDULER");
         console.log("-------------------------------------");
         
-        // Use a short delay to ensure logs are visible
-        setTimeout(() => {
-          window.location.href = "/tools/coach-scheduler";
-        }, 500);
+        // Log for debugging
+        console.log("Navigating to coach scheduler via wouter...");
+        
+        // Use wouter's navigate directly
+        navigate("/tools/coach-scheduler");
       } else {
         console.log("No coaching requested - redirecting to dashboard");
         navigate("/dashboard");

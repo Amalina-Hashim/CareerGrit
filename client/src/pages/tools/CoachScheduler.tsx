@@ -17,7 +17,8 @@ import {
   User, 
   MessageSquare, 
   CheckCircle, 
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Star as StarIcon
 } from "lucide-react";
 
 export default function CoachScheduler() {
@@ -41,15 +42,48 @@ export default function CoachScheduler() {
   // Fetch coaches
   const { data: coaches, isLoading: coachesLoading } = useQuery({
     queryKey: ["/api/coach-profiles"],
-    select: (data: any) => data.filter((coach: any) => coach.isApproved)
+    queryFn: async () => {
+      console.log("Fetching coach profiles...");
+      try {
+        const data = await apiRequest({
+          method: "GET",
+          url: "/api/coach-profiles"
+        });
+        console.log("Coach profiles data:", data);
+        return data;
+      } catch (error) {
+        console.error("Error fetching coach profiles:", error);
+        throw error;
+      }
+    },
+    select: (data: any) => {
+      console.log("Processing coach data:", data);
+      return Array.isArray(data) ? data.filter((coach: any) => coach.isApproved) : [];
+    }
   });
 
   // Fetch selected coach availability
   const { data: coachAvailability, isLoading: availabilityLoading } = useQuery({
     queryKey: selectedCoachId ? [`/api/coach-profiles/${selectedCoachId}`] : ["/api/no-coach"],
     enabled: !!selectedCoachId,
+    queryFn: async () => {
+      if (!selectedCoachId) return null;
+      console.log(`Fetching coach profile for ID: ${selectedCoachId}`);
+      try {
+        const data = await apiRequest({
+          method: "GET",
+          url: `/api/coach-profiles/${selectedCoachId}`
+        });
+        console.log("Coach profile data:", data);
+        return data;
+      } catch (error) {
+        console.error(`Error fetching coach profile for ID ${selectedCoachId}:`, error);
+        throw error;
+      }
+    },
     select: (data: any) => {
-      if (!data?.availability) return {} as Record<string, string[]>;
+      console.log("Processing coach availability data:", data);
+      if (!data?.availability) return [] as string[];
       
       // Convert availability data to day-based format
       const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -247,7 +281,7 @@ export default function CoachScheduler() {
                           <div>
                             <h3 className="font-semibold text-[#4A4A4A]">Coach {coach.id}</h3>
                             <div className="text-sm text-gray-500 flex items-center">
-                              <Star className="h-3 w-3 text-yellow-500 mr-1" />
+                              <StarIcon className="h-3 w-3 text-yellow-500 mr-1" />
                               {coach.rating || 5}/5 Rating
                             </div>
                           </div>
