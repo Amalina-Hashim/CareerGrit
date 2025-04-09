@@ -52,7 +52,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CalendarIcon, CheckCircle, Loader2 } from "lucide-react";
+import { CalendarIcon, CheckCircle, Loader2, Clock } from "lucide-react";
 import { format } from "date-fns";
 
 // Define the profile data interface
@@ -112,6 +112,9 @@ const formSchema = z.object({
   scheduleCoaching: z.boolean().default(false),
   preferredDate: z.date().optional(),
   sessionAgenda: z.string().optional(),
+  
+  // Added field for time slot selection
+  preferredTimeSlot: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -144,6 +147,9 @@ export default function ProfileAssessment() {
   // State for tracking coaching selection - using this to force component refresh
   const [coachingSelected, setCoachingSelected] = useState(() => 
     window.sessionStorage.getItem("direct_to_coach_scheduler") === "true");
+    
+  // State for time slot selection
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | undefined>();
   
   // Check if user has already completed an assessment
   const { data: profileData, isLoading: loadingProfile } = useQuery<ProfileData>({
@@ -207,6 +213,28 @@ export default function ProfileAssessment() {
       window.removeEventListener("storage", syncCoachingState);
     };
   }, []);
+  
+  // Query for available time slots based on selected date
+  const { data: availableTimeSlots, isLoading: timeSlotsLoading, refetch: refetchTimeSlots } = useQuery<{date: string, timeSlots: string[]}>({
+    queryKey: ["/api/available-time-slots", form.watch("preferredDate") ? format(form.watch("preferredDate") as Date, "yyyy-MM-dd") : null],
+    enabled: !!form.watch("preferredDate") && coachingSelected,
+    queryFn: async () => {
+      if (!form.watch("preferredDate")) return { date: "", timeSlots: [] };
+      
+      const dateString = format(form.watch("preferredDate") as Date, "yyyy-MM-dd");
+      console.log("Fetching available time slots for date:", dateString);
+      
+      try {
+        return await apiRequest({
+          method: "GET",
+          url: `/api/available-time-slots?date=${dateString}`
+        });
+      } catch (error) {
+        console.error("Error fetching available time slots:", error);
+        throw error;
+      }
+    }
+  });
   
   // Update form values if we have profile data and either:
   // 1. We're in edit mode (from the "View & Edit" button)
@@ -380,11 +408,22 @@ export default function ProfileAssessment() {
       entireData: updatedData
     });
     
-    // Only check date if we're forcing coaching
+    // Check date and time slot if coaching is requested
     if (forceCoachingValue && !data.preferredDate) {
       toast({
         title: "Please select a date",
         description: "You must select a preferred date for your coaching session.",
+        variant: "destructive",
+      });
+      setSubmittingProfile(false);
+      return;
+    }
+    
+    // Validate time slot selection if date is selected
+    if (forceCoachingValue && data.preferredDate && !data.preferredTimeSlot) {
+      toast({
+        title: "Please select a time slot",
+        description: "You must select a preferred time slot for your coaching session.",
         variant: "destructive",
       });
       setSubmittingProfile(false);
@@ -437,6 +476,20 @@ export default function ProfileAssessment() {
     newValues.splice(index, 1);
     form.setValue(field, newValues);
   };
+  
+  // Handle time slot selection
+  const handleTimeSelect = (time: string) => {
+    setSelectedTimeSlot(time);
+    form.setValue("preferredTimeSlot", time);
+  };
+  
+  // Format time string for display (24h -> 12h format)
+  const formatTimeDisplay = (time: string) => {
+    const [hours, minutes] = time.split(":").map(Number);
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHours = hours % 12 || 12;
+    return `${displayHours}:${minutes.toString().padStart(2, "0")} ${period}`;
+  };
 
   // All industry selections now happen directly in the component
 
@@ -460,7 +513,7 @@ export default function ProfileAssessment() {
     },
     {
       title: "Additional Information",
-      fields: ["additionalInfo", "scheduleCoaching", "preferredDate", "sessionAgenda"],
+      fields: ["additionalInfo", "scheduleCoaching", "preferredDate", "preferredTimeSlot", "sessionAgenda"],
     },
   ];
 
@@ -1086,7 +1139,14 @@ export default function ProfileAssessment() {
                                     <Calendar
                                       mode="single"
                                       selected={field.value}
-                                      onSelect={field.onChange}
+                                      onSelect={(date) => {
+                                        field.onChange(date);
+                                        // Clear time slot selection when date changes
+                                        if (date) {
+                                          setSelectedTimeSlot(undefined);
+                                          form.setValue("preferredTimeSlot", undefined);
+                                        }
+                                      }}
                                       disabled={(date) => date < new Date()}
                                       initialFocus
                                     />
@@ -1099,6 +1159,54 @@ export default function ProfileAssessment() {
                               </FormItem>
                             )}
                           />
+                          
+                          {/* Time Slot Selection */}
+                          {form.watch("preferredDate") && coachingSelected && (
+                            <FormField
+                              control={form.control}
+                              name="preferredTimeSlot"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Preferred Time Slot</FormLabel>
+                                  <FormControl>
+                                    <div className="space-y-2">
+                                      {timeSlotsLoading ? (
+                                        <div className="flex items-center justify-center p-4">
+                                          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                                          <p className="ml-2">Loading available time slots...</p>
+                                        </div>
+                                      ) : availableTimeSlots?.timeSlots?.length ? (
+                                        <div className="grid grid-cols-3 gap-2">
+                                          {availableTimeSlots.timeSlots.map((time: string, index: number) => (
+                                            <Button
+                                              key={index}
+                                              type="button"
+                                              variant={selectedTimeSlot === time ? "default" : "outline"}
+                                              className={`flex items-center justify-center px-2 py-1 ${
+                                                selectedTimeSlot === time ? "bg-primary text-primary-foreground" : ""
+                                              }`}
+                                              onClick={() => handleTimeSelect(time)}
+                                            >
+                                              <Clock className="h-3 w-3 mr-1" />
+                                              {formatTimeDisplay(time)}
+                                            </Button>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <div className="p-4 text-center border rounded-md bg-muted/20">
+                                          <p className="text-muted-foreground">No available time slots for this date</p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </FormControl>
+                                  <FormDescription>
+                                    Select a time slot for your coaching session
+                                  </FormDescription>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
 
                           <FormField
                             control={form.control}
