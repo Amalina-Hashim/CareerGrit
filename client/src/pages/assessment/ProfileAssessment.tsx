@@ -141,6 +141,9 @@ export default function ProfileAssessment() {
   const [skillsCourseInput, setSkillsCourseInput] = useState("");
   const [trainingInput, setTrainingInput] = useState("");
   const [submittingProfile, setSubmittingProfile] = useState(false);
+  // State for tracking coaching selection - using this to force component refresh
+  const [coachingSelected, setCoachingSelected] = useState(() => 
+    window.sessionStorage.getItem("direct_to_coach_scheduler") === "true");
   
   // Check if user has already completed an assessment
   const { data: profileData, isLoading: loadingProfile } = useQuery<ProfileData>({
@@ -187,6 +190,23 @@ export default function ProfileAssessment() {
   
   // Check for the edit flag in session storage
   const isEditMode = useRef(window.sessionStorage.getItem("edit_existing_profile") === "true");
+  
+  // Listen for session storage changes and update state
+  useEffect(() => {
+    // Function to sync our state with session storage
+    const syncCoachingState = () => {
+      const isCoachingRequested = window.sessionStorage.getItem("direct_to_coach_scheduler") === "true";
+      setCoachingSelected(isCoachingRequested);
+    };
+    
+    // Add event listener for storage events
+    window.addEventListener("storage", syncCoachingState);
+    
+    // Clear up on unmount
+    return () => {
+      window.removeEventListener("storage", syncCoachingState);
+    };
+  }, []);
   
   // Update form values if we have profile data and either:
   // 1. We're in edit mode (from the "View & Edit" button)
@@ -266,8 +286,8 @@ export default function ProfileAssessment() {
       const submittedData = formattedSubmitData || { scheduleCoaching: false };
       const requestedCoaching = !!submittedData.scheduleCoaching;
       
-      // CHECK THE SESSION STORAGE FLAG - this is our source of truth
-      const directToCoach = window.sessionStorage.getItem("direct_to_coach_scheduler") === "true";
+      // Use our React state as the source of truth
+      const directToCoach = coachingSelected;
       
       // Log detailed state for debugging
       console.log("Profile submission SUCCESS - CHECKING COACH FLAG:", { 
@@ -277,8 +297,8 @@ export default function ProfileAssessment() {
         formValue: form.getValues("scheduleCoaching")
       });
       
-      // Use the session storage flag as the ultimate source of truth
-      console.log("ROUTING DECISION based on session storage flag:", directToCoach);
+      // Use our React state as the ultimate source of truth
+      console.log("ROUTING DECISION based on coaching selection:", directToCoach);
       
       // Navigate based on the session flag
       if (directToCoach) {
@@ -313,28 +333,12 @@ export default function ProfileAssessment() {
     },
   });
 
-  // This variable tracks whether the user initiated the submission
-  // to prevent auto-submissions
-  const [userInitiatedSubmit, setUserInitiatedSubmit] = useState(false);
-  
   // Form submission handler
   const onSubmit = async (data: FormValues) => {
-    // We're now handling the submit logic differently - the form will only be submitted
-    // when the user explicitly clicks the submit button, which now calls this function directly
+    console.info("Processing form submission");
     
-    // This prevents the automatic form validation from triggering a submission
-    // but still allows the submit button click to work correctly
-    if (!userInitiatedSubmit) {
-      // Just do the validation but don't show error messages
-      // This silently blocks auto-submissions without confusing the user
-      console.info("Validation-only submission - not actually submitting");
-      return;
-    }
-    
-    console.info("Processing legitimate user-initiated submission");
-    
-    // Reset the flag to prevent duplicate submissions
-    setUserInitiatedSubmit(false);
+    // Since we're now using a separate button click handler that calls 
+    // form.handleSubmit(onSubmit)() directly, we don't need special flag logic here
     
     // Now proceed with the actual submission
     setSubmittingProfile(true);
@@ -343,16 +347,15 @@ export default function ProfileAssessment() {
     // Instead of trying to read from the form, determine if this is a coach scheduling
     // based on if the button was clicked to force coaching
     
-    // Add direct flag to handle redirection for coaching
-    const directToCoach = window.sessionStorage.getItem("direct_to_coach_scheduler") === "true";
+    // Use our React state directly, which is in sync with session storage
+    const directToCoach = coachingSelected;
     
-    // Force the coaching value if the redirect is needed
+    // Force the coaching value based on our state
     const forceCoachingValue = directToCoach;
     
     console.log("SUBMIT HANDLER - coaching check with SESSION FLAG:", { 
       directToCoach,
       forceCoachingValue,
-      userInitiated: userInitiatedSubmit,
       formValue: form.getValues("scheduleCoaching"),
       reactHookFormData: data.scheduleCoaching
     });
@@ -985,7 +988,7 @@ export default function ProfileAssessment() {
                           <Button 
                             type="button"
                             size="lg"
-                            className={`min-w-[200px] ${window.sessionStorage.getItem("direct_to_coach_scheduler") === "true" ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+                            className={`min-w-[200px] ${coachingSelected ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}`}
                             onClick={() => {
                               console.log("YES button clicked - SETTING SESSION FLAG");
                               
@@ -999,12 +1002,15 @@ export default function ProfileAssessment() {
                                 shouldValidate: true
                               });
                               
+                              // Update the local state to force re-render
+                              setCoachingSelected(true);
+                              
                               console.log("Set coaching session flag to TRUE");
                               console.log("Session storage flag now:", window.sessionStorage.getItem("direct_to_coach_scheduler"));
                               console.log("Form value for UI:", form.getValues("scheduleCoaching"));
                             }}
                           >
-                            {window.sessionStorage.getItem("direct_to_coach_scheduler") === "true" ? (
+                            {coachingSelected ? (
                               <>
                                 <CheckCircle className="mr-2 h-5 w-5" />
                                 Yes, I'd like coaching (Selected)
@@ -1017,7 +1023,7 @@ export default function ProfileAssessment() {
                           <Button 
                             type="button"
                             size="lg"
-                            variant={window.sessionStorage.getItem("direct_to_coach_scheduler") === "true" ? "outline" : "secondary"}
+                            variant={coachingSelected ? "outline" : "secondary"}
                             className="min-w-[200px]"
                             onClick={() => {
                               console.log("NO button clicked - CLEARING SESSION FLAG");
@@ -1032,15 +1038,25 @@ export default function ProfileAssessment() {
                                 shouldValidate: true
                               });
                               
+                              // Update the local state to force re-render
+                              setCoachingSelected(false);
+                              
                               console.log("Cleared coaching session flag");
                             }}
                           >
-                            No, maybe later
+                            {!coachingSelected ? (
+                              <>
+                                <CheckCircle className="mr-2 h-5 w-5" />
+                                No, maybe later (Selected)
+                              </>
+                            ) : (
+                              "No, maybe later"
+                            )}
                           </Button>
                         </div>
                       </div>
 
-                      {(form.watch("scheduleCoaching") || window.sessionStorage.getItem("direct_to_coach_scheduler") === "true") && (
+                      {(form.watch("scheduleCoaching") || coachingSelected) && (
                         <div className="space-y-4 mt-4 pl-6 border-l-2 border-border">
                           <FormField
                             control={form.control}
@@ -1131,10 +1147,8 @@ export default function ProfileAssessment() {
                   type="button" 
                   disabled={submittingProfile}
                   onClick={() => {
-                    console.log("SUBMIT BUTTON CLICKED - Setting user initiated flag");
-                    // Set the flag to allow the submission
-                    setUserInitiatedSubmit(true);
-                    // Immediately submit the form programmatically to avoid race conditions
+                    console.log("SUBMIT BUTTON CLICKED - Submitting directly");
+                    // Directly call the submit handler
                     form.handleSubmit(onSubmit)();
                   }}
                 >
