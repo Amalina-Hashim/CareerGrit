@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
@@ -185,9 +185,17 @@ export default function ProfileAssessment() {
     },
   });
   
-  // Update form values if we have profile data
+  // Check for the edit flag in session storage
+  const isEditMode = useRef(window.sessionStorage.getItem("edit_existing_profile") === "true");
+  
+  // Update form values if we have profile data and either:
+  // 1. We're in edit mode (from the "View & Edit" button)
+  // 2. We already had this logic for other cases
   useEffect(() => {
-    if (profileData && !form.formState.isDirty) {
+    // Only load profile data if we're in edit mode or it's already been determined to load it
+    if (profileData && !form.formState.isDirty && isEditMode.current) {
+      console.log("EDIT MODE: Loading existing profile data", profileData);
+      
       const residencyStatus = profileData.residencyStatus as "citizen" | "permanent_resident" | "employment_pass" | "dependent_pass" | "student_pass" | "work_permit" | "other" | undefined;
       const careerStage = profileData.careerStage as "student" | "early_career" | "mid_career" | "senior_career" | "career_transition" | "returning_to_workforce" | undefined;
       const educationLevel = profileData.educationLevel as "secondary" | "diploma" | "bachelor" | "master" | "phd" | "other" | undefined;
@@ -1021,7 +1029,7 @@ export default function ProfileAssessment() {
                         </div>
                       </div>
 
-                      {form.watch("scheduleCoaching") && (
+                      {(form.watch("scheduleCoaching") || window.sessionStorage.getItem("direct_to_coach_scheduler") === "true") && (
                         <div className="space-y-4 mt-4 pl-6 border-l-2 border-border">
                           <FormField
                             control={form.control}

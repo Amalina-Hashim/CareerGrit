@@ -157,14 +157,22 @@ export default function AssessmentPage() {
             <Button 
               variant="outline" 
               className="flex-1"
-              onClick={() => setShowForm(true)}
+              onClick={() => {
+                // Clear session storage to ensure a fresh form
+                window.sessionStorage.removeItem("edit_existing_profile");
+                setShowForm(true);
+              }}
             >
               <PlusCircle className="h-4 w-4 mr-2" />
               Create New Profile
             </Button>
             <Button 
               className="flex-1" 
-              onClick={() => setShowForm(true)}
+              onClick={() => {
+                // Set flag to tell the form to load existing data
+                window.sessionStorage.setItem("edit_existing_profile", "true");
+                setShowForm(true);
+              }}
             >
               <Eye className="h-4 w-4 mr-2" />
               View & Edit Full Profile
