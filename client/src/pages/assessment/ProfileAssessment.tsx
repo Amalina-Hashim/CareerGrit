@@ -367,6 +367,22 @@ export default function ProfileAssessment() {
         console.log("SESSION FLAG:", window.sessionStorage.getItem("direct_to_coach_scheduler"));
         console.log("-------------------------------------");
         
+        // Save the date and time slot information to session storage before navigation
+        if (formattedSubmitData && formattedSubmitData.preferredDate && formattedSubmitData.preferredTimeSlot) {
+          console.log("Storing profile assessment data for coach scheduler:", {
+            preferredDate: formattedSubmitData.preferredDate,
+            preferredTimeSlot: formattedSubmitData.preferredTimeSlot,
+            sessionAgenda: formattedSubmitData.sessionAgenda || ""
+          });
+          
+          // Store the data needed for coach scheduling
+          window.sessionStorage.setItem('profile_assessment_data', JSON.stringify({
+            preferredDate: formattedSubmitData.preferredDate,
+            preferredTimeSlot: formattedSubmitData.preferredTimeSlot,
+            sessionAgenda: formattedSubmitData.sessionAgenda || ""
+          }));
+        }
+        
         // DIRECT NAVIGATION - don't use setTimeout
         console.log("DIRECTLY navigating to coach scheduler...");
         window.sessionStorage.removeItem("direct_to_coach_scheduler"); // Clear the flag

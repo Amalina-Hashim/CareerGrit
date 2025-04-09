@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import { format, parseISO } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -40,6 +41,49 @@ export default function CoachScheduler() {
   } | null>(null);
   
   console.log("CoachScheduler mounted", { user });
+  
+  // Effect to check if we're coming from profile assessment with preselected date and time
+  useEffect(() => {
+    // Check local storage for profile assessment data  
+    const userProfileData = window.sessionStorage.getItem('profile_assessment_data');
+    
+    if (userProfileData) {
+      try {
+        // Parse the stored data
+        const assessmentData = JSON.parse(userProfileData);
+        console.log("Found profile assessment data:", assessmentData);
+        
+        if (assessmentData.preferredDate && assessmentData.preferredTimeSlot) {
+          // Set the selected date
+          const parsedDate = new Date(assessmentData.preferredDate);
+          setSelectedDate(parsedDate);
+          
+          // Set the selected time slot
+          setSelectedTimeSlot(assessmentData.preferredTimeSlot);
+          
+          // Set any session agenda/notes if available
+          if (assessmentData.sessionAgenda) {
+            setNotes(assessmentData.sessionAgenda);
+          }
+          
+          // Skip directly to the details step since we already have date and time
+          setStep("details");
+          
+          // Show toast notification
+          toast({
+            title: "Appointment Details Pre-filled",
+            description: "We've pre-filled your appointment details from your profile assessment.",
+            variant: "default",
+          });
+          
+          // Remove the data from session storage to avoid reusing it
+          window.sessionStorage.removeItem('profile_assessment_data');
+        }
+      } catch (error) {
+        console.error("Error parsing profile assessment data:", error);
+      }
+    }
+  }, [toast]);
   
   // Fetch available time slots for the selected date
   const { data: availableTimeSlots, isLoading: timeSlotsLoading, refetch: refetchTimeSlots } = useQuery({
