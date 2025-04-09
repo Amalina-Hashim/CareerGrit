@@ -191,11 +191,13 @@ export default function ProfileAssessment() {
   // Update form values if we have profile data and either:
   // 1. We're in edit mode (from the "View & Edit" button)
   // 2. We already had this logic for other cases
+  // Load profile data when in edit mode
   useEffect(() => {
     // Only load profile data if we're in edit mode or it's already been determined to load it
-    if (profileData && !form.formState.isDirty && isEditMode.current) {
+    if (profileData && isEditMode.current) {
       console.log("EDIT MODE: Loading existing profile data", profileData);
       
+      // Need to convert string values to enum types explicitly for the form
       const residencyStatus = profileData.residencyStatus as "citizen" | "permanent_resident" | "employment_pass" | "dependent_pass" | "student_pass" | "work_permit" | "other" | undefined;
       const careerStage = profileData.careerStage as "student" | "early_career" | "mid_career" | "senior_career" | "career_transition" | "returning_to_workforce" | undefined;
       const educationLevel = profileData.educationLevel as "secondary" | "diploma" | "bachelor" | "master" | "phd" | "other" | undefined;
@@ -203,22 +205,31 @@ export default function ProfileAssessment() {
       // Start with coaching set to false by default as this is a per-session choice
       const scheduleCoaching = false;
       
-      form.reset({
-        residencyStatus: residencyStatus,
-        careerStage: careerStage,
-        educationLevel: educationLevel,
-        currentJobTitle: profileData.currentJobTitle || "",
-        currentIndustry: profileData.currentIndustry || "",
-        yearsOfExperience: profileData.yearsOfExperience || 0,
-        skillsFutureCourses: profileData.skillsFutureCourses || [],
-        otherTrainings: profileData.otherTrainings || [],
-        careerGoals: profileData.careerGoals || "",
-        preferredIndustries: profileData.preferredIndustries || [],
-        challengesObstacles: profileData.challengesObstacles || "",
-        additionalInfo: profileData.additionalInfo || "",
-        // Always set scheduleCoaching to false initially - user can check it if desired
-        scheduleCoaching: scheduleCoaching,
+      console.log("Setting form values with:", {
+        residencyStatus,
+        careerStage,
+        educationLevel
       });
+      
+      // Reset the form with the existing data
+      setTimeout(() => {
+        form.reset({
+          residencyStatus,
+          careerStage,
+          educationLevel,
+          currentJobTitle: profileData.currentJobTitle || "",
+          currentIndustry: profileData.currentIndustry || "",
+          yearsOfExperience: profileData.yearsOfExperience || 0,
+          skillsFutureCourses: profileData.skillsFutureCourses || [],
+          otherTrainings: profileData.otherTrainings || [],
+          careerGoals: profileData.careerGoals || "",
+          preferredIndustries: profileData.preferredIndustries || [],
+          challengesObstacles: profileData.challengesObstacles || "",
+          additionalInfo: profileData.additionalInfo || "",
+          // Always set scheduleCoaching to false initially - user can check it if desired
+          scheduleCoaching,
+        });
+      }, 100); // Small delay to ensure the form is fully ready
     }
   }, [profileData, form]);
   
@@ -533,7 +544,7 @@ export default function ProfileAssessment() {
                           <FormLabel>Residency Status in Singapore</FormLabel>
                           <Select
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -566,7 +577,7 @@ export default function ProfileAssessment() {
                           <FormLabel>Current Career Stage</FormLabel>
                           <Select
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -598,7 +609,7 @@ export default function ProfileAssessment() {
                           <FormLabel>Highest Education Level</FormLabel>
                           <Select
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -652,7 +663,7 @@ export default function ProfileAssessment() {
                           <FormLabel>Current Industry</FormLabel>
                           <Select
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
