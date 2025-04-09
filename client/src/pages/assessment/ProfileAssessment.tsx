@@ -279,7 +279,8 @@ export default function ProfileAssessment() {
         console.log("No coaching requested - redirecting to dashboard");
         // Clear the flag just in case
         window.sessionStorage.removeItem("direct_to_coach_scheduler");
-        navigate("/dashboard");
+        // The dashboard route is actually at the root path '/' in App.tsx
+        navigate("/");
       }
     },
     onError: (error) => {
