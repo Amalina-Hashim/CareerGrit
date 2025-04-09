@@ -247,33 +247,44 @@ export default function ProfileAssessment() {
       const submittedData = formattedSubmitData || { scheduleCoaching: false };
       const requestedCoaching = !!submittedData.scheduleCoaching;
       
+      // Get latest value directly from the form again to be 100% certain
+      const latestCoachingValue = !!form.getValues("scheduleCoaching");
+      
       // Log detailed state for debugging
-      console.log("Profile submission success:", { 
+      console.log("Profile submission success - CHECKING COACHING STATUS:", { 
         submittedData,
-        requestedCoaching,
-        formValue: form.getValues("scheduleCoaching"),
+        formattedSubmitData,
+        latestCoachingValue,
+        directFormValue: form.getValues("scheduleCoaching"),
         watchValue: form.watch("scheduleCoaching") 
       });
+
+      // Force the coaching value in our navigation check
+      const finalCheckData = {
+        ...formattedSubmitData,
+        scheduleCoaching: latestCoachingValue
+      };
       
-      // Just check our stored value, which is the one submitted to the server
-      console.log("Submitted data for navigation decision:", formattedSubmitData);
+      console.log("FINAL DATA for navigation decision:", finalCheckData);
+      console.log("Navigation routing decision based on value:", latestCoachingValue);
       
-      // Use a very simple check - did the user want coaching?
-      const wantsCoaching = !!formattedSubmitData?.scheduleCoaching;
-      
-      if (wantsCoaching) {
+      // Use the latest form value for decision
+      if (latestCoachingValue === true) {
         // Big, clear logging for debugging
         console.log("-------------------------------------");
-        console.log("COACHING WAS REQUESTED - REDIRECTING TO SCHEDULER");
+        console.log("COACHING WAS DEFINITELY REQUESTED - REDIRECTING TO SCHEDULER");
+        console.log("COACHING VALUE IS TRUE:", latestCoachingValue);
         console.log("-------------------------------------");
         
-        // Log for debugging
-        console.log("Navigating to coach scheduler via wouter...");
-        
-        // Use wouter's navigate directly
-        navigate("/tools/coach-scheduler");
+        // Small delay to ensure all state updates are processed
+        setTimeout(() => {
+          console.log("Now attempting navigation to coach scheduler...");
+          // Use wouter's navigate directly
+          navigate("/tools/coach-scheduler");
+        }, 100);
       } else {
-        console.log("No coaching requested - redirecting to dashboard");
+        console.log("No coaching was requested - redirecting to dashboard");
+        console.log("Coaching value was:", latestCoachingValue);
         navigate("/dashboard");
       }
     },
@@ -292,32 +303,37 @@ export default function ProfileAssessment() {
   const onSubmit = async (data: FormValues) => {
     setSubmittingProfile(true);
     
-    // Get the LATEST scheduleCoaching value directly from the form
-    // This is crucial as the data parameter might have stale values
+    // Force get the absolute latest coaching value directly
+    // This is absolutely critical for correct routing after form submission
     const formCoachingValue = !!form.getValues("scheduleCoaching");
     
-    // Use form value 
-    const wantsCoaching = formCoachingValue;
-    console.log("In onSubmit - coaching value:", { 
-      formCoachingValue
+    console.log("SUBMIT HANDLER - coaching value check:", { 
+      formCoachingValue,
+      directFormValue: form.getValues("scheduleCoaching"),
+      reactHookFormData: data.scheduleCoaching
     });
     
-    // Create a new object with the updated coaching value
+    // Log prominent notice about coaching value for debugging
+    console.log("----------------------------------------------");
+    console.log("COACHING STATUS AT SUBMIT TIME:", formCoachingValue ? "REQUESTED" : "NOT REQUESTED");
+    console.log("----------------------------------------------");
+    
+    // Create a new object with the forced coaching value
     const updatedData = {
       ...data,
-      scheduleCoaching: wantsCoaching
+      scheduleCoaching: formCoachingValue // Force the value from getValues
     };
     
-    // Log the data being submitted for debugging with both values for comparison
+    // Log all data being submitted for debugging
     console.log("Form data being submitted:", {
       originalScheduleCoaching: data.scheduleCoaching,
-      updatedScheduleCoaching: wantsCoaching, 
+      forcedCoachingValue: formCoachingValue, 
       preferredDate: data.preferredDate,
       entireData: updatedData
     });
     
-    // Prepare coaching data if requested - use our direct value
-    if (wantsCoaching && !data.preferredDate) {
+    // Check date selection if coaching is requested
+    if (formCoachingValue && !data.preferredDate) {
       toast({
         title: "Please select a date",
         description: "You must select a preferred date for your coaching session.",
@@ -327,15 +343,15 @@ export default function ProfileAssessment() {
       return;
     }
     
-    // Log for debugging purposes
-    console.log("Final coaching status before submit:", wantsCoaching);
+    // Final logging checkpoint before submission
+    console.log("Final coaching status before API submit:", formCoachingValue);
     
     // Prepare the final data for submission
     const formattedData = {
       ...updatedData,
       yearsOfExperience: Number(data.yearsOfExperience),
-      // ALWAYS use our directly retrieved value
-      scheduleCoaching: wantsCoaching
+      // ALWAYS use our directly retrieved latest value
+      scheduleCoaching: formCoachingValue
     };
     
     // Store the formatted data for access in the mutation success handler
@@ -917,45 +933,68 @@ export default function ProfileAssessment() {
                       </p>
 
                       {/* Replace the FormField with a simpler custom checkbox implementation */}
-                      <div className="flex flex-row items-center gap-3 space-y-0 mb-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
-                        <Checkbox
-                          id="scheduleCoaching"
-                          className="h-7 w-7 border-blue-500 focus:ring-blue-500"
-                          checked={form.watch("scheduleCoaching")}
-                          onCheckedChange={(checked) => {
-                            // Use local state instead of global variables
-                            console.log("Schedule coaching checkbox DIRECT change to:", checked);
-                            
-                            // This is a more direct way of setting the form value
-                            const newValue = !!checked;
-                            form.setValue("scheduleCoaching", newValue, {
-                              shouldDirty: true,
-                              shouldTouch: true,
-                              shouldValidate: true
-                            });
-                            
-                            // Log the current value after setting it
-                            setTimeout(() => {
-                              console.log("Schedule coaching value after setting:", {
-                                formValue: form.getValues("scheduleCoaching")
+                      <div className="space-y-4 mb-6">
+                        <div className="font-medium text-lg">Would you like to schedule a free career coaching session?</div>
+                        
+                        <div className="flex flex-col md:flex-row gap-4">
+                          <Button 
+                            type="button"
+                            size="lg"
+                            className={`min-w-[200px] ${form.watch("scheduleCoaching") ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+                            onClick={() => {
+                              console.log("YES button clicked to schedule coaching");
+                              form.setValue("scheduleCoaching", true, {
+                                shouldDirty: true,
+                                shouldTouch: true,
+                                shouldValidate: true
                               });
-                            }, 10);
-                          }}
-                        />
-                        <label 
-                          htmlFor="scheduleCoaching" 
-                          className="font-medium cursor-pointer text-blue-800 text-lg"
-                          onClick={() => {
-                            const currentValue = form.getValues("scheduleCoaching");
-                            form.setValue("scheduleCoaching", !currentValue, {
-                              shouldDirty: true,
-                              shouldTouch: true,
-                              shouldValidate: true
-                            });
-                          }}
-                        >
-                          <span className="underline">Yes, I would like to schedule a coaching session</span>
-                        </label>
+                              console.log("Set coaching value to:", true);
+                              console.log("Form value after setting:", form.getValues("scheduleCoaching"));
+                            }}
+                          >
+                            {form.watch("scheduleCoaching") ? (
+                              <>
+                                <CheckCircle className="mr-2 h-5 w-5" />
+                                Yes, I'd like coaching (Selected)
+                              </>
+                            ) : (
+                              "Yes, I'd like career coaching"
+                            )}
+                          </Button>
+                          
+                          <Button 
+                            type="button"
+                            size="lg"
+                            variant={form.watch("scheduleCoaching") ? "outline" : "secondary"}
+                            className="min-w-[200px]"
+                            onClick={() => {
+                              console.log("NO button clicked to decline coaching");
+                              form.setValue("scheduleCoaching", false, {
+                                shouldDirty: true,
+                                shouldTouch: true,
+                                shouldValidate: true
+                              });
+                              console.log("Set coaching value to:", false);
+                            }}
+                          >
+                            No, maybe later
+                          </Button>
+                        </div>
+                        
+                        <div className="hidden">
+                          <Checkbox
+                            id="scheduleCoaching"
+                            checked={form.watch("scheduleCoaching")}
+                            onCheckedChange={(checked) => {
+                              const newValue = !!checked;
+                              form.setValue("scheduleCoaching", newValue, {
+                                shouldDirty: true,
+                                shouldTouch: true,
+                                shouldValidate: true
+                              });
+                            }}
+                          />
+                        </div>
                       </div>
 
                       {form.watch("scheduleCoaching") && (
