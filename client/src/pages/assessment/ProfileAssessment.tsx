@@ -255,21 +255,26 @@ export default function ProfileAssessment() {
         watchValue: form.watch("scheduleCoaching") 
       });
       
-      // Force navigation with a short delay to ensure state updates complete
-      setTimeout(() => {
-        // Check this value immediately before navigation decision
-        const finalScheduleCoaching = !!formattedSubmitData?.scheduleCoaching;
+      // Just check our stored value, which is the one submitted to the server
+      console.log("Submitted data for navigation decision:", formattedSubmitData);
+      
+      // Use a very simple check - did the user want coaching?
+      const wantsCoaching = !!formattedSubmitData?.scheduleCoaching;
+      
+      if (wantsCoaching) {
+        // Big, clear logging for debugging
+        console.log("-------------------------------------");
+        console.log("COACHING WAS REQUESTED - REDIRECTING TO SCHEDULER");
+        console.log("-------------------------------------");
         
-        if (finalScheduleCoaching) {
-          console.log("Redirecting to coach scheduler...");
-          // Always use direct window location for coach scheduler as it's more reliable
+        // Use a short delay to ensure logs are visible
+        setTimeout(() => {
           window.location.href = "/tools/coach-scheduler";
-        } else {
-          console.log("Redirecting to dashboard...");
-          // Use navigate from wouter for dashboard
-          navigate("/dashboard");
-        }
-      }, 1000);
+        }, 500);
+      } else {
+        console.log("No coaching requested - redirecting to dashboard");
+        navigate("/dashboard");
+      }
     },
     onError: (error) => {
       console.error("Error submitting profile:", error);
@@ -286,15 +291,32 @@ export default function ProfileAssessment() {
   const onSubmit = async (data: FormValues) => {
     setSubmittingProfile(true);
     
-    // Log the data being submitted for debugging
-    console.log("Form data being submitted:", {
-      scheduleCoaching: data.scheduleCoaching,
-      preferredDate: data.preferredDate,
-      entireData: data
+    // Get the LATEST scheduleCoaching value directly from the form
+    // This is crucial as the data parameter might have stale values
+    const formCoachingValue = !!form.getValues("scheduleCoaching");
+    
+    // Use form value 
+    const wantsCoaching = formCoachingValue;
+    console.log("In onSubmit - coaching value:", { 
+      formCoachingValue
     });
     
-    // Prepare coaching data if requested
-    if (data.scheduleCoaching && !data.preferredDate) {
+    // Create a new object with the updated coaching value
+    const updatedData = {
+      ...data,
+      scheduleCoaching: wantsCoaching
+    };
+    
+    // Log the data being submitted for debugging with both values for comparison
+    console.log("Form data being submitted:", {
+      originalScheduleCoaching: data.scheduleCoaching,
+      updatedScheduleCoaching: wantsCoaching, 
+      preferredDate: data.preferredDate,
+      entireData: updatedData
+    });
+    
+    // Prepare coaching data if requested - use our direct value
+    if (wantsCoaching && !data.preferredDate) {
       toast({
         title: "Please select a date",
         description: "You must select a preferred date for your coaching session.",
@@ -304,16 +326,15 @@ export default function ProfileAssessment() {
       return;
     }
     
-    // Get the scheduleCoaching value directly from the form
-    const isSchedulingCoaching = !!form.getValues("scheduleCoaching");
-    console.log("Form checkbox value just before submit:", isSchedulingCoaching);
+    // Log for debugging purposes
+    console.log("Final coaching status before submit:", wantsCoaching);
     
-    // No need to convert Date object - we'll let the form data pass directly
+    // Prepare the final data for submission
     const formattedData = {
-      ...data,
+      ...updatedData,
       yearsOfExperience: Number(data.yearsOfExperience),
-      // Force the scheduleCoaching value to be consistent
-      scheduleCoaching: isSchedulingCoaching
+      // ALWAYS use our directly retrieved value
+      scheduleCoaching: wantsCoaching
     };
     
     // Store the formatted data for access in the mutation success handler
@@ -894,35 +915,47 @@ export default function ProfileAssessment() {
                         Would you like to schedule a one-on-one session with a career coach to discuss your assessment results?
                       </p>
 
-                      <FormField
-                        control={form.control}
-                        name="scheduleCoaching"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-center gap-3 space-y-0 mb-4">
-                            <FormControl>
-                              <Checkbox
-                                id="scheduleCoaching"
-                                className="h-5 w-5 border-blue-500"
-                                checked={field.value}
-                                onCheckedChange={(checked) => {
-                                  console.log("Schedule coaching checkbox changed to:", checked);
-                                  field.onChange(checked);
-                                  
-                                  // Force the form state to be updated directly and make sure it persists
-                                  form.setValue("scheduleCoaching", !!checked, { 
-                                    shouldDirty: true,
-                                    shouldTouch: true,
-                                    shouldValidate: true
-                                  });
-                                }}
-                              />
-                            </FormControl>
-                            <FormLabel className="font-medium cursor-pointer text-blue-800">
-                              Yes, I would like to schedule a coaching session
-                            </FormLabel>
-                          </FormItem>
-                        )}
-                      />
+                      {/* Replace the FormField with a simpler custom checkbox implementation */}
+                      <div className="flex flex-row items-center gap-3 space-y-0 mb-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
+                        <Checkbox
+                          id="scheduleCoaching"
+                          className="h-7 w-7 border-blue-500 focus:ring-blue-500"
+                          checked={form.watch("scheduleCoaching")}
+                          onCheckedChange={(checked) => {
+                            // Use local state instead of global variables
+                            console.log("Schedule coaching checkbox DIRECT change to:", checked);
+                            
+                            // This is a more direct way of setting the form value
+                            const newValue = !!checked;
+                            form.setValue("scheduleCoaching", newValue, {
+                              shouldDirty: true,
+                              shouldTouch: true,
+                              shouldValidate: true
+                            });
+                            
+                            // Log the current value after setting it
+                            setTimeout(() => {
+                              console.log("Schedule coaching value after setting:", {
+                                formValue: form.getValues("scheduleCoaching")
+                              });
+                            }, 10);
+                          }}
+                        />
+                        <label 
+                          htmlFor="scheduleCoaching" 
+                          className="font-medium cursor-pointer text-blue-800 text-lg"
+                          onClick={() => {
+                            const currentValue = form.getValues("scheduleCoaching");
+                            form.setValue("scheduleCoaching", !currentValue, {
+                              shouldDirty: true,
+                              shouldTouch: true,
+                              shouldValidate: true
+                            });
+                          }}
+                        >
+                          <span className="underline">Yes, I would like to schedule a coaching session</span>
+                        </label>
+                      </div>
 
                       {form.watch("scheduleCoaching") && (
                         <div className="space-y-4 mt-4 pl-6 border-l-2 border-border">
