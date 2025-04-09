@@ -299,16 +299,19 @@ export default function ProfileAssessment() {
   
   // Form submission handler
   const onSubmit = async (data: FormValues) => {
-    // **CRITICAL GUARD**: Only allow submissions that the user explicitly triggered
+    // We're now handling the submit logic differently - the form will only be submitted
+    // when the user explicitly clicks the submit button, which now calls this function directly
+    
+    // This prevents the automatic form validation from triggering a submission
+    // but still allows the submit button click to work correctly
     if (!userInitiatedSubmit) {
-      console.error("BLOCKED AUTO-SUBMISSION ATTEMPT - User did not initiate this submission");
-      toast({
-        title: "Form Error",
-        description: "Please use the Submit button to complete your profile.",
-        variant: "destructive",
-      });
+      // Just do the validation but don't show error messages
+      // This silently blocks auto-submissions without confusing the user
+      console.info("Validation-only submission - not actually submitting");
       return;
     }
+    
+    console.info("Processing legitimate user-initiated submission");
     
     // Reset the flag to prevent duplicate submissions
     setUserInitiatedSubmit(false);
@@ -1105,12 +1108,14 @@ export default function ProfileAssessment() {
                 </Button>
               ) : (
                 <Button 
-                  type="submit" 
+                  type="button" 
                   disabled={submittingProfile}
                   onClick={() => {
                     console.log("SUBMIT BUTTON CLICKED - Setting user initiated flag");
                     // Set the flag to allow the submission
                     setUserInitiatedSubmit(true);
+                    // Immediately submit the form programmatically to avoid race conditions
+                    form.handleSubmit(onSubmit)();
                   }}
                 >
                   {submittingProfile ? (
