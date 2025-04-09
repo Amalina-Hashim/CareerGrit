@@ -293,8 +293,27 @@ export default function ProfileAssessment() {
     },
   });
 
+  // This variable tracks whether the user initiated the submission
+  // to prevent auto-submissions
+  const [userInitiatedSubmit, setUserInitiatedSubmit] = useState(false);
+  
   // Form submission handler
   const onSubmit = async (data: FormValues) => {
+    // **CRITICAL GUARD**: Only allow submissions that the user explicitly triggered
+    if (!userInitiatedSubmit) {
+      console.error("BLOCKED AUTO-SUBMISSION ATTEMPT - User did not initiate this submission");
+      toast({
+        title: "Form Error",
+        description: "Please use the Submit button to complete your profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Reset the flag to prevent duplicate submissions
+    setUserInitiatedSubmit(false);
+    
+    // Now proceed with the actual submission
     setSubmittingProfile(true);
     
     // HANDLE THE SPECIAL CASE FOR DIRECT COACH SCHEDULING
@@ -310,6 +329,7 @@ export default function ProfileAssessment() {
     console.log("SUBMIT HANDLER - coaching check with SESSION FLAG:", { 
       directToCoach,
       forceCoachingValue,
+      userInitiated: userInitiatedSubmit,
       formValue: form.getValues("scheduleCoaching"),
       reactHookFormData: data.scheduleCoaching
     });
@@ -1084,7 +1104,15 @@ export default function ProfileAssessment() {
                   Next
                 </Button>
               ) : (
-                <Button type="submit" disabled={submittingProfile}>
+                <Button 
+                  type="submit" 
+                  disabled={submittingProfile}
+                  onClick={() => {
+                    console.log("SUBMIT BUTTON CLICKED - Setting user initiated flag");
+                    // Set the flag to allow the submission
+                    setUserInitiatedSubmit(true);
+                  }}
+                >
                   {submittingProfile ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
