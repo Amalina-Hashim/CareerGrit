@@ -789,6 +789,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch available slots" });
     }
   });
+  
+  // New endpoint for available time slots only (for round-robin scheduling)
+  app.get("/api/available-time-slots", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const date = req.query.date as string;
+      
+      if (!date || !date.match(/^\d{4}-\d{2}-\d{2}$/)) {
+        return res.status(400).json({ message: "Invalid date format. Use YYYY-MM-DD" });
+      }
+
+      const { getAvailableTimeSlotsForDate } = await import("./schedulerService");
+      const availableSlots = await getAvailableTimeSlotsForDate(date);
+      
+      // Extract all unique time slots across all coaches
+      const allTimeSlots = new Set<string>();
+      availableSlots.availableCoaches.forEach(coach => {
+        coach.timeSlots.forEach(slot => {
+          // Use start time as the key
+          const startTime = new Date(slot.startTime);
+          const timeString = startTime.toISOString().substring(11, 16); // HH:MM format
+          allTimeSlots.add(timeString);
+        });
+      });
+      
+      // Convert to sorted array
+      const timeSlots = Array.from(allTimeSlots).sort();
+      
+      res.json({
+        date,
+        timeSlots
+      });
+    } catch (error) {
+      console.error("Error fetching available time slots:", error);
+      res.status(500).json({ message: "Failed to fetch available time slots" });
+    }
+  });
 
   app.post("/api/coaches/:coachId/availability", authenticate, async (req: AuthenticatedRequest, res) => {
     try {

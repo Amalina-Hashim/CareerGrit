@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
@@ -14,117 +14,54 @@ import { Badge } from "@/components/ui/badge";
 import { 
   CalendarDays, 
   Clock, 
-  User, 
   MessageSquare, 
   CheckCircle, 
   Calendar as CalendarIcon,
-  Star as StarIcon
+  UserRound,
+  RefreshCcw,
+  ArrowLeft,
+  Loader2
 } from "lucide-react";
 
 export default function CoachScheduler() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [step, setStep] = useState("coaches");
+  const [step, setStep] = useState("date"); // Start with date selection
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
-  const [selectedCoachId, setSelectedCoachId] = useState<number | undefined>(undefined);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState("");
   const [appointmentType, setAppointmentType] = useState("career");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationDetails, setConfirmationDetails] = useState<{
-    coach: any;
     date: Date;
     time: string;
     type: string;
+    coachName?: string;
   } | null>(null);
   
   console.log("CoachScheduler mounted", { user });
-
-  // Fetch coaches
-  const { data: coaches, isLoading: coachesLoading } = useQuery({
-    queryKey: ["/api/coach-profiles"],
+  
+  // Fetch available time slots for the selected date
+  const { data: availableTimeSlots, isLoading: timeSlotsLoading, refetch: refetchTimeSlots } = useQuery({
+    queryKey: ["/api/available-time-slots", selectedDate ? selectedDate.toISOString().split("T")[0] : null],
+    enabled: !!selectedDate,
     queryFn: async () => {
-      console.log("Fetching coach profiles...");
-      try {
-        const data = await apiRequest({
-          method: "GET",
-          url: "/api/coach-profiles"
-        });
-        console.log("Coach profiles data:", data);
-        return data;
-      } catch (error) {
-        console.error("Error fetching coach profiles:", error);
-        throw error;
-      }
-    },
-    select: (data: any) => {
-      console.log("Processing coach data:", data);
-      return Array.isArray(data) ? data.filter((coach: any) => coach.isApproved) : [];
-    }
-  });
-
-  // Fetch selected coach availability
-  const { data: coachAvailability, isLoading: availabilityLoading } = useQuery({
-    queryKey: selectedCoachId ? [`/api/coach-profiles/${selectedCoachId}`] : ["/api/no-coach"],
-    enabled: !!selectedCoachId,
-    queryFn: async () => {
-      if (!selectedCoachId) return null;
-      console.log(`Fetching coach profile for ID: ${selectedCoachId}`);
-      try {
-        const data = await apiRequest({
-          method: "GET",
-          url: `/api/coach-profiles/${selectedCoachId}`
-        });
-        console.log("Coach profile data:", data);
-        return data;
-      } catch (error) {
-        console.error(`Error fetching coach profile for ID ${selectedCoachId}:`, error);
-        throw error;
-      }
-    },
-    select: (data: any) => {
-      console.log("Processing coach availability data:", data);
-      if (!data?.availability) return [] as string[];
+      if (!selectedDate) return { date: "", timeSlots: [] };
       
-      // Convert availability data to day-based format
-      const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-      const dayIndex = selectedDate ? selectedDate.getDay() : -1;
-      return dayIndex >= 0 ? data.availability[days[dayIndex]] || [] : [];
+      const dateString = selectedDate.toISOString().split("T")[0];
+      console.log("Fetching available time slots for date:", dateString);
+      
+      try {
+        return await apiRequest({
+          method: "GET",
+          url: `/api/available-time-slots?date=${dateString}`
+        });
+      } catch (error) {
+        console.error("Error fetching available time slots:", error);
+        throw error;
+      }
     }
   });
-
-  // Create appointment mutation
-  const createAppointment = useMutation({
-    mutationFn: async (appointmentData: any) => {
-      // Use the correct apiRequest format
-      return await apiRequest({
-        method: "POST", 
-        url: "/api/appointments", 
-        body: appointmentData
-      });
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
-      toast({
-        title: "Appointment Scheduled",
-        description: "Your coaching session has been scheduled successfully.",
-        variant: "default",
-      });
-      setStep("confirmation");
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to schedule appointment. Please try again.",
-        variant: "destructive",
-      });
-    }
-  });
-
-  const handleCoachSelect = (coachId: number) => {
-    setSelectedCoachId(coachId);
-    setStep("schedule");
-  };
 
   const handleDateSelect = (date: Date | undefined) => {
     setSelectedDate(date);
@@ -136,15 +73,8 @@ export default function CoachScheduler() {
   };
 
   const handleGoBack = () => {
-    if (step === "schedule") {
-      setStep("coaches");
-      setSelectedCoachId(undefined);
-      setSelectedDate(undefined);
-      setSelectedTimeSlot(undefined);
-    } else if (step === "details") {
-      setStep("schedule");
-      setNotes("");
-      setAppointmentType("career");
+    if (step === "details") {
+      setStep("date");
     }
   };
 
@@ -161,14 +91,16 @@ export default function CoachScheduler() {
   };
 
   const handleScheduleAppointment = () => {
-    if (!user || !selectedCoachId || !selectedDate || !selectedTimeSlot) {
+    if (!user || !selectedDate || !selectedTimeSlot) {
       toast({
         title: "Missing Information",
-        description: "Please complete all required information for the appointment.",
+        description: "Please select a date and time for your appointment.",
         variant: "destructive",
       });
       return;
     }
+
+    setIsSubmitting(true);
 
     // Parse the time slot (format: "HH:MM")
     const [hours, minutes] = selectedTimeSlot.split(":").map(Number);
@@ -181,31 +113,63 @@ export default function CoachScheduler() {
     const endTime = new Date(startTime);
     endTime.setHours(endTime.getHours() + 1);
 
-    // Find the selected coach details
-    const selectedCoach = coaches?.find((coach: any) => coach.id === selectedCoachId);
-
-    // Store confirmation details
+    // Store confirmation details without coach (will be assigned by round-robin)
     setConfirmationDetails({
-      coach: selectedCoach,
       date: selectedDate,
       time: selectedTimeSlot,
       type: appointmentType
     });
 
-    createAppointment.mutate({
-      userId: user.id,
-      coachId: selectedCoachId,
-      startTime: startTime.toISOString(),
-      endTime: endTime.toISOString(),
-      notes: notes,
-      status: "scheduled"
-    });
+    // Use the scheduleAppointment API for round-robin coach assignment
+    apiRequest({
+      method: "POST",
+      url: "/api/schedule/appointment",
+      body: {
+        userId: user.id,
+        preferredDate: selectedDate.toISOString(),
+        sessionAgenda: notes,
+        meetingType: appointmentType
+      }
+    })
+      .then(appointment => {
+        // Success - get the coach name if available
+        if (appointment && appointment.coachId) {
+          // Update confirmation details with coach name once assigned
+          setConfirmationDetails(prev => ({
+            ...prev!,
+            coachName: `Coach ${appointment.coachId}` // Simplified coach name
+          }));
+        }
+        
+        // Show success message
+        toast({
+          title: "Appointment Scheduled",
+          description: "Your coaching session has been scheduled successfully with our next available coach.",
+          variant: "default",
+        });
+        
+        // Move to confirmation step
+        setStep("confirmation");
+        
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+        setIsSubmitting(false);
+      })
+      .catch(error => {
+        console.error("Error scheduling appointment:", error);
+        toast({
+          title: "Scheduling Failed",
+          description: "We couldn't schedule your appointment. Please try a different time or date.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+      });
   };
 
   const handleStartOver = () => {
-    setStep("coaches");
-    setSelectedCoachId(undefined);
-    setSelectedDate(undefined);
+    setStep("date");
+    setSelectedDate(new Date());
     setSelectedTimeSlot(undefined);
     setNotes("");
     setAppointmentType("career");
@@ -238,98 +202,16 @@ export default function CoachScheduler() {
       </div>
 
       <Card>
+        <CardHeader>
+          <CardTitle>Schedule a Coaching Session</CardTitle>
+          <CardDescription>
+            Our career coaches are ready to help you succeed. Select a date and time for your session and we'll connect you with the next available coach.
+          </CardDescription>
+        </CardHeader>
+        
         <CardContent className="p-6">
-          {step === "coaches" && (
+          {step === "date" && (
             <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-4">Choose a Career Coach</h2>
-                <p className="text-gray-600 mb-6">
-                  Select a coach to help guide you through your career journey. Each coach has their own specialties and expertise.
-                </p>
-              </div>
-
-              {coachesLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="animate-pulse bg-white rounded-lg shadow p-6">
-                      <div className="flex items-center space-x-4 mb-4">
-                        <div className="rounded-full bg-gray-200 h-12 w-12"></div>
-                        <div className="space-y-2">
-                          <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                          <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="h-20 bg-gray-200 rounded mb-4"></div>
-                      <div className="flex flex-wrap gap-2 mb-4">
-                        <div className="h-6 bg-gray-200 rounded w-16"></div>
-                        <div className="h-6 bg-gray-200 rounded w-20"></div>
-                        <div className="h-6 bg-gray-200 rounded w-24"></div>
-                      </div>
-                      <div className="h-8 bg-gray-200 rounded w-full"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : coaches && coaches.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {coaches.map((coach: any) => (
-                    <Card key={coach.id} className="overflow-hidden hover:shadow-md transition-shadow">
-                      <CardContent className="p-6">
-                        <div className="flex items-center space-x-4 mb-4">
-                          <div className="h-12 w-12 bg-[#4A90E2] rounded-full flex items-center justify-center text-white font-bold">
-                            HC
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-[#4A4A4A]">Coach {coach.id}</h3>
-                            <div className="text-sm text-gray-500 flex items-center">
-                              <StarIcon className="h-3 w-3 text-yellow-500 mr-1" />
-                              {coach.rating || 5}/5 Rating
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <p className="text-gray-600 text-sm mb-4">{coach.bio}</p>
-                        
-                        <div className="flex flex-wrap gap-2 mb-4">
-                          {coach.specialties.map((specialty: string, i: number) => (
-                            <Badge key={i} variant="secondary" className="bg-blue-50 text-blue-700 hover:bg-blue-100">
-                              {specialty}
-                            </Badge>
-                          ))}
-                        </div>
-                        
-                        <Button
-                          onClick={() => handleCoachSelect(coach.id)}
-                          className="w-full bg-[#4A90E2] hover:bg-opacity-90"
-                        >
-                          Schedule with This Coach
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <div className="h-16 w-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <User className="h-8 w-8 text-gray-400" />
-                  </div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-1">No Coaches Available</h3>
-                  <p className="text-gray-500">
-                    There are currently no career coaches available for scheduling. Please check back later.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {step === "schedule" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Schedule Your Session</h2>
-                <p className="text-gray-600 mb-6">
-                  Choose a date and time that works for you. Sessions are typically 60 minutes long.
-                </p>
-              </div>
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <Label className="mb-2 block">Select a Date</Label>
@@ -357,13 +239,13 @@ export default function CoachScheduler() {
                       <CalendarDays className="h-8 w-8 text-gray-400 mx-auto mb-2" />
                       <p className="text-gray-500">Please select a date to see available time slots</p>
                     </div>
-                  ) : availabilityLoading ? (
+                  ) : timeSlotsLoading ? (
                     <div className="border rounded-md p-8 flex items-center justify-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#4A90E2]"></div>
+                      <Loader2 className="h-8 w-8 text-gray-400 animate-spin" />
                     </div>
-                  ) : Array.isArray(coachAvailability) && coachAvailability.length > 0 ? (
+                  ) : availableTimeSlots?.timeSlots?.length > 0 ? (
                     <div className="border rounded-md p-4 grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-80 overflow-y-auto">
-                      {coachAvailability.map((time: string, index: number) => (
+                      {availableTimeSlots.timeSlots.map((time: string, index: number) => (
                         <Button
                           key={index}
                           variant={selectedTimeSlot === time ? "default" : "outline"}
@@ -379,15 +261,20 @@ export default function CoachScheduler() {
                     <div className="border rounded-md p-8 text-center bg-gray-50">
                       <Clock className="h-8 w-8 text-gray-400 mx-auto mb-2" />
                       <p className="text-gray-500">No available time slots for the selected date</p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-4"
+                        onClick={() => refetchTimeSlots()}
+                      >
+                        <RefreshCcw className="h-4 w-4 mr-2" />
+                        Refresh
+                      </Button>
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="flex justify-between mt-8">
-                <Button variant="outline" onClick={handleGoBack}>
-                  Back to Coaches
-                </Button>
+              <div className="flex justify-end mt-8">
                 <Button
                   onClick={handleContinueToDetails}
                   className="bg-[#4A90E2] hover:bg-opacity-90"
@@ -401,13 +288,6 @@ export default function CoachScheduler() {
 
           {step === "details" && (
             <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold text-[#4A4A4A] mb-2">Session Details</h2>
-                <p className="text-gray-600 mb-6">
-                  Provide some additional details to help your coach prepare for your session.
-                </p>
-              </div>
-
               <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-6">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                   <div>
@@ -464,16 +344,17 @@ export default function CoachScheduler() {
 
               <div className="flex justify-between mt-8">
                 <Button variant="outline" onClick={handleGoBack}>
+                  <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
                 <Button
                   onClick={handleScheduleAppointment}
                   className="bg-[#4A90E2] hover:bg-opacity-90"
-                  disabled={createAppointment.isPending}
+                  disabled={isSubmitting}
                 >
-                  {createAppointment.isPending ? (
+                  {isSubmitting ? (
                     <>
-                      <span className="animate-spin mr-2 h-4 w-4 border-b-2 border-white rounded-full"></span>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       Scheduling...
                     </>
                   ) : (
@@ -509,14 +390,7 @@ export default function CoachScheduler() {
                   <div className="flex items-center mb-3">
                     <Clock className="h-5 w-5 text-[#4A90E2] mr-2" />
                     <span className="font-medium">
-                      {formatTimeDisplay(confirmationDetails.time)} - {formatTimeDisplay(confirmationDetails.time.split(':')[0] + ':' + (parseInt(confirmationDetails.time.split(':')[1]) + 60).toString().padStart(2, '0'))}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center mb-3">
-                    <User className="h-5 w-5 text-[#4A90E2] mr-2" />
-                    <span className="font-medium">
-                      Coach {confirmationDetails.coach?.id}
+                      {formatTimeDisplay(confirmationDetails.time)}
                     </span>
                   </div>
                   
@@ -526,37 +400,31 @@ export default function CoachScheduler() {
                       {getAppointmentTypeDisplay(confirmationDetails.type)}
                     </span>
                   </div>
+                  
+                  <div className="flex items-center">
+                    <UserRound className="h-5 w-5 text-[#4A90E2] mr-2" />
+                    <span className="font-medium">
+                      {confirmationDetails.coachName || "Auto-assigned coach"}
+                    </span>
+                  </div>
                 </div>
               </div>
               
-              <p className="text-gray-600 mb-6">
-                You'll receive a confirmation email with details and instructions for your coaching session.
+              <p className="text-gray-600 mt-2">
+                You'll receive an email notification with these details. Your coach will be prepared to discuss your career needs.
               </p>
               
               <Button
                 onClick={handleStartOver}
-                className="bg-[#4A90E2] hover:bg-opacity-90"
+                variant="outline"
+                className="mt-4"
               >
-                Schedule Another Session
+                Return to Scheduler
               </Button>
             </div>
           )}
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-// Helper component for stars (missing from imports)
-function Star({ className }: { className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      viewBox="0 0 24 24" 
-      fill="currentColor" 
-      className={className}
-    >
-      <path fillRule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l2.082 5.007 5.404.433c1.164.093 1.636 1.545.749 2.305l-4.117 3.527 1.257 5.273c.271 1.136-.964 2.033-1.96 1.425L12 18.354 7.373 21.18c-.996.608-2.231-.29-1.96-1.425l1.257-5.273-4.117-3.527c-.887-.76-.415-2.212.749-2.305l5.404-.433 2.082-5.006z" clipRule="evenodd" />
-    </svg>
   );
 }
