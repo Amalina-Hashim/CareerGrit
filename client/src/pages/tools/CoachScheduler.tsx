@@ -73,8 +73,10 @@ export default function CoachScheduler() {
             setNotes(assessmentData.sessionAgenda);
           }
           
-          // Skip directly to the details step since we already have date and time
-          setStep("details");
+          // Set appointment type (default to "career" if not provided)
+          if (assessmentData.meetingType) {
+            setAppointmentType(assessmentData.meetingType);
+          }
           
           // Show toast notification
           toast({
@@ -85,12 +87,82 @@ export default function CoachScheduler() {
           
           // Remove the data from session storage to avoid reusing it
           window.sessionStorage.removeItem('profile_assessment_data');
+          
+          // Auto-submit the appointment after a short delay to allow state updates
+          setTimeout(() => {
+            if (user && parsedDate && assessmentData.preferredTimeSlot) {
+              // Prepare appointment data
+              const appointmentData = {
+                userId: user.id,
+                preferredDate: parsedDate.toISOString(),
+                sessionAgenda: assessmentData.sessionAgenda || "",
+                meetingType: assessmentData.meetingType || "career"
+              };
+              
+              // Set submitting state
+              setIsSubmitting(true);
+              
+              // Store confirmation details temporarily
+              setConfirmationDetails({
+                date: parsedDate,
+                time: assessmentData.preferredTimeSlot,
+                type: assessmentData.meetingType || "career"
+              });
+              
+              // Auto-schedule the appointment
+              apiRequest({
+                method: "POST",
+                url: "/api/schedule/appointment",
+                body: appointmentData
+              })
+                .then(appointment => {
+                  // Success - update confirmation details
+                  if (appointment) {
+                    setConfirmationDetails(prev => ({
+                      ...prev!,
+                      coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
+                      appointmentId: appointment.id
+                    }));
+                  }
+                  
+                  // Show success toast
+                  toast({
+                    title: "Appointment Scheduled",
+                    description: "Your coaching session has been scheduled successfully with our next available coach.",
+                    variant: "default",
+                  });
+                  
+                  // Move to confirmation step
+                  setStep("confirmation");
+                  
+                  // Invalidate queries
+                  queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+                })
+                .catch(error => {
+                  console.error("Error auto-scheduling appointment:", error);
+                  // Fall back to manual scheduling if auto-scheduling fails
+                  setStep("details");
+                  toast({
+                    title: "Auto-scheduling Failed",
+                    description: "Please review your appointment details and click 'Schedule Appointment' to confirm.",
+                    variant: "destructive",
+                  });
+                })
+                .finally(() => {
+                  setIsSubmitting(false);
+                });
+            } else {
+              // If data is incomplete, just go to details step for manual completion
+              setStep("details");
+            }
+          }, 500);
         }
       } catch (error) {
         console.error("Error parsing profile assessment data:", error);
       }
     }
-  }, [toast]);
+  }, [toast, user, queryClient]);
   
   // Fetch available time slots for the selected date
   const { data: availableTimeSlots, isLoading: timeSlotsLoading, refetch: refetchTimeSlots } = useQuery({

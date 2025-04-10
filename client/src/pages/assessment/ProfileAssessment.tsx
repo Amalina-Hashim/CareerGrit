@@ -379,7 +379,8 @@ export default function ProfileAssessment() {
           window.sessionStorage.setItem('profile_assessment_data', JSON.stringify({
             preferredDate: formattedSubmitData.preferredDate,
             preferredTimeSlot: formattedSubmitData.preferredTimeSlot,
-            sessionAgenda: formattedSubmitData.sessionAgenda || ""
+            sessionAgenda: formattedSubmitData.sessionAgenda || "",
+            meetingType: "career" // Default to career planning for profile assessment
           }));
         }
         
