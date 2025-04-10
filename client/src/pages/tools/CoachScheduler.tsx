@@ -29,6 +29,7 @@ export default function CoachScheduler() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [step, setStep] = useState("date"); // Start with date selection
+  const [userAppointments, setUserAppointments] = useState<Appointment[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState("");
@@ -171,6 +172,48 @@ export default function CoachScheduler() {
       }
     }
   }, [toast, user, queryClient]);
+  
+  // Fetch all user appointments
+  const { data: fetchedAppointments, isLoading: appointmentsLoading } = useQuery({
+    queryKey: ["/api/users", user?.id, "appointments"],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) return [];
+      try {
+        const appointments = await apiRequest({
+          method: "GET",
+          url: `/api/users/${user.id}/appointments`
+        });
+        
+        // Sort appointments by date (most recent first)
+        return appointments.sort((a: Appointment, b: Appointment) => {
+          return new Date(b.startTime).getTime() - new Date(a.startTime).getTime();
+        });
+      } catch (error) {
+        console.error("Error fetching user appointments:", error);
+        return [];
+      }
+    }
+  });
+  
+  // Update userAppointments when fetchedAppointments changes
+  useEffect(() => {
+    if (fetchedAppointments) {
+      setUserAppointments(fetchedAppointments);
+    }
+  }, [fetchedAppointments]);
+  
+  // Define type for appointment objects
+  interface Appointment {
+    id: number;
+    userId: number;
+    coachId: number;
+    startTime: string;
+    endTime: string;
+    meetingType: string;
+    status: string;
+    sessionAgenda?: string;
+  }
   
   // Fetch available time slots for the selected date
   const { data: availableTimeSlots, isLoading: timeSlotsLoading, refetch: refetchTimeSlots } = useQuery({
@@ -506,6 +549,78 @@ export default function CoachScheduler() {
           </div>
         )}
       </div>
+
+      {userAppointments && userAppointments.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <CalendarDays className="h-5 w-5 mr-2 text-blue-500" />
+              Your Coaching Sessions
+            </CardTitle>
+            <CardDescription>
+              You have {userAppointments.length} scheduled coaching {userAppointments.length === 1 ? 'session' : 'sessions'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {userAppointments.map((appointment: Appointment) => (
+                <div key={appointment.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 border rounded-md bg-blue-50 border-blue-100">
+                  <div className="flex-1">
+                    <div className="font-medium text-[#4A4A4A]">
+                      {getAppointmentTypeDisplay(appointment.meetingType)}
+                    </div>
+                    <div className="text-sm text-gray-600 mt-1 flex items-center">
+                      <CalendarIcon className="h-3.5 w-3.5 mr-1 text-blue-500" />
+                      {new Date(appointment.startTime).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                      <Clock className="h-3.5 w-3.5 mx-1 ml-2 text-blue-500" />
+                      {new Date(appointment.startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
+                    </div>
+                    {appointment.sessionAgenda && (
+                      <div className="text-sm text-gray-600 mt-1">
+                        <span className="font-medium">Notes:</span> {appointment.sessionAgenda.substring(0, 50)}{appointment.sessionAgenda.length > 50 ? '...' : ''}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-2 sm:mt-0 flex gap-2">
+                    <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+                      {appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned"}
+                    </Badge>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => {
+                        // Set up edit mode for this appointment
+                        const startTime = new Date(appointment.startTime);
+                        setSelectedDate(startTime);
+                        setSelectedTimeSlot(`${startTime.getHours()}:${startTime.getMinutes().toString().padStart(2, '0')}`);
+                        setAppointmentType(appointment.meetingType);
+                        setNotes(appointment.sessionAgenda || "");
+                        setConfirmationDetails({
+                          date: startTime,
+                          time: `${startTime.getHours()}:${startTime.getMinutes().toString().padStart(2, '0')}`,
+                          type: appointment.meetingType,
+                          coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
+                          appointmentId: appointment.id
+                        });
+                        setIsEditMode(true);
+                        setStep("details");
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button variant="default" onClick={handleStartOver} className="bg-[#4A90E2]">
+                Schedule New Session
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
