@@ -657,6 +657,14 @@ export default function CoachScheduler() {
                           description: "You're now editing your appointment. Make your changes and click 'Update Appointment'.",
                           variant: "default",
                         });
+                        
+                        // Auto-scroll to the details section after a brief delay to allow state update
+                        setTimeout(() => {
+                          const detailsSection = document.getElementById('appointment-details-section');
+                          if (detailsSection) {
+                            detailsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }
+                        }, 100);
                       }}
                     >
                       Edit
@@ -766,7 +774,7 @@ export default function CoachScheduler() {
           )}
 
           {step === "details" && (
-            <div className="space-y-6">
+            <div id="appointment-details-section" className="space-y-6">
               <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-6">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                   <div>
