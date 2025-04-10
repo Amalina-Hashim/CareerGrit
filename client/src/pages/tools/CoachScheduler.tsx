@@ -662,9 +662,8 @@ export default function CoachScheduler() {
                           appointmentId: appointment.id
                         });
                         
-                        // Use the main cancellation handler after setting up the confirmation details
-                        setConfirmationDetails(null); // Clear confirmation details first
-                        handleCancelAppointment(appointment.id);;
+                        // Use the main cancellation handler with the appointment id directly
+                        handleCancelAppointment(appointment.id);
                       }}
                     >
                       Cancel
