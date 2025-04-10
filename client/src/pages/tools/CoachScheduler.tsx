@@ -436,7 +436,11 @@ export default function CoachScheduler() {
     setShowScheduleAnother(false);
   };
   
-  const handleCancelAppointment = (specificAppointmentId?: number) => {
+  const handleCancelAppointment = (specificAppointmentId?: number | React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    // Determine if this is an event or an appointment ID
+    if (typeof specificAppointmentId !== 'number') {
+      specificAppointmentId = undefined; // Reset to undefined for React event
+    }
     const appointmentId = specificAppointmentId || confirmationDetails?.appointmentId;
     
     if (!appointmentId) {
@@ -636,8 +640,35 @@ export default function CoachScheduler() {
                           appointmentId: appointment.id
                         });
                         
-                        // Create a wrapper function to handle the cancellation
-                        handleCancelSpecificAppointment(appointment.id);
+                        // Cancel this specific appointment by ID
+                        // Using a function that doesn't expect a React event
+                        (() => {
+                          setIsSubmitting(true);
+                          apiRequest({
+                            method: "DELETE",
+                            url: `/api/appointments/${appointment.id}`,
+                          })
+                            .then(() => {
+                              toast({
+                                title: "Appointment Cancelled",
+                                description: "Your coaching session has been cancelled successfully.",
+                                variant: "default",
+                              });
+                              // Refresh appointment list
+                              queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+                              queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+                              setIsSubmitting(false);
+                            })
+                            .catch(error => {
+                              console.error("Error cancelling appointment:", error);
+                              toast({
+                                title: "Cancellation Failed",
+                                description: "We couldn't cancel your appointment. Please try again later.",
+                                variant: "destructive",
+                              });
+                              setIsSubmitting(false);
+                            });
+                        })();
                       }}
                     >
                       Cancel
@@ -932,7 +963,7 @@ export default function CoachScheduler() {
               <div className="flex flex-wrap justify-center gap-3 mt-6">
                 <Button
                   variant="destructive"
-                  onClick={handleCancelAppointment}
+                  onClick={() => handleCancelAppointment()}
                   disabled={isSubmitting}
                   className="flex-1 min-w-[120px] max-w-[200px]"
                 >

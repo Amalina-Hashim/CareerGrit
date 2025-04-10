@@ -680,7 +680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const cleanedData = Object.keys(req.body)
         .filter(key => validFields.includes(key))
-        .reduce((obj, key) => {
+        .reduce<Record<string, any>>((obj, key) => {
           obj[key] = req.body[key];
           return obj;
         }, {});
