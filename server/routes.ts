@@ -794,7 +794,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       const result = await submitProfileAssessment(validatedData);
-      res.status(201).json(result);
+      
+      // Get the updated user data with the new career readiness score
+      const updatedUser = await storage.getUser(userId);
+      
+      // Include the updated user data in the response
+      res.status(201).json({
+        ...result,
+        updatedUser
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         const validationError = fromZodError(error);
