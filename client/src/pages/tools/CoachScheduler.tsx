@@ -455,35 +455,31 @@ export default function CoachScheduler() {
     // Set submitting state to show loading indicator
     setIsSubmitting(true);
     
-    console.log("API Request: DELETE /api/appointments/" + appointmentId, null);
+    // First completely clear the confirmation details - critical to do this BEFORE the API call
+    setConfirmationDetails(null);
+    
+    // Change step to date selection
+    setStep("date");
     
     // Call the API to cancel the appointment
     apiRequest({
       method: "DELETE",
-      url: `/api/appointments/${appointmentId}`,
+      url: `/api/appointments/${appointmentId}`
     })
       .then(() => {
-        console.log("API Response: 200 OK");
-        
         toast({
           title: "Appointment Cancelled",
           description: "Your coaching session has been cancelled successfully.",
-          variant: "default",
+          variant: "default"
         });
         
-        // Clear the confirmation details BEFORE refreshing data
-        setConfirmationDetails(null);
-        
-        // Manually fetch updated appointments list
+        // Refresh the appointments list
         if (user?.id) {
-          console.log("API Request: GET /api/users/" + user.id + "/appointments", null);
           apiRequest({
             method: "GET",
             url: `/api/users/${user.id}/appointments`
           })
-            .then(appointments => {
-              console.log("API Response: 200 OK");
-              
+            .then((appointments) => {
               // Sort appointments by date (most recent first)
               const sortedAppointments = appointments.sort((a: Appointment, b: Appointment) => {
                 return new Date(b.startTime).getTime() - new Date(a.startTime).getTime();
@@ -491,24 +487,15 @@ export default function CoachScheduler() {
               
               // Update appointments list
               setUserAppointments(sortedAppointments);
-              
-              // Invalidate queries to refresh data elsewhere in the app
-              queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-              queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
             })
             .catch(error => {
-              console.error("Error fetching updated appointments:", error);
+              console.error("Error fetching appointments:", error);
             });
         }
         
-        // Reset the form state completely
-        setStep("date");
-        setSelectedDate(new Date());
-        setSelectedTimeSlot(undefined);
-        setNotes("");
-        setAppointmentType("initial_assessment");
-        setIsEditMode(false);
-        setShowScheduleAnother(false);
+        // Invalidate queries to refresh data elsewhere in the app
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
       })
       .catch(error => {
         console.error("Error cancelling appointment:", error);
@@ -519,6 +506,13 @@ export default function CoachScheduler() {
         });
       })
       .finally(() => {
+        // Reset all form state
+        setSelectedDate(new Date());
+        setSelectedTimeSlot(undefined);
+        setNotes("");
+        setAppointmentType("initial_assessment");
+        setIsEditMode(false);
+        setShowScheduleAnother(false);
         setIsSubmitting(false);
       });
   };
@@ -668,35 +662,9 @@ export default function CoachScheduler() {
                           appointmentId: appointment.id
                         });
                         
-                        // Cancel this specific appointment by ID
-                        // Using a function that doesn't expect a React event
-                        (() => {
-                          setIsSubmitting(true);
-                          apiRequest({
-                            method: "DELETE",
-                            url: `/api/appointments/${appointment.id}`,
-                          })
-                            .then(() => {
-                              toast({
-                                title: "Appointment Cancelled",
-                                description: "Your coaching session has been cancelled successfully.",
-                                variant: "default",
-                              });
-                              // Refresh appointment list
-                              queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-                              queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
-                              setIsSubmitting(false);
-                            })
-                            .catch(error => {
-                              console.error("Error cancelling appointment:", error);
-                              toast({
-                                title: "Cancellation Failed",
-                                description: "We couldn't cancel your appointment. Please try again later.",
-                                variant: "destructive",
-                              });
-                              setIsSubmitting(false);
-                            });
-                        })();
+                        // Use the main cancellation handler after setting up the confirmation details
+                        setConfirmationDetails(null); // Clear confirmation details first
+                        handleCancelAppointment(appointment.id);;
                       }}
                     >
                       Cancel
@@ -939,7 +907,7 @@ export default function CoachScheduler() {
             </div>
           )}
 
-          {step === "confirmation" && confirmationDetails && (
+          {step === "confirmation" && confirmationDetails && confirmationDetails.appointmentId && (
             <div className="space-y-6 text-center">
               <div className="inline-flex items-center justify-center p-4 bg-green-100 rounded-full mb-4">
                 <CheckCircle className="h-10 w-10 text-green-600" />
