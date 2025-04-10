@@ -436,8 +436,10 @@ export default function CoachScheduler() {
     setShowScheduleAnother(false);
   };
   
-  const handleCancelAppointment = () => {
-    if (!confirmationDetails?.appointmentId) {
+  const handleCancelAppointment = (specificAppointmentId?: number) => {
+    const appointmentId = specificAppointmentId || confirmationDetails?.appointmentId;
+    
+    if (!appointmentId) {
       toast({
         title: "Error",
         description: "Cannot cancel appointment without an ID.",
@@ -452,7 +454,7 @@ export default function CoachScheduler() {
     // Call the API to cancel the appointment
     apiRequest({
       method: "DELETE",
-      url: `/api/appointments/${confirmationDetails.appointmentId}`,
+      url: `/api/appointments/${appointmentId}`,
     })
       .then(() => {
         toast({
@@ -620,6 +622,26 @@ export default function CoachScheduler() {
                     <Badge className="bg-blue-100 text-blue-800 border-blue-200">
                       {appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned"}
                     </Badge>
+                    <Button 
+                      variant="destructive" 
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={() => {
+                        // Set up cancel for this appointment
+                        setConfirmationDetails({
+                          date: new Date(appointment.startTime),
+                          time: `${String(new Date(appointment.startTime).getHours()).padStart(2, '0')}:${String(new Date(appointment.startTime).getMinutes()).padStart(2, '0')}`,
+                          type: appointment.meetingType,
+                          coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
+                          appointmentId: appointment.id
+                        });
+                        
+                        // Create a wrapper function to handle the cancellation
+                        handleCancelSpecificAppointment(appointment.id);
+                      }}
+                    >
+                      Cancel
+                    </Button>
                     <Button 
                       variant="outline" 
                       size="sm"

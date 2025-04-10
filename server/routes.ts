@@ -669,10 +669,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Appointment not found" });
       }
 
+      console.log("Updating appointment:", appointmentId);
+      console.log("Update data:", req.body);
+      
+      // Ensure only valid fields are passed to the database
+      const validFields = [
+        'startTime', 'endTime', 'meetingType', 'sessionAgenda', 
+        'meetingLink', 'notes', 'status'
+      ];
+      
+      const cleanedData = Object.keys(req.body)
+        .filter(key => validFields.includes(key))
+        .reduce((obj, key) => {
+          obj[key] = req.body[key];
+          return obj;
+        }, {});
+      
+      console.log("Cleaned update data:", cleanedData);
+
       // Implement permission checks as needed
-      const updatedAppointment = await storage.updateAppointment(appointmentId, req.body);
+      const updatedAppointment = await storage.updateAppointment(appointmentId, cleanedData);
+      
+      if (!updatedAppointment) {
+        console.error("Update returned no appointment");
+        return res.status(500).json({ message: "Failed to update appointment - no result returned" });
+      }
+      
+      console.log("Update successful:", updatedAppointment);
       res.json(updatedAppointment);
     } catch (error) {
+      console.error("Error updating appointment:", error);
       res.status(500).json({ message: "Failed to update appointment" });
     }
   });
