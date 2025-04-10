@@ -455,32 +455,60 @@ export default function CoachScheduler() {
     // Set submitting state to show loading indicator
     setIsSubmitting(true);
     
+    console.log("API Request: DELETE /api/appointments/" + appointmentId, null);
+    
     // Call the API to cancel the appointment
     apiRequest({
       method: "DELETE",
       url: `/api/appointments/${appointmentId}`,
     })
       .then(() => {
+        console.log("API Response: 200 OK");
+        
         toast({
           title: "Appointment Cancelled",
           description: "Your coaching session has been cancelled successfully.",
           variant: "default",
         });
         
-        // Invalidate queries to refresh data
-        queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+        // Clear the confirmation details BEFORE refreshing data
+        setConfirmationDetails(null);
         
-        // Reset the form state completely, not just fields but also clearing state
+        // Manually fetch updated appointments list
+        if (user?.id) {
+          console.log("API Request: GET /api/users/" + user.id + "/appointments", null);
+          apiRequest({
+            method: "GET",
+            url: `/api/users/${user.id}/appointments`
+          })
+            .then(appointments => {
+              console.log("API Response: 200 OK");
+              
+              // Sort appointments by date (most recent first)
+              const sortedAppointments = appointments.sort((a: Appointment, b: Appointment) => {
+                return new Date(b.startTime).getTime() - new Date(a.startTime).getTime();
+              });
+              
+              // Update appointments list
+              setUserAppointments(sortedAppointments);
+              
+              // Invalidate queries to refresh data elsewhere in the app
+              queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+              queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+            })
+            .catch(error => {
+              console.error("Error fetching updated appointments:", error);
+            });
+        }
+        
+        // Reset the form state completely
         setStep("date");
         setSelectedDate(new Date());
         setSelectedTimeSlot(undefined);
         setNotes("");
         setAppointmentType("initial_assessment");
-        setConfirmationDetails(null);  // Important to clear this
         setIsEditMode(false);
         setShowScheduleAnother(false);
-        setIsSubmitting(false);
       })
       .catch(error => {
         console.error("Error cancelling appointment:", error);
