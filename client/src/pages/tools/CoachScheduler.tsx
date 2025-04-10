@@ -439,11 +439,17 @@ export default function CoachScheduler() {
   // Get appointment type display name
   const getAppointmentTypeDisplay = (type: string) => {
     switch (type) {
+      case "initial_assessment": return "Initial Assessment";
+      case "resume_review": return "Resume Review";
+      case "interview_prep": return "Interview Preparation";
+      case "job_search": return "Job Search Strategy";
+      case "general": return "General Coaching";
+      // Keep legacy support for old appointment types in existing data
       case "career": return "Career Planning";
       case "resume": return "Resume Review";
       case "interview": return "Interview Preparation";
       case "job": return "Job Search Strategy";
-      default: return type.charAt(0).toUpperCase() + type.slice(1);
+      default: return type.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
     }
   };
 
