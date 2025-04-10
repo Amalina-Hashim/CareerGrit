@@ -403,31 +403,68 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAppointment(id: number, appointmentData: Partial<Appointment>): Promise<Appointment | undefined> {
-    // Create a clean copy of appointment data to handle dates properly
-    const cleanData: Record<string, any> = {};
-    
-    // Process each field, converting string dates to actual Date objects
-    for (const [key, value] of Object.entries(appointmentData)) {
-      if (key === 'startTime' || key === 'endTime') {
-        // Handle date fields - ensure they're proper Date objects
-        if (typeof value === 'string') {
-          cleanData[key] = new Date(value);
-        } else {
-          cleanData[key] = value;
-        }
-      } else {
-        // Copy other fields directly
-        cleanData[key] = value;
+    try {
+      // First verify if the appointment exists
+      const existingAppointment = await this.getAppointment(id);
+      if (!existingAppointment) {
+        return undefined;
       }
+      
+      // For date fields, we need special handling
+      let updateData: Record<string, any> = {};
+      
+      // Process the appointment data, converting string dates to Date objects
+      for (const [key, value] of Object.entries(appointmentData)) {
+        if (value === undefined) continue;
+        
+        // Handle date fields if they're strings
+        if ((key === 'startTime' || key === 'endTime') && typeof value === 'string') {
+          // Use drizzle's SQL to create a properly formatted date
+          updateData[key] = value; // Direct ISO string which SQL accepts
+        } else {
+          updateData[key] = value;
+        }
+      }
+      
+      // If there's nothing to update, return the original appointment
+      if (Object.keys(updateData).length === 0) {
+        return existingAppointment;
+      }
+      
+      console.log('Raw update data:', appointmentData);
+      console.log('Processed update data:', updateData);
+      
+      // Use the 'pg' pool for direct SQL access with proper error handling
+      const { pgPool } = await import('./db');
+      
+      // Build SET statements dynamically
+      const setClauses = Object.entries(updateData).map(([key, _], i) => 
+        `"${key}" = $${i + 2}` // $1 is id
+      ).join(', ');
+      
+      const query = `
+        UPDATE appointments 
+        SET ${setClauses} 
+        WHERE id = $1 
+        RETURNING *
+      `;
+      
+      const values = [id, ...Object.values(updateData)];
+      console.log('Executing SQL update:', query, values);
+      
+      const result = await pgPool.query(query, values);
+      
+      if (result.rows.length === 0) {
+        console.error('Update did not affect any rows');
+        return undefined;
+      }
+      
+      console.log('Update successful:', result.rows[0]);
+      return result.rows[0] as Appointment;
+    } catch (error) {
+      console.error('Error updating appointment:', error);
+      throw error;
     }
-    
-    const result = await db
-      .update(appointments)
-      .set(cleanData)
-      .where(eq(appointments.id, id))
-      .returning();
-    
-    return result.length > 0 ? result[0] : undefined;
   }
 
   async deleteAppointment(id: number): Promise<boolean> {
