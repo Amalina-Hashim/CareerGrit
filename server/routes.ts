@@ -380,8 +380,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updatedResult = await storage.updateAssessmentResult(resultId, req.body);
+      
+      // Check if the assessment is being marked as completed
+      if (req.body.status === 'completed' && result.status !== 'completed') {
+        // Update the career readiness score
+        const { updateCareerReadinessScore } = await import("./profileService");
+        await updateCareerReadinessScore(result.userId);
+        console.log(`Updated career readiness score for user ${result.userId} after assessment completion`);
+      }
+      
       res.json(updatedResult);
     } catch (error) {
+      console.error("Error updating assessment result:", error);
       res.status(500).json({ message: "Failed to update assessment result" });
     }
   });

@@ -150,6 +150,7 @@ export async function submitProfileAssessment(
       profile = created;
       
       // Update user's career readiness score based on assessment
+      // Function is now exported and can be called from other modules
       await updateCareerReadinessScore(data.userId);
     }
     
@@ -182,20 +183,29 @@ export async function submitProfileAssessment(
 
 /**
  * Calculate and update the user's career readiness score
+ * Exported so it can be called from various places (profile submission, assessment completion)
  */
-async function updateCareerReadinessScore(userId: number): Promise<void> {
+export async function updateCareerReadinessScore(userId: number): Promise<void> {
   try {
     const profile = await getUserProfile(userId);
     
     if (!profile) {
+      console.log(`No profile found for user ${userId}, creating base career readiness score`);
+      // Even without a profile, we'll set a base score for completing an assessment
+      await db
+        .update(users)
+        .set({
+          careerReadinessScore: 25, // Base score for assessment completion without a profile
+        })
+        .where(eq(users.id, userId));
       return;
     }
     
-    // Calculate score based on profile completeness
+    // Calculate score based on profile completeness and assessment completion
     let score = 0;
     
     // Base points for completing the assessment
-    score += 20;
+    score += 25;
     
     // Add points for different completed sections
     if (profile.currentJobTitle) score += 5;
@@ -206,10 +216,12 @@ async function updateCareerReadinessScore(userId: number): Promise<void> {
     if (profile.careerGoals) score += 15;
     if (profile.preferredIndustries && profile.preferredIndustries.length > 0) score += 10;
     if (profile.challengesObstacles) score += 15;
-    if (profile.additionalInfo) score += 10;
+    if (profile.additionalInfo) score += 5;
     
     // Cap score at 100
     score = Math.min(score, 100);
+    
+    console.log(`Updating career readiness score for user ${userId} to ${score}`);
     
     // Update user's career readiness score
     await db
