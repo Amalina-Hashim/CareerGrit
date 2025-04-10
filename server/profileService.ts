@@ -154,6 +154,10 @@ export async function submitProfileAssessment(
       await updateCareerReadinessScore(data.userId);
     }
     
+    // Always update career readiness score when profile is updated as well
+    // This ensures the score is recalculated whenever the profile changes
+    await updateCareerReadinessScore(data.userId);
+    
     // Schedule coaching appointment if requested
     let appointment = null;
     if (data.scheduleCoaching && data.preferredDate) {
