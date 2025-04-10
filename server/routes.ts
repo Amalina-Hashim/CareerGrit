@@ -339,12 +339,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/assessment-results", authenticate, validateRequest(insertAssessmentResultSchema), async (req: AuthenticatedRequest, res) => {
     try {
+      // Get the user ID from the authenticated user or from the request body
+      const userId = req.user?.id || req.body.userId;
+      
+      // Create the assessment result
       const result = await storage.createAssessmentResult({
         ...req.body,
-        userId: req.user?.id || req.body.userId
+        userId
       });
+      
+      // Check if this is the user's first completed assessment
+      const userResults = await storage.getUserAssessmentResults(userId);
+      
+      // If this is the first assessment and it's completed, update the career readiness score
+      if (userResults.length === 1 && result.status === 'completed') {
+        const { updateCareerReadinessScore } = await import("./profileService");
+        await updateCareerReadinessScore(userId);
+        console.log(`Updated career readiness score for user ${userId} after first assessment`);
+      }
+      
       res.status(201).json(result);
     } catch (error) {
+      console.error("Error creating assessment result:", error);
       res.status(500).json({ message: "Failed to create assessment result" });
     }
   });
