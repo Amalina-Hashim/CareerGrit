@@ -101,37 +101,12 @@ export default function UserDashboard() {
     return '85%';
   };
 
-  // Calculate career readiness score based on user's activities
-  const calculateReadinessScore = () => {
+  // Use the career readiness score directly from the user object
+  // This score is calculated on the server based on profile completeness
+  const getReadinessScore = () => {
     if (!user) return 0;
-    
-    let score = 0;
-    let totalActivities = 4; // Assessment, Resume, Mock Interview, Job Search
-    
-    // Check if assessment is completed
-    const hasCompletedAssessment = Array.isArray(assessmentResults) && assessmentResults.length > 0;
-    if (hasCompletedAssessment) score += 25;
-    
-    // Resume progress
-    // First check if the user has created a resume
-    const hasCreatedResume = latestResume && latestResume.content && Array.isArray(latestResume.content) && latestResume.content.length > 0;
-    if (hasCreatedResume) {
-      score += 25; // Give full points for having a resume
-    } else {
-      // Fallback to user data if no resume is detected but there might be progress
-      const resumeProgress = user.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
-      score += resumeProgress;
-    }
-    
-    // Interview practice progress
-    const hasCompletedInterview = Array.isArray(interviews) && interviews.length > 0;
-    if (hasCompletedInterview) score += 25;
-    
-    // Job search progress
-    const hasUsedJobSearch = false; // We should fetch this from job search activity
-    if (hasUsedJobSearch) score += 25;
-    
-    return Math.min(100, score);
+    // Use the career readiness score from the database
+    return user.careerReadinessScore || 0;
   };
 
   // Get activity statuses
@@ -146,6 +121,7 @@ export default function UserDashboard() {
         if (latestResume && latestResume.content && Array.isArray(latestResume.content) && latestResume.content.length > 0) {
           return 'Complete';
         }
+        // Use a portion of the readiness score to indicate resume progress
         const resumeScore = user?.careerReadinessScore ? Math.floor(user.careerReadinessScore / 4) : 0;
         return resumeScore > 0 ? 'In Progress' : 'Not Started';
       case 'interview':
@@ -172,7 +148,7 @@ export default function UserDashboard() {
     }
   };
 
-  const readinessScore = calculateReadinessScore();
+  const readinessScore = getReadinessScore();
 
   // Progress circle SVG component
   const ProgressCircle = ({ percentage = readinessScore }: { percentage?: number }) => (
