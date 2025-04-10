@@ -38,7 +38,14 @@ export default function CoachScheduler() {
     time: string;
     type: string;
     coachName?: string;
+    appointmentId?: number;
   } | null>(null);
+  
+  // Flag to track if we're in "edit" mode for an existing appointment
+  const [isEditMode, setIsEditMode] = useState(false);
+  
+  // Flag to track if we're showing the "schedule another session" interface
+  const [showScheduleAnother, setShowScheduleAnother] = useState(false);
   
   console.log("CoachScheduler mounted", { user });
   
@@ -157,58 +164,111 @@ export default function CoachScheduler() {
     const endTime = new Date(startTime);
     endTime.setHours(endTime.getHours() + 1);
 
-    // Store confirmation details without coach (will be assigned by round-robin)
-    setConfirmationDetails({
-      date: selectedDate,
-      time: selectedTimeSlot,
-      type: appointmentType
-    });
+    // Prepare appointment data
+    const appointmentData = {
+      userId: user.id,
+      preferredDate: selectedDate.toISOString(),
+      sessionAgenda: notes,
+      meetingType: appointmentType
+    };
 
-    // Use the scheduleAppointment API for round-robin coach assignment
-    apiRequest({
-      method: "POST",
-      url: "/api/schedule/appointment",
-      body: {
-        userId: user.id,
-        preferredDate: selectedDate.toISOString(),
-        sessionAgenda: notes,
-        meetingType: appointmentType
-      }
-    })
-      .then(appointment => {
-        // Success - get the coach name if available
-        if (appointment && appointment.coachId) {
-          // Update confirmation details with coach name once assigned
-          setConfirmationDetails(prev => ({
-            ...prev!,
-            coachName: `Coach ${appointment.coachId}` // Simplified coach name
-          }));
-        }
-        
-        // Show success message
-        toast({
-          title: "Appointment Scheduled",
-          description: "Your coaching session has been scheduled successfully with our next available coach.",
-          variant: "default",
-        });
-        
-        // Move to confirmation step
-        setStep("confirmation");
-        
-        // Invalidate queries to refresh data
-        queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
-        setIsSubmitting(false);
+    // Check if we're in edit mode
+    if (isEditMode && confirmationDetails?.appointmentId) {
+      // Update an existing appointment
+      apiRequest({
+        method: "PUT",
+        url: `/api/appointments/${confirmationDetails.appointmentId}`,
+        body: appointmentData
       })
-      .catch(error => {
-        console.error("Error scheduling appointment:", error);
-        toast({
-          title: "Scheduling Failed",
-          description: "We couldn't schedule your appointment. Please try a different time or date.",
-          variant: "destructive",
+        .then(updatedAppointment => {
+          // Success - update confirmation details
+          setConfirmationDetails({
+            date: selectedDate,
+            time: selectedTimeSlot,
+            type: appointmentType,
+            coachName: confirmationDetails.coachName,
+            appointmentId: confirmationDetails.appointmentId
+          });
+          
+          toast({
+            title: "Appointment Updated",
+            description: "Your coaching session has been rescheduled successfully.",
+            variant: "default",
+          });
+          
+          // Move to confirmation step
+          setStep("confirmation");
+          
+          // Reset edit mode
+          setIsEditMode(false);
+          
+          // Invalidate queries to refresh data
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+          setIsSubmitting(false);
+        })
+        .catch(error => {
+          console.error("Error updating appointment:", error);
+          toast({
+            title: "Update Failed",
+            description: "We couldn't update your appointment. Please try again.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
         });
-        setIsSubmitting(false);
+    } else {
+      // Store confirmation details without coach (will be assigned by round-robin)
+      setConfirmationDetails({
+        date: selectedDate,
+        time: selectedTimeSlot,
+        type: appointmentType
       });
+
+      // Schedule a new appointment
+      apiRequest({
+        method: "POST",
+        url: "/api/schedule/appointment",
+        body: appointmentData
+      })
+        .then(appointment => {
+          // Success - get the coach name and appointment ID if available
+          if (appointment) {
+            // Update confirmation details with coach name once assigned
+            setConfirmationDetails(prev => ({
+              ...prev!,
+              coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
+              appointmentId: appointment.id
+            }));
+          }
+          
+          // Show success message
+          toast({
+            title: showScheduleAnother ? "Additional Session Scheduled" : "Appointment Scheduled",
+            description: "Your coaching session has been scheduled successfully with our next available coach.",
+            variant: "default",
+          });
+          
+          // Move to confirmation step
+          setStep("confirmation");
+          
+          // Reset the schedule another flag
+          setShowScheduleAnother(false);
+          
+          // Invalidate queries to refresh data
+          queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+          setIsSubmitting(false);
+        })
+        .catch(error => {
+          console.error("Error scheduling appointment:", error);
+          toast({
+            title: "Scheduling Failed",
+            description: "We couldn't schedule your appointment. Please try a different time or date.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
+        });
+    }
   };
 
   const handleStartOver = () => {
@@ -218,6 +278,82 @@ export default function CoachScheduler() {
     setNotes("");
     setAppointmentType("career");
     setConfirmationDetails(null);
+    setIsEditMode(false);
+    setShowScheduleAnother(false);
+  };
+  
+  const handleCancelAppointment = () => {
+    if (!confirmationDetails?.appointmentId) {
+      toast({
+        title: "Error",
+        description: "Cannot cancel appointment without an ID.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Set submitting state to show loading indicator
+    setIsSubmitting(true);
+    
+    // Call the API to cancel the appointment
+    apiRequest({
+      method: "DELETE",
+      url: `/api/appointments/${confirmationDetails.appointmentId}`,
+    })
+      .then(() => {
+        toast({
+          title: "Appointment Cancelled",
+          description: "Your coaching session has been cancelled successfully.",
+          variant: "default",
+        });
+        
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+        
+        // Reset the form state
+        handleStartOver();
+      })
+      .catch(error => {
+        console.error("Error cancelling appointment:", error);
+        toast({
+          title: "Cancellation Failed",
+          description: "We couldn't cancel your appointment. Please try again later.",
+          variant: "destructive",
+        });
+      })
+      .finally(() => {
+        setIsSubmitting(false);
+      });
+  };
+  
+  const handleEditAppointment = () => {
+    if (confirmationDetails) {
+      // Set the values from the confirmed appointment
+      setSelectedDate(confirmationDetails.date);
+      setSelectedTimeSlot(confirmationDetails.time);
+      setAppointmentType(confirmationDetails.type);
+      
+      // Set edit mode flag
+      setIsEditMode(true);
+      
+      // Go back to the details step to edit
+      setStep("details");
+    }
+  };
+  
+  const handleScheduleAnother = () => {
+    // Reset the form fields but keep the confirmation details
+    setSelectedDate(new Date());
+    setSelectedTimeSlot(undefined);
+    setNotes("");
+    setAppointmentType("career");
+    
+    // Set the flag to show we're scheduling another session
+    setShowScheduleAnother(true);
+    
+    // Go to the date selection step
+    setStep("date");
   };
 
   // Format time string for display (24h -> 12h format)
@@ -247,9 +383,15 @@ export default function CoachScheduler() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Schedule a Coaching Session</CardTitle>
+          <CardTitle>
+            {isEditMode ? "Edit Coaching Session" : 
+             showScheduleAnother ? "Schedule Another Coaching Session" : 
+             "Schedule a Coaching Session"}
+          </CardTitle>
           <CardDescription>
-            Our career coaches are ready to help you succeed. Select a date and time for your session and we'll connect you with the next available coach.
+            {isEditMode ? 
+              "Update your coaching session details below." : 
+              "Our career coaches are ready to help you succeed. Select a date and time for your session and we'll connect you with the next available coach."}
           </CardDescription>
         </CardHeader>
         
@@ -399,9 +541,11 @@ export default function CoachScheduler() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Scheduling...
+                      {isEditMode ? "Updating..." : "Scheduling..."}
                     </>
                   ) : (
+                    isEditMode ? "Update Appointment" : 
+                    showScheduleAnother ? "Schedule Additional Session" : 
                     "Schedule Appointment"
                   )}
                 </Button>
@@ -458,13 +602,35 @@ export default function CoachScheduler() {
                 You'll receive an email notification with these details. Your coach will be prepared to discuss your career needs.
               </p>
               
-              <Button
-                onClick={handleStartOver}
-                variant="outline"
-                className="mt-4"
-              >
-                Return to Scheduler
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3 mt-6">
+                <Button
+                  variant="destructive"
+                  onClick={handleCancelAppointment}
+                  disabled={isSubmitting}
+                  className="flex-1 min-w-[120px] max-w-[200px]"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : null}
+                  Cancel Session
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  onClick={handleEditAppointment}
+                  className="flex-1 min-w-[120px] max-w-[200px]"
+                >
+                  Edit Details
+                </Button>
+
+                <Button
+                  variant="default"
+                  onClick={handleScheduleAnother}
+                  className="w-full mt-3 bg-[#4A90E2]"
+                >
+                  Schedule Another Session
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
