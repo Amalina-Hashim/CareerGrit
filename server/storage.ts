@@ -437,10 +437,25 @@ export class DatabaseStorage implements IStorage {
       // Use the 'pg' pool for direct SQL access with proper error handling
       const { pgPool } = await import('./db');
       
-      // Build SET statements dynamically
-      const setClauses = Object.entries(updateData).map(([key, _], i) => 
-        `"${key}" = $${i + 2}` // $1 is id
-      ).join(', ');
+      // Build SET statements dynamically - convert camelCase to snake_case for PostgreSQL
+      const keyMap: Record<string, string> = {
+        startTime: 'start_time',
+        endTime: 'end_time',
+        meetingType: 'meeting_type',
+        sessionAgenda: 'session_agenda',
+        meetingLink: 'meeting_link',
+        userProfileId: 'user_profile_id',
+        preferredCoachId: 'preferred_coach_id',
+        roundRobinAssigned: 'round_robin_assigned',
+        notes: 'notes',
+        feedback: 'feedback',
+        status: 'status'
+      };
+      
+      const setClauses = Object.entries(updateData).map(([key, _], i) => {
+        const dbColumn = keyMap[key] || key;
+        return `"${dbColumn}" = $${i + 2}`; // $1 is id
+      }).join(', ');
       
       const query = `
         UPDATE appointments 
