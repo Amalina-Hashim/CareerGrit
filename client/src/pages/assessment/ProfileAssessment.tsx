@@ -334,6 +334,26 @@ export default function ProfileAssessment() {
         queryKey: [`/api/users/${user?.id}/profile`],
       });
       
+      // Handle updated user data from the response
+      if (data.updatedUser) {
+        // Import the needed functions from auth.ts
+        const { setStoredUser, getStoredUser } = require('@/lib/auth');
+        
+        // Get current user data from localStorage
+        const currentUser = getStoredUser();
+        
+        if (currentUser) {
+          // Update the stored user with new career readiness score
+          const updatedUser = {
+            ...currentUser,
+            careerReadinessScore: data.updatedUser.career_readiness_score || 0
+          };
+          
+          // Save updated user back to localStorage
+          setStoredUser(updatedUser);
+        }
+      }
+      
       toast({
         title: "Assessment Completed",
         description: "Your career profile has been saved successfully.",
@@ -345,7 +365,7 @@ export default function ProfileAssessment() {
       const submittedData = formattedSubmitData || { scheduleCoaching: false };
       const requestedCoaching = !!submittedData.scheduleCoaching;
       
-      // Use our React state as the source of truth
+      // Use our React state as the source of truth  
       const directToCoach = coachingSelected;
       
       // Log detailed state for debugging
