@@ -25,6 +25,18 @@ import {
   Info as InfoIcon
 } from "lucide-react";
 
+// Define type for appointment objects
+interface Appointment {
+  id: number;
+  userId: number;
+  coachId: number;
+  startTime: string;
+  endTime: string;
+  meetingType: string;
+  status: string;
+  sessionAgenda?: string;
+}
+
 export default function CoachScheduler() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -203,17 +215,7 @@ export default function CoachScheduler() {
     }
   }, [fetchedAppointments]);
   
-  // Define type for appointment objects
-  interface Appointment {
-    id: number;
-    userId: number;
-    coachId: number;
-    startTime: string;
-    endTime: string;
-    meetingType: string;
-    status: string;
-    sessionAgenda?: string;
-  }
+
   
   // Fetch available time slots for the selected date
   const { data: availableTimeSlots, isLoading: timeSlotsLoading, refetch: refetchTimeSlots } = useQuery({
@@ -297,13 +299,42 @@ export default function CoachScheduler() {
 
     // Check if we're in edit mode
     if (isEditMode && confirmationDetails?.appointmentId) {
+      console.log("Updating appointment with ID:", confirmationDetails.appointmentId);
+      
+      // Parse the time slot for the update
+      const [hours, minutes] = selectedTimeSlot.split(":").map(Number);
+      
+      // Create start time as ISO string
+      const startTime = new Date(selectedDate);
+      startTime.setHours(hours, minutes, 0, 0);
+      
+      // Create end time (1 hour later)
+      const endTime = new Date(startTime);
+      endTime.setHours(endTime.getHours() + 1);
+      
+      // Create proper appointment update data with all required fields
+      const updateData = {
+        startTime: startTime.toISOString(),
+        endTime: endTime.toISOString(),
+        meetingType: appointmentType,
+        sessionAgenda: notes,
+        // Don't change these fields
+        userId: user.id,
+        coachId: userAppointments.find(a => a.id === confirmationDetails.appointmentId)?.coachId || null,
+        status: "confirmed"
+      };
+      
+      console.log("Sending update data:", updateData);
+      
       // Update an existing appointment
       apiRequest({
         method: "PUT",
         url: `/api/appointments/${confirmationDetails.appointmentId}`,
-        body: appointmentData
+        body: updateData
       })
         .then(updatedAppointment => {
+          console.log("Appointment updated successfully:", updatedAppointment);
+          
           // Success - update confirmation details
           setConfirmationDetails({
             date: selectedDate,
@@ -591,20 +622,41 @@ export default function CoachScheduler() {
                       className="h-7 text-xs"
                       onClick={() => {
                         // Set up edit mode for this appointment
+                        console.log("Edit appointment clicked:", appointment);
+                        
+                        // Create a proper Date object from the string timestamp
                         const startTime = new Date(appointment.startTime);
+                        console.log("Start time parsed:", startTime);
+                        
+                        // Format the time slot as "HH:MM"
+                        const timeSlot = `${String(startTime.getHours()).padStart(2, '0')}:${String(startTime.getMinutes()).padStart(2, '0')}`;
+                        console.log("Time slot formatted:", timeSlot);
+                        
+                        // Set all the required state
                         setSelectedDate(startTime);
-                        setSelectedTimeSlot(`${startTime.getHours()}:${startTime.getMinutes().toString().padStart(2, '0')}`);
+                        setSelectedTimeSlot(timeSlot);
                         setAppointmentType(appointment.meetingType);
                         setNotes(appointment.sessionAgenda || "");
+                        
+                        // Store the appointment details in the confirmation object for reference
                         setConfirmationDetails({
                           date: startTime,
-                          time: `${startTime.getHours()}:${startTime.getMinutes().toString().padStart(2, '0')}`,
+                          time: timeSlot,
                           type: appointment.meetingType,
                           coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
                           appointmentId: appointment.id
                         });
+                        
+                        // Set edit mode flag and navigate to the details step
                         setIsEditMode(true);
                         setStep("details");
+                        
+                        // Show a toast to confirm edit mode
+                        toast({
+                          title: "Edit Mode",
+                          description: "You're now editing your appointment. Make your changes and click 'Update Appointment'.",
+                          variant: "default",
+                        });
                       }}
                     >
                       Edit
