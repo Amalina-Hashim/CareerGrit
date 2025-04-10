@@ -31,7 +31,7 @@ export default function CoachScheduler() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState("");
-  const [appointmentType, setAppointmentType] = useState("career");
+  const [appointmentType, setAppointmentType] = useState("initial_assessment");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationDetails, setConfirmationDetails] = useState<{
     date: Date;
@@ -96,7 +96,7 @@ export default function CoachScheduler() {
                 userId: user.id,
                 preferredDate: parsedDate.toISOString(),
                 sessionAgenda: assessmentData.sessionAgenda || "",
-                meetingType: assessmentData.meetingType || "career"
+                meetingType: assessmentData.meetingType || "initial_assessment"
               };
               
               // Set submitting state
@@ -106,7 +106,7 @@ export default function CoachScheduler() {
               setConfirmationDetails({
                 date: parsedDate,
                 time: assessmentData.preferredTimeSlot,
-                type: assessmentData.meetingType || "career"
+                type: assessmentData.meetingType || "initial_assessment"
               });
               
               // Auto-schedule the appointment
@@ -348,7 +348,7 @@ export default function CoachScheduler() {
     setSelectedDate(new Date());
     setSelectedTimeSlot(undefined);
     setNotes("");
-    setAppointmentType("career");
+    setAppointmentType("initial_assessment");
     setConfirmationDetails(null);
     setIsEditMode(false);
     setShowScheduleAnother(false);
@@ -419,7 +419,7 @@ export default function CoachScheduler() {
     setSelectedDate(new Date());
     setSelectedTimeSlot(undefined);
     setNotes("");
-    setAppointmentType("career");
+    setAppointmentType("initial_assessment");
     
     // Set the flag to show we're scheduling another session
     setShowScheduleAnother(true);
@@ -579,11 +579,11 @@ export default function CoachScheduler() {
                       <SelectValue placeholder="Select session type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="career">Career Planning</SelectItem>
-                      <SelectItem value="resume">Resume Review</SelectItem>
-                      <SelectItem value="interview">Interview Preparation</SelectItem>
-                      <SelectItem value="job">Job Search Strategy</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
+                      <SelectItem value="initial_assessment">Initial Assessment</SelectItem>
+                      <SelectItem value="resume_review">Resume Review</SelectItem>
+                      <SelectItem value="interview_prep">Interview Preparation</SelectItem>
+                      <SelectItem value="job_search">Job Search Strategy</SelectItem>
+                      <SelectItem value="general">General Coaching</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

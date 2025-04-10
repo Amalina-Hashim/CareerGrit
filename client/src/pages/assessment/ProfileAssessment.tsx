@@ -380,7 +380,7 @@ export default function ProfileAssessment() {
             preferredDate: formattedSubmitData.preferredDate,
             preferredTimeSlot: formattedSubmitData.preferredTimeSlot,
             sessionAgenda: formattedSubmitData.sessionAgenda || "",
-            meetingType: "career" // Default to career planning for profile assessment
+            meetingType: "initial_assessment" // Default to initial assessment for profile assessment
           }));
         }
         
