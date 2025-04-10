@@ -109,6 +109,14 @@ export default function CoachScheduler() {
                 type: assessmentData.meetingType || "initial_assessment"
               });
               
+              // Show loading state immediately since we know we'll be auto-scheduling
+              setStep("confirmation");
+              setConfirmationDetails({
+                date: parsedDate,
+                time: assessmentData.preferredTimeSlot,
+                type: assessmentData.meetingType || "initial_assessment"
+              });
+              
               // Auto-schedule the appointment
               apiRequest({
                 method: "POST",
@@ -116,28 +124,27 @@ export default function CoachScheduler() {
                 body: appointmentData
               })
                 .then(appointment => {
-                  // Success - update confirmation details
+                  // Success - update confirmation details with appointment ID and coach
                   if (appointment) {
-                    setConfirmationDetails(prev => ({
-                      ...prev!,
+                    setConfirmationDetails({
+                      date: parsedDate,
+                      time: assessmentData.preferredTimeSlot,
+                      type: assessmentData.meetingType || "initial_assessment",
                       coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
                       appointmentId: appointment.id
-                    }));
+                    });
+                    
+                    // Show success toast
+                    toast({
+                      title: "Appointment Scheduled",
+                      description: "Your coaching session has been scheduled successfully with our next available coach.",
+                      variant: "default",
+                    });
+                    
+                    // Invalidate queries
+                    queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+                    queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
                   }
-                  
-                  // Show success toast
-                  toast({
-                    title: "Appointment Scheduled",
-                    description: "Your coaching session has been scheduled successfully with our next available coach.",
-                    variant: "default",
-                  });
-                  
-                  // Move to confirmation step
-                  setStep("confirmation");
-                  
-                  // Invalidate queries
-                  queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
-                  queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
                 })
                 .catch(error => {
                   console.error("Error auto-scheduling appointment:", error);
@@ -305,12 +312,15 @@ export default function CoachScheduler() {
         .then(appointment => {
           // Success - get the coach name and appointment ID if available
           if (appointment) {
-            // Update confirmation details with coach name once assigned
-            setConfirmationDetails(prev => ({
-              ...prev!,
+            // Make sure we update the confirmation details with all required fields
+            // Using the new object pattern to ensure we have all fields needed
+            setConfirmationDetails({
+              date: selectedDate,
+              time: selectedTimeSlot,
+              type: appointmentType,
               coachName: appointment.coachId ? `Coach ${appointment.coachId}` : "Auto-assigned coach",
               appointmentId: appointment.id
-            }));
+            });
           }
           
           // Show success message
@@ -383,8 +393,16 @@ export default function CoachScheduler() {
         queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
         queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
         
-        // Reset the form state
-        handleStartOver();
+        // Reset the form state completely, not just fields but also clearing state
+        setStep("date");
+        setSelectedDate(new Date());
+        setSelectedTimeSlot(undefined);
+        setNotes("");
+        setAppointmentType("initial_assessment");
+        setConfirmationDetails(null);  // Important to clear this
+        setIsEditMode(false);
+        setShowScheduleAnother(false);
+        setIsSubmitting(false);
       })
       .catch(error => {
         console.error("Error cancelling appointment:", error);
