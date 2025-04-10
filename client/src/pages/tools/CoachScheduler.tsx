@@ -21,7 +21,8 @@ import {
   UserRound,
   RefreshCcw,
   ArrowLeft,
-  Loader2
+  Loader2,
+  Info as InfoIcon
 } from "lucide-react";
 
 export default function CoachScheduler() {
@@ -433,17 +434,39 @@ export default function CoachScheduler() {
   };
   
   const handleScheduleAnother = () => {
-    // Reset the form fields but keep the confirmation details
+    // Start a brand new appointment without affecting the current one
+    // Save the previous appointment ID and details in session storage if needed
+    if (confirmationDetails?.appointmentId) {
+      try {
+        // Store scheduled appointment IDs in session storage so they can be displayed in a list
+        const existingIds = JSON.parse(sessionStorage.getItem('scheduled_appointment_ids') || '[]');
+        if (!existingIds.includes(confirmationDetails.appointmentId)) {
+          existingIds.push(confirmationDetails.appointmentId);
+          sessionStorage.setItem('scheduled_appointment_ids', JSON.stringify(existingIds));
+        }
+      } catch (error) {
+        console.error("Error storing appointment ID:", error);
+      }
+    }
+    
+    // Reset the form for a completely new appointment
     setSelectedDate(new Date());
     setSelectedTimeSlot(undefined);
     setNotes("");
     setAppointmentType("initial_assessment");
+    setConfirmationDetails(null);  // Important: clear this to start fresh
     
     // Set the flag to show we're scheduling another session
     setShowScheduleAnother(true);
     
     // Go to the date selection step
     setStep("date");
+    
+    toast({
+      title: "Schedule Additional Session",
+      description: "Your previous appointment is saved. You can now schedule another session.",
+      variant: "default",
+    });
   };
 
   // Format time string for display (24h -> 12h format)
@@ -475,6 +498,13 @@ export default function CoachScheduler() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <h1 className="text-2xl font-bold text-[#4A4A4A]">Career Coach Scheduler</h1>
+        
+        {showScheduleAnother && (
+          <div className="mt-2 md:mt-0 text-sm text-blue-600">
+            <InfoIcon className="h-4 w-4 inline-block mr-1" />
+            Your previous appointment is still active
+          </div>
+        )}
       </div>
 
       <Card>
