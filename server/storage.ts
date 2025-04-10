@@ -403,9 +403,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAppointment(id: number, appointmentData: Partial<Appointment>): Promise<Appointment | undefined> {
+    // Create a clean copy of appointment data to handle dates properly
+    const cleanData: Record<string, any> = {};
+    
+    // Process each field, converting string dates to actual Date objects
+    for (const [key, value] of Object.entries(appointmentData)) {
+      if (key === 'startTime' || key === 'endTime') {
+        // Handle date fields - ensure they're proper Date objects
+        if (typeof value === 'string') {
+          cleanData[key] = new Date(value);
+        } else {
+          cleanData[key] = value;
+        }
+      } else {
+        // Copy other fields directly
+        cleanData[key] = value;
+      }
+    }
+    
     const result = await db
       .update(appointments)
-      .set(appointmentData)
+      .set(cleanData)
       .where(eq(appointments.id, id))
       .returning();
     

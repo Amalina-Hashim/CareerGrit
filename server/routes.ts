@@ -678,25 +678,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'meetingLink', 'notes', 'status'
       ];
       
-      // Create a properly formatted update object
-      const cleanedData: Record<string, any> = {};
-      
-      // Process each valid field, parsing dates for startTime and endTime
-      for (const key of Object.keys(req.body)) {
-        if (!validFields.includes(key)) continue;
-        
-        if (key === 'startTime' || key === 'endTime') {
-          // Ensure dates are proper Date objects
-          try {
-            cleanedData[key] = new Date(req.body[key]);
-          } catch (err) {
-            console.error(`Error parsing date for ${key}:`, err);
-            return res.status(400).json({ message: `Invalid date format for ${key}` });
-          }
-        } else {
-          cleanedData[key] = req.body[key];
-        }
-      }
+      // Simply filter the valid fields without parsing dates here
+      // Let the storage layer handle proper date conversion
+      const cleanedData = Object.keys(req.body)
+        .filter(key => validFields.includes(key))
+        .reduce<Record<string, any>>((obj, key) => {
+          obj[key] = req.body[key];
+          return obj;
+        }, {});
       
       console.log("Cleaned update data:", cleanedData);
 
