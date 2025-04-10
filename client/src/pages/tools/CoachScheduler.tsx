@@ -312,16 +312,13 @@ export default function CoachScheduler() {
       const endTime = new Date(startTime);
       endTime.setHours(endTime.getHours() + 1);
       
-      // Create proper appointment update data with all required fields
+      // Create a simplified update data object with only the fields that need to change
+      // This avoids potential validation issues on the backend
       const updateData = {
         startTime: startTime.toISOString(),
         endTime: endTime.toISOString(),
         meetingType: appointmentType,
-        sessionAgenda: notes,
-        // Don't change these fields
-        userId: user.id,
-        coachId: userAppointments.find(a => a.id === confirmationDetails.appointmentId)?.coachId || null,
-        status: "confirmed"
+        sessionAgenda: notes
       };
       
       console.log("Sending update data:", updateData);
@@ -502,8 +499,15 @@ export default function CoachScheduler() {
       // Set edit mode flag
       setIsEditMode(true);
       
-      // Go back to the details step to edit
-      setStep("details");
+      // Allow users to change the date by going back to date selection
+      setStep("date");
+      
+      // Show a toast providing guidance
+      toast({
+        title: "Edit Appointment",
+        description: "You can change the date, time, session type, or add notes. Click 'Continue' when ready.",
+        variant: "default",
+      });
     }
   };
   
@@ -647,22 +651,22 @@ export default function CoachScheduler() {
                           appointmentId: appointment.id
                         });
                         
-                        // Set edit mode flag and navigate to the details step
+                        // Set edit mode flag and navigate to date selection first
                         setIsEditMode(true);
-                        setStep("details");
+                        setStep("date");
                         
                         // Show a toast to confirm edit mode
                         toast({
                           title: "Edit Mode",
-                          description: "You're now editing your appointment. Make your changes and click 'Update Appointment'.",
+                          description: "You can change the date, time, session type, or add notes. Select a date to continue.",
                           variant: "default",
                         });
                         
-                        // Auto-scroll to the details section after a brief delay to allow state update
+                        // Auto-scroll to the calendar section after a brief delay to allow state update
                         setTimeout(() => {
-                          const detailsSection = document.getElementById('appointment-details-section');
-                          if (detailsSection) {
-                            detailsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          const schedulerCard = document.getElementById('scheduler-card');
+                          if (schedulerCard) {
+                            schedulerCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
                           }
                         }, 100);
                       }}
@@ -682,7 +686,7 @@ export default function CoachScheduler() {
         </Card>
       )}
 
-      <Card>
+      <Card id="scheduler-card">
         <CardHeader>
           <CardTitle>
             {isEditMode ? "Edit Coaching Session" : 
