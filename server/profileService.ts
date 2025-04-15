@@ -213,38 +213,50 @@ export async function updateCareerReadinessScore(userId: number): Promise<void> 
     
     // Check for additional career development components (30% of total score)
     
-    // Check if user has completed mock interviews (10%)
-    const userInterviewResults = await db
-      .select()
-      .from(userInterviews)
-      .where(eq(userInterviews.userId, userId))
-      .limit(1);
-      
-    if (userInterviewResults.length > 0) {
-      score += 10;
+    try {
+      // Check if user has completed mock interviews (10%)
+      const interviews = await db
+        .select()
+        .from(userInterviews)
+        .where(eq(userInterviews.userId, userId))
+        .limit(1);
+        
+      if (interviews.length > 0) {
+        score += 10;
+      }
+    } catch (error) {
+      console.error("Error checking user interviews:", error);
     }
     
-    // Check if user has created a resume (10%)
-    const userResumeResults = await db
-      .select()
-      .from(userResumes)
-      .where(eq(userResumes.userId, userId))
-      .limit(1);
-      
-    if (userResumeResults.length > 0) {
-      score += 10;
+    try {
+      // Check if user has created a resume (10%)
+      const resumes = await db
+        .select()
+        .from(userResumes)
+        .where(eq(userResumes.userId, userId))
+        .limit(1);
+        
+      if (resumes.length > 0) {
+        score += 10;
+      }
+    } catch (error) {
+      console.error("Error checking user resumes:", error);
     }
     
-    // Check if user has done job searches (10%)
-    // Since we don't have a jobSearches table yet, we'll check if the user has received job recommendations
-    const jobSearchResults = await db
-      .select()
-      .from(userRecommendations)
-      .where(eq(userRecommendations.userId, userId))
-      .limit(1);
-      
-    if (jobSearchResults.length > 0) {
-      score += 10;
+    try {
+      // Check if user has done job searches (10%)
+      // Since we don't have a jobSearches table yet, we'll check if the user has received job recommendations
+      const recommendations = await db
+        .select()
+        .from(userRecommendations)
+        .where(eq(userRecommendations.userId, userId))
+        .limit(1);
+        
+      if (recommendations.length > 0) {
+        score += 10;
+      }
+    } catch (error) {
+      console.error("Error checking user recommendations:", error);
     }
     
     // Cap score at 100
