@@ -16,15 +16,39 @@ import {
   CalendarCheck,
   Lock,
   Eye,
-  Download
+  Download,
+  RefreshCw
 } from "lucide-react";
-import { getAuthToken } from "@/lib/auth";
+import { getAuthToken, refreshUserData } from "@/lib/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { UserInterview } from "@shared/schema";
+import { queryClient } from "@/lib/queryClient";
 
 export default function UserDashboard() {
   const { user } = useAuth();
   const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  
+  // Refresh user data on component mount
+  useEffect(() => {
+    const updateUserData = async () => {
+      try {
+        setRefreshing(true);
+        const updatedUser = await refreshUserData();
+        if (updatedUser) {
+          console.log("Dashboard: Successfully refreshed user data");
+          // Force refresh all queries
+          queryClient.invalidateQueries();
+        }
+      } catch (error) {
+        console.error("Dashboard: Error refreshing user data:", error);
+      } finally {
+        setRefreshing(false);
+      }
+    };
+    
+    updateUserData();
+  }, []);
   
   // Fetch user recommendations
   const { data: recommendations, isLoading: recommendationsLoading } = useQuery({
@@ -190,11 +214,39 @@ export default function UserDashboard() {
     </svg>
   );
 
+  // Function to manually refresh user data
+  const handleRefresh = async () => {
+    try {
+      setRefreshing(true);
+      const updatedUser = await refreshUserData();
+      if (updatedUser) {
+        console.log("Dashboard: Successfully refreshed user data:", updatedUser);
+        // Force refresh all queries
+        queryClient.invalidateQueries();
+      }
+    } catch (error) {
+      console.error("Dashboard: Error refreshing user data:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-        <h1 className="text-2xl font-bold text-[#4A4A4A]">Your Dashboard</h1>
-        <div className="mt-4 md:mt-0">
+        <div className="flex items-center">
+          <h1 className="text-2xl font-bold text-[#4A4A4A]">Your Dashboard</h1>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="ml-2" 
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+        <div className="mt-4 md:mt-0 flex gap-2">
           <Link href="/tools/coach-scheduler">
             <Button className="bg-[#FF6F61] text-white hover:bg-opacity-90">
               <Calendar className="mr-2 h-4 w-4" />

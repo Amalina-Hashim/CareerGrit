@@ -33,10 +33,39 @@ export const getStoredUser = (): AuthUser | null => {
   return userJson ? JSON.parse(userJson) : null;
 };
 
-export const setStoredUser = (user: AuthUser) => 
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
+export const setStoredUser = (user: AuthUser) => {
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch (error) {
+    console.error("Error updating user data in localStorage:", error);
+  }
+};
 
 export const removeStoredUser = () => localStorage.removeItem(USER_KEY);
+
+// Function to refresh user data from the server
+export const refreshUserData = async (): Promise<AuthUser | null> => {
+  try {
+    const user = getStoredUser();
+    if (!user || !user.id) return null;
+
+    const updatedUser = await apiRequest({
+      method: "GET",
+      url: `/api/users/${user.id}`
+    });
+    
+    if (updatedUser) {
+      setStoredUser(updatedUser);
+      queryClient.setQueryData(["/api/user"], updatedUser);
+      return updatedUser;
+    }
+    
+    return user;
+  } catch (error) {
+    console.error("Error refreshing user data:", error);
+    return getStoredUser();
+  }
+};
 
 // Login mutation
 export const useLogin = () => {
