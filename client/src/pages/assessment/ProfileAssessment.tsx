@@ -335,23 +335,28 @@ export default function ProfileAssessment() {
       });
       
       // Handle updated user data from the response
-      if (data.updatedUser) {
-        // Import the needed functions from auth.ts
-        const { setStoredUser, getStoredUser } = require('@/lib/auth');
-        
-        // Get current user data from localStorage
-        const currentUser = getStoredUser();
-        
-        if (currentUser) {
-          // Update the stored user with new career readiness score
-          const updatedUser = {
-            ...currentUser,
-            careerReadinessScore: data.updatedUser.career_readiness_score || 0
-          };
+      try {
+        if (data.updatedUser) {
+          // Import the needed functions from auth.ts
+          const { setStoredUser, getStoredUser } = require('@/lib/auth');
           
-          // Save updated user back to localStorage
-          setStoredUser(updatedUser);
+          // Get current user data from localStorage
+          const currentUser = getStoredUser();
+          
+          if (currentUser) {
+            // Update the stored user with new career readiness score
+            const updatedUser = {
+              ...currentUser,
+              careerReadinessScore: data.updatedUser.career_readiness_score || currentUser.careerReadinessScore || 0
+            };
+            
+            // Save updated user back to localStorage
+            setStoredUser(updatedUser);
+          }
         }
+      } catch (err) {
+        console.error("Error updating user data in localStorage:", err);
+        // Continue with the flow even if this part fails
       }
       
       toast({
