@@ -336,22 +336,51 @@ export default function ProfileAssessment() {
       
       // Handle updated user data from the response
       try {
-        if (data.updatedUser) {
+        // The response data layout might be different than expected
+        const updatedUser = data.updatedUser || data.user;
+        if (updatedUser) {
+          console.log("Got updated user data:", updatedUser);
+          
           // Import the needed functions from auth.ts
-          const { setStoredUser, getStoredUser } = require('@/lib/auth');
+          const { setStoredUser, getStoredUser, updateUserInStorage } = require('@/lib/auth');
           
           // Get current user data from localStorage
           const currentUser = getStoredUser();
           
           if (currentUser) {
             // Update the stored user with new career readiness score
-            const updatedUser = {
+            // Updated user might have different field names in different contexts
+            const newScore = updatedUser.career_readiness_score || 
+                             updatedUser.careerReadinessScore || 
+                             currentUser.careerReadinessScore || 0;
+                             
+            console.log("Updating user career readiness score to:", newScore);
+            
+            const mergedUser = {
               ...currentUser,
-              careerReadinessScore: data.updatedUser.career_readiness_score || currentUser.careerReadinessScore || 0
+              careerReadinessScore: newScore
             };
             
-            // Save updated user back to localStorage
-            setStoredUser(updatedUser);
+            // Try different update methods
+            setStoredUser(mergedUser);
+            
+            // Force a direct localStorage update as backup
+            try {
+              const token = localStorage.getItem('career_grit_auth_token');
+              if (token) {
+                const tokenData = JSON.parse(atob(token.split('.')[1]));
+                const userData = {
+                  ...tokenData.user,
+                  careerReadinessScore: newScore
+                };
+                const newToken = token.split('.');
+                newToken[1] = btoa(JSON.stringify({ user: userData }));
+                localStorage.setItem('career_grit_auth_token', newToken.join('.'));
+                console.log("Updated token with new score");
+              }
+            } catch (tokenErr) {
+              console.error("Error updating token:", tokenErr);
+            }
           }
         }
       } catch (err) {
