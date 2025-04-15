@@ -158,22 +158,9 @@ export async function submitProfileAssessment(
     // This ensures the score is recalculated whenever the profile changes
     await updateCareerReadinessScore(data.userId);
     
-    // Schedule coaching appointment if requested
+    // We no longer auto-schedule here to prevent duplicate appointments
+    // The scheduling is done in the CoachScheduler component
     let appointment = null;
-    if (data.scheduleCoaching && data.preferredDate) {
-      // Convert Date object to string if needed
-      const preferredDateString = typeof data.preferredDate === 'string' 
-        ? data.preferredDate 
-        : data.preferredDate.toISOString();
-      
-      appointment = await scheduleAppointment({
-        userId: data.userId,
-        userProfileId: profile.id,
-        preferredDate: preferredDateString,
-        sessionAgenda: data.sessionAgenda,
-        meetingType: "initial_assessment",
-      });
-    }
     
     return {
       profile,
