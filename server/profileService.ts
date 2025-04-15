@@ -3,6 +3,9 @@ import {
   users,
   userProfiles,
   appointments,
+  userInterviews,
+  userResumes,
+  userRecommendations
 } from "@shared/schema";
 import { eq, desc, and, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -195,19 +198,54 @@ export async function updateCareerReadinessScore(userId: number): Promise<void> 
     // Calculate score based on profile completeness and assessment completion
     let score = 0;
     
-    // Base points for completing the assessment
-    score += 25;
+    // Base points for completing the assessment (20% of total score)
+    score += 20;
     
-    // Add points for different completed sections
+    // Add points for different completed sections (50% of total score)
     if (profile.currentJobTitle) score += 5;
     if (profile.currentIndustry) score += 5;
     if (profile.yearsOfExperience) score += 5;
-    if (profile.skillsFutureCourses && profile.skillsFutureCourses.length > 0) score += 10;
+    if (profile.skillsFutureCourses && profile.skillsFutureCourses.length > 0) score += 5;
     if (profile.otherTrainings && profile.otherTrainings.length > 0) score += 5;
-    if (profile.careerGoals) score += 15;
-    if (profile.preferredIndustries && profile.preferredIndustries.length > 0) score += 10;
-    if (profile.challengesObstacles) score += 15;
-    if (profile.additionalInfo) score += 5;
+    if (profile.careerGoals) score += 10;
+    if (profile.preferredIndustries && profile.preferredIndustries.length > 0) score += 5;
+    if (profile.challengesObstacles) score += 10;
+    
+    // Check for additional career development components (30% of total score)
+    
+    // Check if user has completed mock interviews (10%)
+    const userInterviewResults = await db
+      .select()
+      .from(userInterviews)
+      .where(eq(userInterviews.userId, userId))
+      .limit(1);
+      
+    if (userInterviewResults.length > 0) {
+      score += 10;
+    }
+    
+    // Check if user has created a resume (10%)
+    const userResumeResults = await db
+      .select()
+      .from(userResumes)
+      .where(eq(userResumes.userId, userId))
+      .limit(1);
+      
+    if (userResumeResults.length > 0) {
+      score += 10;
+    }
+    
+    // Check if user has done job searches (10%)
+    // Since we don't have a jobSearches table yet, we'll check if the user has received job recommendations
+    const jobSearchResults = await db
+      .select()
+      .from(userRecommendations)
+      .where(eq(userRecommendations.userId, userId))
+      .limit(1);
+      
+    if (jobSearchResults.length > 0) {
+      score += 10;
+    }
     
     // Cap score at 100
     score = Math.min(score, 100);
