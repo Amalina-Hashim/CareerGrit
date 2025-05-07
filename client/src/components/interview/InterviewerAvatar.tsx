@@ -526,8 +526,23 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Specific positioning for our new Asian interviewer with headphones
         mouthPositionX = width * 0.5; // Center for this image
         mouthPositionY = height * 0.52; // Position mouth higher for this specific face
-        mouthWidth = width * 0.11; // Slightly narrower mouth for this face
-        mouthSize = Math.max(1, (openness / 100) * 4.2); // Moderate animation for natural look
+        mouthWidth = width * 0.12; // Slightly wider mouth for more visible movement
+        
+        // Enhanced mouth animation with differentiated vowel shapes
+        // This creates more realistic mouth shapes based on openness levels
+        if (openness < 10) {
+          // Closed mouth or near-closed (consonants like m, p, b)
+          mouthSize = 0.5;
+        } else if (openness < 30) {
+          // Slightly open mouth (vowels like 'i' in 'bit', or consonants like 'f', 'v')
+          mouthSize = 1.5 + (openness / 30);
+        } else if (openness < 60) {
+          // Medium open mouth (vowels like 'e' in 'bed', 'a' in 'cat')
+          mouthSize = 2.5 + (openness / 30);
+        } else {
+          // Wide open mouth (vowels like 'a' in 'father', 'o' in 'dog')
+          mouthSize = 4 + (openness / 100 * 2); // Maximum animation for emphasis
+        }
       } else if (imageRef.current.src.includes('new-asian-interviewer-still.jpg')) {
         // Specific positioning for our new Asian interviewer
         mouthPositionX = width * 0.5; // Center for this image
@@ -856,50 +871,74 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             const bufferLength = analyserRef.current.frequencyBinCount;
             const dataArray = new Uint8Array(bufferLength);
             
-            // Function to analyze audio and update mouth
+            // Function to analyze audio and update mouth with enhanced speech pattern detection
             const analyzeAudio = () => {
               if (!speaking) return;
               
+              // Get frequency data
               analyserRef.current!.getByteFrequencyData(dataArray);
               
-              // Enhanced audio analysis for more precise lip sync
+              // Also get time domain data for waveform analysis
+              const timeData = new Uint8Array(analyserRef.current!.frequencyBinCount);
+              analyserRef.current!.getByteTimeDomainData(timeData);
+              
+              // Calculate volume from time domain data (for speech pattern detection)
+              let sumSquares = 0;
+              for (let i = 0; i < timeData.length; i++) {
+                const amplitude = ((timeData[i] / 128.0) - 1.0);
+                sumSquares += amplitude * amplitude;
+              }
+              const volume = Math.sqrt(sumSquares / timeData.length) * 100;
+              
+              // Enhanced audio analysis with multiple features for better lip sync
               let sum = 0;
               let weightedCount = 0;
               const binCount = dataArray.length;
               
-              // Focus on specific frequency ranges for better lip sync
+              // Define frequency bands important for speech
               
-              // Low frequencies (85-255Hz) - fundamental speech frequencies
+              // Low frequencies (85-255Hz) - fundamental speech frequencies (vowels)
               const lowFreqStart = Math.floor(binCount * 0.05); // ~85Hz
               const lowFreqEnd = Math.floor(binCount * 0.15);   // ~255Hz
               
-              // Mid frequencies (300-2000Hz) - consonants and vowel formants
+              // Mid frequencies (300-2000Hz) - consonants and vowel formants (most speech content)
               const midFreqStart = Math.floor(binCount * 0.18); // ~300Hz
               const midFreqEnd = Math.floor(binCount * 0.5);    // ~2000Hz
               
-              // High frequencies (2000-3500Hz) - important for sibilants
+              // High frequencies (2000-3500Hz) - fricatives and sibilants (s, f, th sounds)
               const highFreqStart = Math.floor(binCount * 0.5); // ~2000Hz
               const highFreqEnd = Math.floor(binCount * 0.7);   // ~3500Hz
               
-              // Weight the frequency bands for more natural mouth movement
+              // Speech pattern strength variables for different phonetic elements
+              let vowelStrength = 0;
+              let consonantStrength = 0;
+              let fricativeStrength = 0;
               
-              // Fundamental frequencies (highest weight)
+              // Analyze different frequency bands to detect speech elements
+              
+              // Vowel detection (fundamental frequencies with highest weight)
               for (let i = lowFreqStart; i < lowFreqEnd; i++) {
-                sum += dataArray[i] * 2.5;
-                weightedCount += 2.5;
+                vowelStrength += dataArray[i];
+                sum += dataArray[i] * 3.0; // Higher weight for vowels
+                weightedCount += 3.0;
               }
+              vowelStrength = vowelStrength / (lowFreqEnd - lowFreqStart);
               
-              // Mid frequencies (medium-high weight)
+              // Consonant detection (mid frequencies with medium-high weight)
               for (let i = midFreqStart; i < midFreqEnd; i++) {
-                sum += dataArray[i] * 1.5;
-                weightedCount += 1.5;
+                consonantStrength += dataArray[i];
+                sum += dataArray[i] * 2.0;
+                weightedCount += 2.0;
               }
+              consonantStrength = consonantStrength / (midFreqEnd - midFreqStart);
               
-              // High frequencies (medium weight)
+              // Fricative detection (high frequencies with medium weight)
               for (let i = highFreqStart; i < highFreqEnd; i++) {
-                sum += dataArray[i] * 1.0;
-                weightedCount += 1.0;
+                fricativeStrength += dataArray[i];
+                sum += dataArray[i] * 1.2;
+                weightedCount += 1.2;
               }
+              fricativeStrength = fricativeStrength / (highFreqEnd - highFreqStart);
               
               // Add remaining frequencies with minimal weight
               for (let i = 0; i < lowFreqStart; i++) {
@@ -911,21 +950,88 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 weightedCount += 0.1;
               }
               
-              // Calculate weighted average
-              const average = sum / weightedCount;
+              // Primary energy indicator (weighted average of all frequencies)
+              const energyAverage = sum / weightedCount;
               
-              // Apply smooth non-linear curve for natural mouth movement
-              // Subtle movements for quiet sounds, more pronounced for louder sounds
-              const minThreshold = 8; // Minimum threshold to ignore background noise
+              // Speech pattern detection logic
+              // Different phonemes need different mouth shapes:
+              // - Vowels: wide open mouth (a, o)
+              // - Plosives: quick opening/closing (p, b, t)
+              // - Fricatives: small openings (f, s, sh)
               
-              // Scale to 0-100 for mouth openness with more sensitivity in the mid-range
-              let newOpenness = 0;
-              if (average > minThreshold) {
-                // Non-linear mapping for more natural movement
-                newOpenness = 15 + 85 * Math.pow((average - minThreshold) / (255 - minThreshold), 0.7);
+              // Detect syllable boundaries using amplitude changes
+              // Use refs for state persistence between renders
+              const audioAnalysisRef = useRef<{
+                lastVolume: number;
+                volumeChangeCount: number;
+                lastEnergy: number;
+              }>({ lastVolume: 0, volumeChangeCount: 0, lastEnergy: 0 });
+              
+              // Initialize if needed
+              if (audioAnalysisRef.current.lastVolume === undefined) {
+                audioAnalysisRef.current.lastVolume = volume;
+                audioAnalysisRef.current.volumeChangeCount = 0;
               }
-              setMouthOpenness(newOpenness);
-              drawMouthOnImage(newOpenness);
+              
+              // Detect significant volume changes (syllable boundaries)
+              const volumeDelta = Math.abs(volume - audioAnalysisRef.current.lastVolume);
+              if (volumeDelta > 8) { // Threshold for significant change
+                audioAnalysisRef.current.volumeChangeCount += 1;
+                
+                // Reset after some time to prevent accumulation
+                setTimeout(() => {
+                  if (audioAnalysisRef.current.volumeChangeCount > 0) {
+                    audioAnalysisRef.current.volumeChangeCount -= 1;
+                  }
+                }, 150);
+              }
+              audioAnalysisRef.current.lastVolume = volume;
+              
+              // Apply speech-pattern aware mouth movement
+              // Calculate base openness from energy levels
+              let baseOpenness = 0;
+              const minThreshold = 10; // Minimum threshold to ignore background noise
+              
+              if (energyAverage > minThreshold) {
+                // Calculate baseline openness from energy
+                baseOpenness = Math.min(80, 15 + 65 * Math.pow((energyAverage - minThreshold) / (255 - minThreshold), 0.65));
+                
+                // Boost openness based on detected syllable changes (plosives)
+                const syllableBoost = Math.min(20, analyzeAudio.volumeChangeCount * 5);
+                
+                // Apply phoneme-specific adjustments
+                // If strong fricatives detected, reduce openness (for s, f sounds)
+                if (fricativeStrength > 1.2 * vowelStrength) {
+                  baseOpenness = Math.min(baseOpenness, 40);
+                }
+                // If strong vowels detected, ensure wider mouth
+                else if (vowelStrength > 1.5 * consonantStrength) {
+                  baseOpenness = Math.max(baseOpenness, 50);
+                }
+                
+                // Final openness calculation with syllable emphasis
+                let newOpenness = baseOpenness + syllableBoost;
+                
+                // Smooth transitions for more natural movement (avoid jerkiness)
+                setMouthOpenness(prev => {
+                  const damping = 0.7; // Higher = smoother but slower response
+                  const calculated = prev * damping + newOpenness * (1 - damping);
+                  // Draw mouth with the new value immediately
+                  drawMouthOnImage(calculated);
+                  return calculated;
+                });
+              } else {
+                // Gradually close mouth during silence
+                setMouthOpenness(prev => {
+                  const calculated = prev * 0.85;
+                  // Draw mouth with the new value immediately
+                  drawMouthOnImage(calculated);
+                  return calculated;
+                });
+              }
+              
+              // Store the new value for the next analysis cycle
+              analyzeAudio.lastEnergy = energyAverage;
               
               // Continue analysis
               requestAnimationFrame(analyzeAudio);
