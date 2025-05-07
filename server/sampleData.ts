@@ -3,6 +3,7 @@ import {
   users,
   coachProfiles,
   userProfiles,
+  events,
 } from "@shared/schema";
 import { hash } from "bcrypt";
 import { eq } from "drizzle-orm";
@@ -147,4 +148,90 @@ export async function addSampleUserProfiles(): Promise<void> {
   } catch (error) {
     console.error("Error creating sample user profiles:", error);
   }
+}
+
+/**
+ * Add sample events for testing
+ */
+export async function addSampleEvents(): Promise<void> {
+  try {
+    // Check if we already have sample events
+    const existingEvents = await db.select().from(events);
+    
+    if (existingEvents.length > 0) {
+      console.log("Sample events already exist");
+      return;
+    }
+    
+    // Create sample events
+    const sampleEvents = [
+      {
+        title: "Resume Building Workshop",
+        description: "Learn how to craft a standout resume that gets you noticed by recruiters. This hands-on workshop will cover resume structure, content optimization, and ATS-friendly formatting.",
+        organizer: "Career Grit",
+        eventType: "workshop",
+        format: "virtual",
+        startTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+        endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000), // 2 hours later
+        meetingUrl: "https://zoom.us/j/123456789",
+        maxAttendees: 50,
+        tags: ["resume", "job search"],
+        skillsAddressed: ["Resume Writing", "Personal Branding"],
+        speakerNames: ["Sarah Coach", "John Coach"],
+        speakerBios: ["Career transition specialist with 10+ years experience", "Resume expert and former tech recruiter"],
+        isEnabled: true,
+      },
+      {
+        title: "Tech Interview Preparation",
+        description: "Master the technical interview process with our expert-led preparation session. We'll cover common coding questions, system design problems, and behavioral interview techniques.",
+        organizer: "Career Grit",
+        eventType: "webinar",
+        format: "virtual",
+        startTime: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 2 weeks from now
+        endTime: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000 + 90 * 60 * 1000), // 1.5 hours later
+        meetingUrl: "https://zoom.us/j/987654321",
+        maxAttendees: 100,
+        tags: ["tech", "interview", "coding"],
+        skillsAddressed: ["Technical Interviews", "Algorithm Problem Solving"],
+        speakerNames: ["John Coach"],
+        speakerBios: ["Former Google interviewer with 8+ years of experience coaching technical candidates"],
+        isEnabled: true,
+      },
+      {
+        title: "Singapore Tech Careers Networking Event",
+        description: "Connect with tech professionals and hiring managers from Singapore's leading companies. This informal networking session is perfect for expanding your professional connections.",
+        organizer: "Career Grit",
+        eventType: "networking",
+        format: "in_person",
+        startTime: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000), // 3 weeks from now
+        endTime: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000 + 3 * 60 * 60 * 1000), // 3 hours later
+        location: "The Working Capitol, 1 Keong Saik Road, Singapore 089109",
+        maxAttendees: 75,
+        tags: ["networking", "tech careers", "singapore"],
+        skillsAddressed: ["Networking", "Communication"],
+        speakerNames: ["Mei Coach"],
+        speakerBios: ["Networking specialist and career coach with expertise in the Singapore tech industry"],
+        isEnabled: true,
+      }
+    ];
+    
+    for (const eventData of sampleEvents) {
+      await db.insert(events).values(eventData);
+    }
+    
+    console.log("Sample events created successfully");
+  } catch (error) {
+    console.error("Error creating sample events:", error);
+  }
+}
+
+/**
+ * Initialize all sample data
+ */
+export async function initSampleData(): Promise<void> {
+  await addSampleCoaches();
+  await addSampleUserProfiles();
+  await addSampleEvents();
+  
+  console.log("Sample data initialized successfully");
 }
