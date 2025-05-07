@@ -34,6 +34,7 @@ export interface IStorage {
   authenticateUser(credentials: LoginCredentials): Promise<User | undefined>;
   verifyToken(token: string): Promise<{ id: number, role: string } | null>;
   generateToken(user: User): string;
+  upsertUser(user: { id: string, username: string, email: string | null, firstName: string | null, lastName: string | null, bio: string | null, profileImageUrl: string | null }): Promise<User>;
 
   // Assessment Management
   getAssessments(): Promise<Assessment[]>;
@@ -206,6 +207,39 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       return null;
     }
+  }
+  
+  async upsertUser(userData: { 
+    id: string, 
+    username: string, 
+    email: string | null, 
+    firstName: string | null, 
+    lastName: string | null, 
+    bio: string | null, 
+    profileImageUrl: string | null 
+  }): Promise<User> {
+    // Try to find existing user by id
+    const userId = parseInt(userData.id, 10);
+    const existingUser = await this.getUser(userId);
+    
+    if (existingUser) {
+      // Update the user
+      const updatedUser = await this.updateUser(userId, {
+        email: userData.email || existingUser.email,
+        firstName: userData.firstName || existingUser.firstName,
+        lastName: userData.lastName || existingUser.lastName,
+      });
+      return updatedUser!;
+    }
+    
+    // Create a new user
+    return await this.createUser({
+      email: userData.email || `${userData.username}@example.com`,
+      firstName: userData.firstName || userData.username,
+      lastName: userData.lastName || '',
+      password: Math.random().toString(36).substring(2, 15), // Random password
+      role: 'user'
+    });
   }
 
   // Assessment Management
