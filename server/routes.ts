@@ -21,7 +21,8 @@ import {
   insertCoachProfileSchema,
   insertAppointmentSchema,
   insertUserInterviewSchema,
-  updateCoachAvailabilitySchema
+  updateCoachAvailabilitySchema,
+  UserRecommendation
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
