@@ -513,7 +513,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     const isHumanPhoto = imageRef.current.src.includes('professional-interviewer.jpg') || 
                          imageRef.current.src.includes('asian-professional-woman.jpg') ||
                          imageRef.current.src.includes('asian-interviewer-professional.jpg') ||
-                         imageRef.current.src.includes('new-asian-interviewer-still.jpg');
+                         imageRef.current.src.includes('new-asian-interviewer-still.jpg') ||
+                         imageRef.current.src.includes('asian-interviewer-headphones.png');
     
     // Use different mouth positions and animations based on image type
     let mouthPositionX, mouthPositionY, mouthSize, mouthWidth;
@@ -521,7 +522,13 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
     if (isHumanPhoto) {
       // Enhanced animation for real human photos with dynamic positioning based on image
       // Use different mouth position for different images for better accuracy
-      if (imageRef.current.src.includes('new-asian-interviewer-still.jpg')) {
+      if (imageRef.current.src.includes('asian-interviewer-headphones.png')) {
+        // Specific positioning for our new Asian interviewer with headphones
+        mouthPositionX = width * 0.5; // Center for this image
+        mouthPositionY = height * 0.52; // Position mouth higher for this specific face
+        mouthWidth = width * 0.11; // Slightly narrower mouth for this face
+        mouthSize = Math.max(1, (openness / 100) * 4.2); // Moderate animation for natural look
+      } else if (imageRef.current.src.includes('new-asian-interviewer-still.jpg')) {
         // Specific positioning for our new Asian interviewer
         mouthPositionX = width * 0.5; // Center for this image
         mouthPositionY = height * 0.54; // Position mouth a bit higher for this face
