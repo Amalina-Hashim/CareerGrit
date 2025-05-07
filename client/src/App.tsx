@@ -17,6 +17,8 @@ import CoachDashboard from "@/pages/dashboard/CoachDashboard";
 import Assessment from "@/pages/assessment/Assessment";
 import Recommendations from "@/pages/recommendations/Recommendations";
 import Achievements from "@/pages/achievements/Achievements";
+import EventsPage from "@/pages/events";
+import EventDetailPage from "@/pages/events/[id]";
 
 // Tools pages
 import MockInterview from "@/pages/tools/MockInterview";
@@ -71,6 +73,18 @@ function Router() {
       <Route path="/achievements">
         <AuthenticatedLayout requireAuth={true} requiredRole="user">
           <Achievements />
+        </AuthenticatedLayout>
+      </Route>
+      
+      {/* Events routes - accessible to all users */}
+      <Route path="/events">
+        <AuthenticatedLayout requireAuth={false}>
+          <EventsPage />
+        </AuthenticatedLayout>
+      </Route>
+      <Route path="/events/:id">
+        <AuthenticatedLayout requireAuth={false}>
+          <EventDetailPage />
         </AuthenticatedLayout>
       </Route>
 

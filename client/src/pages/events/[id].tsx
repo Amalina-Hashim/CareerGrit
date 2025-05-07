@@ -14,7 +14,7 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { format } from "date-fns";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -184,8 +184,8 @@ export default function EventDetailPage() {
                 {event.eventType && (
                   <Badge>{formatEventType(event.eventType)}</Badge>
                 )}
-                {event.eventFormat && (
-                  <Badge variant="outline">{formatEventType(event.eventFormat)}</Badge>
+                {event.format && (
+                  <Badge variant="outline">{formatEventType(event.format)}</Badge>
                 )}
               </div>
               <CardTitle className="text-3xl">{event.title}</CardTitle>
@@ -197,34 +197,18 @@ export default function EventDetailPage() {
                 <p>{event.description}</p>
               </div>
 
-              {event.agenda && (
-                <div>
-                  <h3 className="text-lg font-semibold mb-2">Event Agenda</h3>
-                  <div className="space-y-2">
-                    {typeof event.agenda === 'object' && event.agenda !== null ? (
-                      Object.entries(event.agenda).map(([time, activity], index) => (
-                        <div key={index} className="grid grid-cols-4 gap-4">
-                          <div className="font-medium">{time}</div>
-                          <div className="col-span-3">{activity}</div>
-                        </div>
-                      ))
-                    ) : (
-                      <p>{event.agenda}</p>
-                    )}
-                  </div>
-                </div>
-              )}
+              {/* Agenda is not part of our standard schema, so we'll hide this section */}
 
-              {event.speakers && event.speakers.length > 0 && (
+              {event.speakerNames && event.speakerNames.length > 0 && (
                 <div>
                   <h3 className="text-lg font-semibold mb-2">Speakers</h3>
                   <div className="space-y-4">
-                    {event.speakers.map((speaker, index) => (
+                    {event.speakerNames.map((speaker, index) => (
                       <div key={index} className="flex items-start space-x-3">
                         <div>
                           <h4 className="font-medium">{speaker}</h4>
-                          {event.speakerBios && event.speakerBios[speaker] && (
-                            <p className="text-sm text-muted-foreground">{event.speakerBios[speaker]}</p>
+                          {event.speakerBios && event.speakerBios[index] && (
+                            <p className="text-sm text-muted-foreground">{event.speakerBios[index]}</p>
                           )}
                         </div>
                       </div>
@@ -233,12 +217,7 @@ export default function EventDetailPage() {
                 </div>
               )}
 
-              {event.requirements && (
-                <div>
-                  <h3 className="text-lg font-semibold mb-2">Requirements</h3>
-                  <p>{event.requirements}</p>
-                </div>
-              )}
+              {/* Requirements is not part of our standard schema */}
             </CardContent>
           </Card>
         </div>
@@ -266,19 +245,19 @@ export default function EventDetailPage() {
                   <MapPin className="h-5 w-5 mr-3 text-muted-foreground" />
                   <div>
                     <p>{event.location}</p>
-                    {event.eventFormat && (
+                    {event.format && (
                       <p className="text-sm text-muted-foreground">
-                        {formatEventType(event.eventFormat)} event
+                        {formatEventType(event.format)} event
                       </p>
                     )}
                   </div>
                 </div>
               )}
-              {event.capacity && (
+              {event.maxAttendees && (
                 <div className="flex items-center">
                   <Users className="h-5 w-5 mr-3 text-muted-foreground" />
                   <div>
-                    <p>{event.capacity} max participants</p>
+                    <p>{event.maxAttendees} max participants</p>
                   </div>
                 </div>
               )}

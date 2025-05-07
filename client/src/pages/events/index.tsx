@@ -93,7 +93,7 @@ function EventCard({ event }: { event: Event }) {
       case "conference":
         return "destructive";
       case "career_fair":
-        return "blue";
+        return "secondary";  // Using secondary for career_fair instead of unsupported "blue"
       default:
         return "outline";
     }
@@ -114,9 +114,9 @@ function EventCard({ event }: { event: Event }) {
           <Badge variant={getBadgeVariant(event.eventType || "other")} className="mb-2">
             {formatEventType(event.eventType || "other")}
           </Badge>
-          {event.eventFormat && (
+          {event.format && (
             <Badge variant="outline">
-              {formatEventType(event.eventFormat)}
+              {formatEventType(event.format)}
             </Badge>
           )}
         </div>
@@ -134,9 +134,9 @@ function EventCard({ event }: { event: Event }) {
           </div>
         )}
         
-        {event.capacity && (
+        {event.maxAttendees && (
           <div className="mt-1 text-sm">
-            <strong>Capacity:</strong> {event.capacity} participants
+            <strong>Capacity:</strong> {event.maxAttendees} participants
           </div>
         )}
       </CardContent>
