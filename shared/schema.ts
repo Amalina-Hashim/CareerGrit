@@ -13,6 +13,8 @@ export const interviewStatusEnum = pgEnum("interview_status", ["completed"]);
 export const residencyStatusEnum = pgEnum("residency_status", ["citizen", "permanent_resident", "employment_pass", "dependent_pass", "student_pass", "work_permit", "other"]);
 export const careerStageEnum = pgEnum("career_stage", ["student", "early_career", "mid_career", "senior_career", "career_transition", "returning_to_workforce"]);
 export const educationLevelEnum = pgEnum("education_level", ["secondary", "diploma", "bachelor", "master", "phd", "other"]);
+export const eventTypeEnum = pgEnum("event_type", ["workshop", "webinar", "networking", "conference", "career_fair", "other"]);
+export const eventFormatEnum = pgEnum("event_format", ["in_person", "virtual", "hybrid"]);
 
 // Users table
 export const users = pgTable("users", {
@@ -170,6 +172,42 @@ export const userInterviews = pgTable("user_interviews", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// Events table for workshops and webinars
+export const events = pgTable("events", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  organizer: text("organizer").notNull(),
+  eventType: eventTypeEnum("event_type").notNull().default("workshop"),
+  format: eventFormatEnum("format").notNull().default("virtual"),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
+  location: text("location"),
+  meetingUrl: text("meeting_url"),
+  maxAttendees: integer("max_attendees"),
+  coverImage: text("cover_image"),
+  tags: json("tags").$type<string[]>().default([]),
+  skillsAddressed: json("skills_addressed").$type<string[]>().default([]),
+  speakerNames: json("speaker_names").$type<string[]>().default([]),
+  speakerBios: json("speaker_bios").$type<string[]>().default([]),
+  isEnabled: boolean("is_enabled").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User Event Registrations table
+export const eventRegistrations = pgTable("event_registrations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  eventId: integer("event_id").notNull(),
+  status: text("status").notNull().default("registered"), // registered, canceled, attended, etc.
+  registeredAt: timestamp("registered_at").notNull().defaultNow(),
+  canceledAt: timestamp("canceled_at"),
+  feedbackProvided: boolean("feedback_provided").default(false),
+  feedback: text("feedback"),
+  feedbackRating: integer("feedback_rating"),
+});
+
 // Insert Schemas
 export const insertUserSchema = createInsertSchema(users)
   .omit({ id: true, createdAt: true, careerReadinessScore: true })
@@ -234,6 +272,19 @@ export const insertUserResumeSchema = createInsertSchema(userResumes)
 export const insertUserInterviewSchema = createInsertSchema(userInterviews)
   .omit({ id: true, createdAt: true });
 
+export const insertEventSchema = createInsertSchema(events)
+  .omit({ id: true, createdAt: true, updatedAt: true, isEnabled: true });
+
+export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations)
+  .omit({ 
+    id: true, 
+    registeredAt: true, 
+    canceledAt: true, 
+    feedbackProvided: true, 
+    feedback: true, 
+    feedbackRating: true 
+  });
+
 // Types
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -271,6 +322,12 @@ export type Appointment = typeof appointments.$inferSelect;
 
 export type InsertUserInterview = z.infer<typeof insertUserInterviewSchema>;
 export type UserInterview = typeof userInterviews.$inferSelect;
+
+export type InsertEvent = z.infer<typeof insertEventSchema>;
+export type Event = typeof events.$inferSelect;
+
+export type InsertEventRegistration = z.infer<typeof insertEventRegistrationSchema>;
+export type EventRegistration = typeof eventRegistrations.$inferSelect;
 
 // Authentication types
 export const loginSchema = z.object({

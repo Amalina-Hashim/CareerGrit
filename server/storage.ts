@@ -10,6 +10,8 @@ import {
   Appointment, appointments, InsertAppointment,
   UserResume, userResumes, InsertUserResume,
   UserInterview, userInterviews, InsertUserInterview,
+  Event, events, InsertEvent,
+  EventRegistration, eventRegistrations, InsertEventRegistration,
   LoginCredentials
 } from "@shared/schema";
 import { db } from "./db";
