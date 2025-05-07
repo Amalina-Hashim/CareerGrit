@@ -175,6 +175,7 @@ export async function addSampleEvents(): Promise<void> {
         endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000), // 2 hours later
         meetingUrl: "https://zoom.us/j/123456789",
         maxAttendees: 50,
+        coverImage: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
         tags: ["resume", "job search"],
         skillsAddressed: ["Resume Writing", "Personal Branding"],
         speakerNames: ["Sarah Coach", "John Coach"],
@@ -191,6 +192,7 @@ export async function addSampleEvents(): Promise<void> {
         endTime: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000 + 90 * 60 * 1000), // 1.5 hours later
         meetingUrl: "https://zoom.us/j/987654321",
         maxAttendees: 100,
+        coverImage: "https://images.unsplash.com/photo-1587614387466-0a72ca909e16?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
         tags: ["tech", "interview", "coding"],
         skillsAddressed: ["Technical Interviews", "Algorithm Problem Solving"],
         speakerNames: ["John Coach"],
