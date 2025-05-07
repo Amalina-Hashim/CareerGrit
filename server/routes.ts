@@ -1125,32 +1125,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const savedInterview = await storage.createUserInterview(interviewData);
       
-      // Update user's career readiness score
-      const user = await storage.getUser(req.user.id);
-      if (user) {
-        // Add 20 points for completing an interview if not already at max
-        const currentScore = user.careerReadinessScore || 0;
-        if (currentScore < 100) {
-          const newScore = Math.min(currentScore + 20, 100);
-          await storage.updateUser(user.id, { careerReadinessScore: newScore });
-        }
+      // Import the updateCareerReadinessScore function
+      const { updateCareerReadinessScore } = await import("./profileService");
+      
+      // Update user's career readiness score using our centralized function
+      await updateCareerReadinessScore(req.user.id);
+      
+      // Check for "Interview Master" achievement
+      const interviewMasterAchievement = await storage.getAchievements()
+        .then(achievements => achievements.find(a => a.title === "Interview Master"));
         
-        // Check for "Interview Master" achievement
-        const interviewMasterAchievement = await storage.getAchievements()
-          .then(achievements => achievements.find(a => a.title === "Interview Master"));
+      if (interviewMasterAchievement) {
+        // Check if user already has this achievement
+        const userAchievements = await storage.getUserAchievements(req.user.id);
+        const hasAchievement = userAchievements.some(ua => ua.achievementId === interviewMasterAchievement.id);
           
-        if (interviewMasterAchievement) {
-          // Check if user already has this achievement
-          const userAchievements = await storage.getUserAchievements(req.user.id);
-          const hasAchievement = userAchievements.some(ua => ua.achievementId === interviewMasterAchievement.id);
-            
-          if (!hasAchievement) {
-            // User doesn't have the achievement yet, award it
-            await storage.createUserAchievement({
-              userId: req.user.id,
-              achievementId: interviewMasterAchievement.id
-            });
-          }
+        if (!hasAchievement) {
+          // User doesn't have the achievement yet, award it
+          await storage.createUserAchievement({
+            userId: req.user.id,
+            achievementId: interviewMasterAchievement.id
+          });
         }
       }
       
@@ -1432,36 +1427,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: "completed"
         });
         
-        // Update the user's career readiness score
-        const user = await storage.getUser(req.user.id);
-        if (user) {
-          // Update career readiness score
-          await storage.updateUser(req.user.id, {
-            careerReadinessScore: 25 // Fixed value for consistency across features
-          });
-          
-          try {
-            // Check if "Resume Master" achievement exists
-            const achievements = await storage.getAchievements();
-            const resumeMasterAchievement = achievements.find(a => a.title === "Resume Master");
+        // Import the updateCareerReadinessScore function
+        const { updateCareerReadinessScore } = await import("./profileService");
+        
+        // Update user's career readiness score using our centralized function
+        await updateCareerReadinessScore(req.user.id);
+        
+        try {
+          // Check if "Resume Master" achievement exists
+          const achievements = await storage.getAchievements();
+          const resumeMasterAchievement = achievements.find(a => a.title === "Resume Master");
             
-            if (resumeMasterAchievement) {
-              // Check if user already has this achievement
-              const userAchievements = await storage.getUserAchievements(req.user.id);
-              const hasAchievement = userAchievements.some(ua => ua.achievementId === resumeMasterAchievement.id);
-              
-              // Award the achievement if not already earned
-              if (!hasAchievement) {
-                await storage.createUserAchievement({
-                  userId: req.user.id,
-                  achievementId: resumeMasterAchievement.id
-                });
-              }
+          if (resumeMasterAchievement) {
+            // Check if user already has this achievement
+            const userAchievements = await storage.getUserAchievements(req.user.id);
+            const hasAchievement = userAchievements.some(ua => ua.achievementId === resumeMasterAchievement.id);
+            
+            // Award the achievement if not already earned
+            if (!hasAchievement) {
+              await storage.createUserAchievement({
+                userId: req.user.id,
+                achievementId: resumeMasterAchievement.id
+              });
             }
-          } catch (error) {
-            console.error("Failed to process achievement:", error);
-            // Continue execution even if achievement processing fails
           }
+        } catch (error) {
+          console.error("Failed to process achievement:", error);
+          // Continue execution even if achievement processing fails
         }
       }
       
