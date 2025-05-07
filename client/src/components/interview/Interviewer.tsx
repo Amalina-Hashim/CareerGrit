@@ -155,12 +155,12 @@ export const Interviewer: React.FC<InterviewerProps> = ({
           }}
         />
         
-        <div className="absolute bottom-2 right-2 z-10 flex items-center space-x-2 bg-white p-2 rounded-md shadow-sm">
+        <div className="absolute bottom-2 right-2 z-20 flex items-center space-x-2 bg-white p-2 rounded-md shadow-md border border-gray-200">
           <Switch 
             id="use-realistic-avatar" 
             checked={useRealisticAvatar}
             onCheckedChange={handleAvatarTypeChange}
-            className="data-[state=checked]:bg-primary-500"
+            className="data-[state=checked]:bg-blue-500"
           />
           <Label htmlFor="use-realistic-avatar" className="text-xs font-medium text-gray-700">
             {useRealisticAvatar ? "Video" : "Image"}
