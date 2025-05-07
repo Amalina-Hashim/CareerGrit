@@ -681,7 +681,7 @@ export default function MockInterview() {
                 /* Only display video components for video mode */
                 <div className="relative flex flex-col sm:flex-row gap-4 items-center justify-center">
                   {/* Interviewer column */}
-                  <div className="bg-black rounded-lg shadow-sm overflow-hidden relative" style={{ width: "180px", height: "320px" }}>
+                  <div className="bg-black rounded-lg shadow-sm overflow-hidden relative" style={{ width: "240px", height: "400px" }}>
                     <Interviewer 
                       question={activeQuestions[currentQuestion]}
                       speaking={interviewerSpeaking} // Only speak when recording is started
@@ -709,7 +709,7 @@ export default function MockInterview() {
                   </div>
                   
                   {/* Response area column - match the same dimensions */}
-                  <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "180px", height: "320px" }}>
+                  <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "240px", height: "400px" }}>
                     {responseMode === "video" && !videoResponses[currentQuestion] ? (
                       <VideoRecorder 
                         isRecording={isRecording}
