@@ -31,12 +31,7 @@ export default function EventDetailPage() {
     isLoading: isLoadingEvent,
     error: eventError,
   } = useQuery<Event>({
-    queryKey: ["/api/events", eventId],
-    queryFn: async () => {
-      const res = await fetch(`/api/events/${eventId}`);
-      if (!res.ok) throw new Error("Failed to fetch event");
-      return res.json();
-    },
+    queryKey: [`/api/events/${eventId}`],
     enabled: !!eventId,
   });
 
@@ -45,7 +40,7 @@ export default function EventDetailPage() {
     data: userRegistrations,
     isLoading: isLoadingRegistration,
   } = useQuery<EventRegistration[]>({
-    queryKey: ["/api/users", user?.id, "event-registrations"],
+    queryKey: [`/api/users/${user?.id}/event-registrations`],
     enabled: !!user?.id,
   });
 
@@ -67,12 +62,11 @@ export default function EventDetailPage() {
         registeredAt: new Date(),
       };
       
-      const res = await apiRequest("POST", "/api/event-registrations", data);
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to register for event");
-      }
-      return res.json();
+      return await apiRequest({
+        method: "POST", 
+        url: "/api/event-registrations", 
+        body: data
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -97,12 +91,10 @@ export default function EventDetailPage() {
     mutationFn: async () => {
       if (!registration) throw new Error("No registration found");
       
-      const res = await apiRequest("DELETE", `/api/event-registrations/${registration.id}`);
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to cancel registration");
-      }
-      return res.json();
+      return await apiRequest({
+        method: "DELETE",
+        url: `/api/event-registrations/${registration.id}`
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
