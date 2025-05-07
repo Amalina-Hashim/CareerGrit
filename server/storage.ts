@@ -15,7 +15,7 @@ import {
   LoginCredentials
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, isNull, desc } from "drizzle-orm";
+import { eq, and, isNull, desc, gt } from "drizzle-orm";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -604,16 +604,18 @@ export class DatabaseStorage implements IStorage {
         and(
           eq(events.isEnabled, true),
           // Only show events that haven't ended yet
-          // The SQL code here will filter out events that have already ended
-          // but include events currently in progress and future events
-          db.gt(events.endTime, now)
+          // Comparing the endTime with current date to show only future events
+          gt(events.endTime, now)
         )
       )
       .orderBy(events.startTime);
   }
 
   async createEvent(eventData: InsertEvent): Promise<Event> {
-    const result = await db.insert(events).values(eventData).returning();
+    const result = await db.insert(events).values({
+      ...eventData,
+      isEnabled: true
+    }).returning();
     return result[0];
   }
 

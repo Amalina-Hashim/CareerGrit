@@ -1607,5 +1607,187 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  // Event routes
+  app.get("/api/events", async (req, res) => {
+    try {
+      const events = await storage.getEvents();
+      res.json(events);
+    } catch (error) {
+      console.error("Error fetching events:", error);
+      res.status(500).json({ message: "Failed to fetch events" });
+    }
+  });
+
+  app.get("/api/events/upcoming", async (req, res) => {
+    try {
+      const upcomingEvents = await storage.getUpcomingEvents();
+      res.json(upcomingEvents);
+    } catch (error) {
+      console.error("Error fetching upcoming events:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming events" });
+    }
+  });
+
+  app.get("/api/events/:id", async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const event = await storage.getEvent(eventId);
+
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      res.json(event);
+    } catch (error) {
+      console.error("Error fetching event:", error);
+      res.status(500).json({ message: "Failed to fetch event" });
+    }
+  });
+
+  app.post("/api/events", authenticate, authorize(["admin"]), validateRequest(insertEventSchema), async (req, res) => {
+    try {
+      const event = await storage.createEvent(req.body);
+      res.status(201).json(event);
+    } catch (error) {
+      console.error("Error creating event:", error);
+      res.status(500).json({ message: "Failed to create event" });
+    }
+  });
+
+  app.put("/api/events/:id", authenticate, authorize(["admin"]), async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const event = await storage.updateEvent(eventId, req.body);
+
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      res.json(event);
+    } catch (error) {
+      console.error("Error updating event:", error);
+      res.status(500).json({ message: "Failed to update event" });
+    }
+  });
+
+  app.delete("/api/events/:id", authenticate, authorize(["admin"]), async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.id);
+      const success = await storage.deleteEvent(eventId);
+
+      if (!success) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      res.json({ message: "Event deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      res.status(500).json({ message: "Failed to delete event" });
+    }
+  });
+
+  // Event Registration routes
+  app.get("/api/events/:eventId/registrations", authenticate, authorize(["admin", "coach"]), async (req, res) => {
+    try {
+      const eventId = parseInt(req.params.eventId);
+      const registrations = await storage.getEventRegistrations(eventId);
+      res.json(registrations);
+    } catch (error) {
+      console.error("Error fetching event registrations:", error);
+      res.status(500).json({ message: "Failed to fetch event registrations" });
+    }
+  });
+
+  app.get("/api/users/:userId/event-registrations", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      // Users can only access their own registrations, coaches and admins can access any user's registrations
+      if (req.user?.role === "user" && req.user.id !== userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const registrations = await storage.getUserEventRegistrations(userId);
+      res.json(registrations);
+    } catch (error) {
+      console.error("Error fetching user event registrations:", error);
+      res.status(500).json({ message: "Failed to fetch user event registrations" });
+    }
+  });
+
+  app.post("/api/event-registrations", authenticate, validateRequest(insertEventRegistrationSchema), async (req: AuthenticatedRequest, res) => {
+    try {
+      const { userId, eventId } = req.body;
+      
+      // Users can only register themselves, admins/coaches can register other users
+      if (req.user?.role === "user" && req.user.id !== userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      // Check if user is already registered for this event
+      const existingRegistration = await storage.getEventRegistration(userId, eventId);
+      if (existingRegistration && existingRegistration.status !== 'canceled') {
+        return res.status(400).json({ message: "User is already registered for this event" });
+      }
+
+      // Check if the event exists and is not full
+      const event = await storage.getEvent(eventId);
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+
+      if (event.capacity) {
+        // Get current registrations count for the event
+        const eventRegistrations = await storage.getEventRegistrations(eventId);
+        const activeRegistrations = eventRegistrations.filter(reg => reg.status !== 'canceled').length;
+        
+        if (activeRegistrations >= event.capacity) {
+          return res.status(400).json({ message: "Event is already at full capacity" });
+        }
+      }
+
+      // Create registration with default status = 'registered'
+      const registration = await storage.createEventRegistration({
+        ...req.body,
+        status: 'registered',
+        registeredAt: new Date()
+      });
+      
+      res.status(201).json(registration);
+    } catch (error) {
+      console.error("Error creating event registration:", error);
+      res.status(500).json({ message: "Failed to create event registration" });
+    }
+  });
+
+  app.delete("/api/event-registrations/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const registrationId = parseInt(req.params.id);
+      
+      // Find the registration first to check permissions
+      const registration = await storage.getEventRegistration(req.user!.id, parseInt(req.params.id));
+      
+      if (!registration) {
+        return res.status(404).json({ message: "Registration not found" });
+      }
+      
+      // Users can only cancel their own registrations, admins can cancel any registration
+      if (req.user?.role === "user" && registration.userId !== req.user.id) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      const success = await storage.deleteEventRegistration(registrationId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Registration not found" });
+      }
+      
+      res.json({ message: "Registration canceled successfully" });
+    } catch (error) {
+      console.error("Error canceling event registration:", error);
+      res.status(500).json({ message: "Failed to cancel event registration" });
+    }
+  });
+
   return httpServer;
 }
