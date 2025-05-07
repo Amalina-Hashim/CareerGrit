@@ -19,7 +19,7 @@ export default function AppointmentMeeting() {
     meetingLink: string;
   } | null>(null);
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const { toast } = useToast();
   const waited = useFirstThemePaint(); // Wait for the theme to be painted to avoid flickering
 
@@ -29,10 +29,10 @@ export default function AppointmentMeeting() {
 
       try {
         // First get appointment details
-        const appointmentResponse = await apiRequest(
-          'GET', 
-          `/api/appointments/${appointmentId}`
-        );
+        const appointmentResponse = await apiRequest({
+          method: 'GET', 
+          url: `/api/appointments/${appointmentId}`
+        });
 
         if (!appointmentResponse.ok) {
           const errorData = await appointmentResponse.json();
@@ -43,10 +43,10 @@ export default function AppointmentMeeting() {
         setAppointment(appointmentData);
 
         // Then check if meeting is accessible
-        const meetingResponse = await apiRequest(
-          'GET', 
-          `/api/appointments/${appointmentId}/meeting-status`
-        );
+        const meetingResponse = await apiRequest({
+          method: 'GET', 
+          url: `/api/appointments/${appointmentId}/meeting-status`
+        });
 
         if (!meetingResponse.ok) {
           const errorData = await meetingResponse.json();

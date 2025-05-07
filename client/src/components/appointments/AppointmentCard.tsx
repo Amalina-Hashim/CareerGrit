@@ -68,10 +68,10 @@ export function AppointmentCard({
     
     try {
       setIsCheckingStatus(true);
-      const response = await apiRequest(
-        'GET', 
-        `/api/appointments/${id}/meeting-status`
-      );
+      const response = await apiRequest({
+        method: 'GET', 
+        url: `/api/appointments/${id}/meeting-status`
+      });
       
       if (!response.ok) {
         const errorData = await response.json();
@@ -84,11 +84,11 @@ export function AppointmentCard({
       // If meeting is accessible and meeting link is available, update badge style
       if (data.isAccessible && status !== 'active') {
         // Update appointment status to active
-        const updateResponse = await apiRequest(
-          'PUT',
-          `/api/appointments/${id}`,
-          { status: 'active' }
-        );
+        const updateResponse = await apiRequest({
+          method: 'PUT',
+          url: `/api/appointments/${id}`,
+          body: { status: 'active' }
+        });
         
         if (updateResponse.ok && refreshAppointments) {
           refreshAppointments();
