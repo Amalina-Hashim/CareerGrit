@@ -15,7 +15,7 @@ import {
   LoginCredentials
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, isNull, desc, gt } from "drizzle-orm";
+import { eq, and, isNull, desc, gt, ne, count } from "drizzle-orm";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -594,6 +594,10 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select().from(events).where(eq(events.id, id));
     return result.length > 0 ? result[0] : undefined;
   }
+  
+  async getEventById(id: number): Promise<Event | undefined> {
+    return this.getEvent(id);
+  }
 
   async getUpcomingEvents(): Promise<Event[]> {
     const now = new Date();
@@ -689,6 +693,45 @@ export class DatabaseStorage implements IStorage {
       .returning({ id: eventRegistrations.id });
     
     return result.length > 0;
+  }
+  
+  // Alias for deleteEventRegistration to match the API signature
+  async cancelEventRegistration(id: number): Promise<{ id: number }> {
+    const result = await db
+      .update(eventRegistrations)
+      .set({ 
+        status: 'canceled',
+        canceledAt: new Date()
+      })
+      .where(eq(eventRegistrations.id, id))
+      .returning({ id: eventRegistrations.id });
+    
+    return result[0];
+  }
+  
+  // Get registration by ID
+  async getEventRegistrationById(id: number): Promise<EventRegistration | undefined> {
+    const result = await db
+      .select()
+      .from(eventRegistrations)
+      .where(eq(eventRegistrations.id, id));
+    
+    return result.length > 0 ? result[0] : undefined;
+  }
+  
+  // Get event registration count for capacity checks
+  async getEventRegistrationsCount(eventId: number): Promise<number> {
+    const registrations = await db
+      .select()
+      .from(eventRegistrations)
+      .where(
+        and(
+          eq(eventRegistrations.eventId, eventId),
+          ne(eventRegistrations.status, 'canceled')
+        )
+      );
+    
+    return registrations.length;
   }
 }
 

@@ -1736,12 +1736,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Event not found" });
       }
 
-      if (event.capacity) {
+      if (event.maxAttendees) {
         // Get current registrations count for the event
         const eventRegistrations = await storage.getEventRegistrations(eventId);
         const activeRegistrations = eventRegistrations.filter(reg => reg.status !== 'canceled').length;
         
-        if (activeRegistrations >= event.capacity) {
+        if (activeRegistrations >= event.maxAttendees) {
           return res.status(400).json({ message: "Event is already at full capacity" });
         }
       }
@@ -1765,7 +1765,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const registrationId = parseInt(req.params.id);
       
       // Find the registration first to check permissions
-      const registration = await storage.getEventRegistration(req.user!.id, parseInt(req.params.id));
+      const registration = await storage.getEventRegistrationById(registrationId);
       
       if (!registration) {
         return res.status(404).json({ message: "Registration not found" });
