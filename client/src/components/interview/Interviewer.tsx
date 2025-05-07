@@ -125,9 +125,18 @@ export const Interviewer: React.FC<InterviewerProps> = ({
   }, [question, speaking, avatarReady, typingSpeed]);
 
   // Handle avatar type change
-  const handleAvatarTypeChange = useCallback(() => {
-    setUseRealisticAvatar(prev => !prev);
-    setPreferredAvatarType(prev => prev === "human" ? "photo" : "human");
+  const handleAvatarTypeChange = useCallback((checked: boolean) => {
+    setUseRealisticAvatar(checked);
+    setPreferredAvatarType(checked ? "human" : "photo");
+    
+    // Reset animation and text when switching avatar types for a cleaner transition
+    setIsAnimating(false);
+    setDisplayedText("");
+    
+    // Give a small delay before showing text again
+    setTimeout(() => {
+      setAvatarReady(true);
+    }, 500);
   }, []);
 
   return (
