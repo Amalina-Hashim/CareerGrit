@@ -23,6 +23,7 @@ import { getAuthToken, refreshUserData } from "@/lib/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { UserInterview } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
+import EventsBanner from "@/components/events/EventsBanner";
 
 export default function UserDashboard() {
   const { user } = useAuth();

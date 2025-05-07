@@ -209,6 +209,7 @@ export async function addSampleEvents(): Promise<void> {
         endTime: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000 + 3 * 60 * 60 * 1000), // 3 hours later
         location: "The Working Capitol, 1 Keong Saik Road, Singapore 089109",
         maxAttendees: 75,
+        coverImage: "https://images.unsplash.com/photo-1536337005238-94b997371b40?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
         tags: ["networking", "tech careers", "singapore"],
         skillsAddressed: ["Networking", "Communication"],
         speakerNames: ["Mei Coach"],
@@ -230,6 +231,7 @@ export async function addSampleEvents(): Promise<void> {
         location: eventData.location || null,
         meetingUrl: eventData.meetingUrl || null,
         maxAttendees: eventData.maxAttendees,
+        coverImage: eventData.coverImage || null,
         tags: eventData.tags,
         skillsAddressed: eventData.skillsAddressed,
         speakerNames: eventData.speakerNames,
