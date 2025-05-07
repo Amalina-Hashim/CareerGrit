@@ -681,7 +681,7 @@ export default function MockInterview() {
                 /* Only display video components for video mode */
                 <div className="relative flex flex-col sm:flex-row gap-4 items-center justify-center">
                   {/* Interviewer column */}
-                  <div className="bg-black rounded-lg shadow-sm overflow-hidden relative" style={{ width: "240px", height: "400px" }}>
+                  <div className="bg-black shadow-sm overflow-hidden relative" style={{ width: "240px", height: "400px" }}>
                     <Interviewer 
                       question={activeQuestions[currentQuestion]}
                       speaking={interviewerSpeaking} // Only speak when recording is started
@@ -709,7 +709,7 @@ export default function MockInterview() {
                   </div>
                   
                   {/* Response area column - match the same dimensions */}
-                  <div className="bg-black rounded-lg shadow-sm overflow-hidden" style={{ width: "240px", height: "400px" }}>
+                  <div className="bg-black shadow-sm overflow-hidden" style={{ width: "240px", height: "400px" }}>
                     {responseMode === "video" && !videoResponses[currentQuestion] ? (
                       <VideoRecorder 
                         isRecording={isRecording}
@@ -740,7 +740,7 @@ export default function MockInterview() {
                   
                   {/* Loading overlay while the interviewer avatar is being prepared */}
                   {!interviewerReady && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-95 z-10 rounded-lg backdrop-blur-sm">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white bg-opacity-95 z-10 backdrop-blur-sm">
                       <div className="relative mb-6">
                         <div className="animate-spin h-16 w-16 border-4 border-blue-500 border-t-transparent rounded-full"></div>
                         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-600 font-bold">
@@ -969,7 +969,7 @@ export default function MockInterview() {
 
               <div className="flex justify-center my-8">
                 <div className="flex justify-center">
-                  <div className="bg-black rounded-lg shadow-md overflow-hidden" style={{ width: "180px", height: "320px" }}>
+                  <div className="bg-black shadow-md overflow-hidden" style={{ width: "180px", height: "320px" }}>
                     <Interviewer 
                       question={feedback}
                       speaking={step === "feedback"} // Only speak in feedback step
