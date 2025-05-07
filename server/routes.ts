@@ -684,9 +684,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/appointments", authenticate, validateRequest(insertAppointmentSchema), async (req: AuthenticatedRequest, res) => {
     try {
-      const appointment = await storage.createAppointment(req.body);
-      res.status(201).json(appointment);
+      // Generate a Jitsi meeting link for this appointment
+      const meetingType = req.body.meetingType || 'career_consultation';
+      
+      // First create the appointment to get the ID
+      const appointment = await storage.createAppointment({
+        ...req.body,
+        // Include an empty meeting link initially
+        meetingLink: ''
+      });
+      
+      // Generate the meeting link using the appointment ID
+      const meetingLink = generateMeetingLink(appointment.id, meetingType);
+      
+      // Update the appointment with the meeting link
+      const updatedAppointment = await storage.updateAppointment(appointment.id, {
+        meetingLink
+      });
+      
+      res.status(201).json(updatedAppointment);
     } catch (error) {
+      console.error('Error creating appointment:', error);
       res.status(500).json({ message: "Failed to create appointment" });
     }
   });
@@ -754,6 +772,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to delete appointment" });
+    }
+  });
+  
+  // Check if a meeting is currently accessible
+  app.get("/api/appointments/:id/meeting-status", authenticate, async (req: AuthenticatedRequest, res) => {
+    try {
+      const appointmentId = parseInt(req.params.id);
+      const appointment = await storage.getAppointment(appointmentId);
+
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+
+      // Check if the user has access to this appointment
+      if (req.user?.role === "user" && req.user.id !== appointment.userId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      if (req.user?.role === "coach" && req.user.id !== appointment.coachId) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      
+      // Check if meeting is accessible (within time window)
+      const isAccessible = isMeetingAccessible(
+        new Date(appointment.startTime),
+        new Date(appointment.endTime),
+        15 // 15 minutes buffer before and after the meeting
+      );
+      
+      res.json({
+        isAccessible,
+        meetingLink: appointment.meetingLink,
+        startTime: appointment.startTime,
+        endTime: appointment.endTime
+      });
+    } catch (error) {
+      console.error("Error checking meeting status:", error);
+      res.status(500).json({ message: "Failed to check meeting status" });
     }
   });
 
