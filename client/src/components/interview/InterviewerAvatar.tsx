@@ -1023,7 +1023,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                   ref={videoRef}
                   key={videoUrl}
                   src={videoUrl}
-                  className="rounded-md w-full h-full object-cover"
+                  className="rounded-md w-full h-full object-cover object-center"
                   autoPlay={true}
                   controls={false}
                   loop
@@ -1079,7 +1079,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               <img 
                 src={photoUrl} 
                 alt="Professional Interviewer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
                 onError={(e) => {
                   console.error("Photo failed to load, using fallback");
                   // Try the fallback photo
@@ -1096,7 +1096,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
             <img 
               src={photoUrl} 
               alt="Professional Interviewer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-center"
               onError={(e) => {
                 console.error("Fallback photo failed to load, using SVG fallback");
                 (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
@@ -1115,7 +1115,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         <img 
           src={photoUrl} 
           alt="Professional Interviewer"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover object-center"
           onError={(e) => {
             console.error("Photo failed to load, using fallback");
             // Try the fallback photo instead
@@ -1173,7 +1173,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               ref={videoRef}
               key={videoUrl} /* Add key to force re-render when URL changes */
               src={videoUrl}
-              className="w-full h-full object-cover rounded-md"
+              className="w-full h-full object-cover object-center rounded-md"
               autoPlay={true}
               controls={false} /* Hide controls in production */
               loop
@@ -1220,7 +1220,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               <img 
                 src={photoUrl} 
                 alt="Professional Interviewer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
                 onError={(e) => {
                   console.error("Photo failed to load, using fallback");
                   (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;
@@ -1235,7 +1235,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           <img 
             src={photoUrl} 
             alt="Professional Interviewer"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-center"
             onError={(e) => {
               console.error("Photo failed to load, using fallback");
               (e.currentTarget as HTMLImageElement).src = fallbackPhotoUrl;

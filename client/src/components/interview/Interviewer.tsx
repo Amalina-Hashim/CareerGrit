@@ -155,7 +155,7 @@ export const Interviewer: React.FC<InterviewerProps> = ({
           }}
         />
         
-        <div className="absolute bottom-0 right-0 flex items-center space-x-2 bg-white p-2 rounded-md shadow-sm">
+        <div className="absolute bottom-2 right-2 z-10 flex items-center space-x-2 bg-white p-2 rounded-md shadow-sm">
           <Switch 
             id="use-realistic-avatar" 
             checked={useRealisticAvatar}
