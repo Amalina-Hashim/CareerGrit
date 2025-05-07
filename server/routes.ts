@@ -6,6 +6,7 @@ import * as path from "path";
 import { fileURLToPath } from 'url';
 import express from "express";
 import { generateMeetingLink, isMeetingAccessible } from "./meetingService";
+import { isAuthenticated, setupAuth } from "./auth";
 
 // Get the directory path for the current module
 const __filename = fileURLToPath(import.meta.url);
@@ -93,6 +94,9 @@ const authorize = (roles: string[]) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up session-based authentication
+  setupAuth(app);
+  
   // Initialize sample data for development
   try {
     const { addSampleCoaches, addSampleUserProfiles } = await import("./sampleData");
