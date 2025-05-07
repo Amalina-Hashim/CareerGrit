@@ -71,41 +71,50 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
     // Don't initialize if not active
     if (!isActive) return;
     
-    // For testing in Replit environment, we'll use a mock implementation
-    // This simulates a successful connection after 2 seconds
-    const mockJitsiTimer = setTimeout(() => {
-      console.log('Using mock Jitsi implementation for testing');
-      setLoading(false);
-      setVideoMuted(true);
-      setAudioMuted(true);
-      setParticipantCount(1); // Just you in the room
-    }, 2000);
+    // Check if we're in development (Replit preview) or production (deployed)
+    const isDeployed = window.location.hostname.endsWith('.replit.app');
     
-    return () => {
-      clearTimeout(mockJitsiTimer);
-      if (api) {
-        api.dispose();
+    if (isDeployed) {
+      // PRODUCTION ENVIRONMENT - Use real Jitsi API
+      console.log('Using real Jitsi implementation for production');
+      
+      // Load Jitsi Meet API script
+      if (!window.JitsiMeetExternalAPI) {
+        const script = document.createElement('script');
+        script.src = `https://${domain}/external_api.js`;
+        script.async = true;
+        script.onload = initializeJitsiMeet;
+        script.onerror = (err) => {
+          console.error('Failed to load Jitsi API:', err);
+          setError('Failed to load Jitsi Meet API. Check your network connection.');
+          setLoading(false);
+        };
+        document.body.appendChild(script);
+        
+        return () => {
+          try {
+            document.body.removeChild(script);
+          } catch (e) {
+            // Script might have been removed already
+            console.warn('Could not remove Jitsi script', e);
+          }
+        };
+      } else {
+        initializeJitsiMeet();
       }
-    };
-    
-    /* Real implementation for production environments:
-    // Load Jitsi Meet API script
-    if (!window.JitsiMeetExternalAPI) {
-      const script = document.createElement('script');
-      script.src = `https://${domain}/external_api.js`;
-      script.async = true;
-      script.onload = initializeJitsiMeet;
-      script.onerror = () => {
-        setError('Failed to load Jitsi Meet API');
+    } else {
+      // DEVELOPMENT ENVIRONMENT - Use mock implementation
+      console.log('Using mock Jitsi implementation for testing');
+      const mockJitsiTimer = setTimeout(() => {
         setLoading(false);
-      };
-      document.body.appendChild(script);
+        setVideoMuted(true);
+        setAudioMuted(true);
+        setParticipantCount(1); // Just you in the room
+      }, 2000);
       
       return () => {
-        document.body.removeChild(script);
+        clearTimeout(mockJitsiTimer);
       };
-    } else {
-      initializeJitsiMeet();
     }
     
     // Cleanup function
@@ -114,7 +123,6 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
         api.dispose();
       }
     };
-    */
   }, [isActive, roomName]);
   
   const initializeJitsiMeet = () => {
@@ -197,6 +205,9 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
     return null;
   }
   
+  // Check if we're in development (Replit preview) or production (deployed)
+  const isDeployed = window.location.hostname.endsWith('.replit.app');
+  
   return (
     <Card className="w-full overflow-hidden">
       {loading ? (
@@ -213,27 +224,32 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
         </div>
       ) : (
         <>
-          {/* Mock interface for testing in Replit environment */}
-          <div className="w-full h-[500px] bg-black flex flex-col items-center justify-center">
-            <div className="text-white text-center mb-4">
-              <h3 className="text-xl font-semibold">Mock Video Conference</h3>
-              <p className="text-gray-400 mt-2">
-                This is a simulated video conference environment for testing purposes.
-              </p>
-              <p className="text-gray-400 mt-1">
-                In a production environment, this would connect to the Jitsi Meet API.
-              </p>
-            </div>
-            
-            <div className="flex items-center justify-center gap-4 mt-8">
-              <div className="w-[200px] h-[150px] bg-gray-800 rounded-lg flex items-center justify-center relative">
-                <Video className="h-12 w-12 text-gray-600" />
-                <div className="absolute bottom-0 left-0 right-0 bg-gray-900 bg-opacity-70 py-1 px-2 text-xs text-white">
-                  You (camera off)
+          {isDeployed ? (
+            // Real interface for production environment (when deployed)
+            <div ref={containerRef} className="w-full h-[500px]" />
+          ) : (
+            // Mock interface for development environment (Replit preview)
+            <div className="w-full h-[500px] bg-black flex flex-col items-center justify-center">
+              <div className="text-white text-center mb-4">
+                <h3 className="text-xl font-semibold">Mock Video Conference</h3>
+                <p className="text-gray-400 mt-2">
+                  This is a simulated video conference environment for testing purposes.
+                </p>
+                <p className="text-gray-400 mt-1">
+                  When deployed, this will connect to the real Jitsi Meet API.
+                </p>
+              </div>
+              
+              <div className="flex items-center justify-center gap-4 mt-8">
+                <div className="w-[200px] h-[150px] bg-gray-800 rounded-lg flex items-center justify-center relative">
+                  <Video className="h-12 w-12 text-gray-600" />
+                  <div className="absolute bottom-0 left-0 right-0 bg-gray-900 bg-opacity-70 py-1 px-2 text-xs text-white">
+                    You (camera off)
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
           
           <div className="p-4 bg-gray-50 border-t flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center space-x-4">
