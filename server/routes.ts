@@ -926,10 +926,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Extract all unique time slots across all coaches
       const allTimeSlots = new Set<string>();
+      
+      // Get current date and time
+      const now = new Date();
+      const isToday = date === now.toISOString().split('T')[0];
+      
       availableSlots.availableCoaches.forEach(coach => {
         coach.timeSlots.forEach(slot => {
           // Use start time as the key
           const startTime = new Date(slot.startTime);
+          
+          // Skip time slots in the past for today
+          if (isToday && startTime <= now) {
+            return; // Skip this time slot
+          }
+          
           const timeString = startTime.toISOString().substring(11, 16); // HH:MM format
           allTimeSlots.add(timeString);
         });
@@ -937,6 +948,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Convert to sorted array
       const timeSlots = Array.from(allTimeSlots).sort();
+      
+      // For debug purposes, log the current time and available slots
+      console.log(`Current time: ${now.toISOString()}, Found ${timeSlots.length} available slots for ${date}`);
       
       res.json({
         date,
