@@ -294,6 +294,9 @@ export default function UserDashboard() {
           </div>
         </CardContent>
       </Card>
+      
+      {/* Upcoming Events Banner */}
+      <EventsBanner />
 
       {/* Priority Tasks */}
       <Card>
