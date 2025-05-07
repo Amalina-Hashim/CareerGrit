@@ -204,6 +204,7 @@ export async function getAvailableTimeSlotsForDate(date: string): Promise<{
 
 /**
  * Generate time slots for a given date, start time, end time and duration
+ * Automatically filters out slots in the past for the current day
  */
 function generateTimeSlots(
   date: string,
@@ -217,11 +218,28 @@ function generateTimeSlots(
   const dateStart = new Date(`${date}T${startTime}`);
   const dateEnd = new Date(`${date}T${endTime}`);
   
+  // Check if this is today to filter past slots
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
+  const isToday = date === today;
+  
+  // For debugging
+  if (isToday) {
+    console.log(`Generating slots for today. Current time: ${now.toISOString()}`);
+  }
+  
   // Generate slots
   let slotStart = dateStart;
   
   while (addMinutes(slotStart, durationMinutes) <= dateEnd) {
     const slotEnd = addMinutes(slotStart, durationMinutes);
+    
+    // Skip slots that are in the past for today
+    if (isToday && slotStart <= now) {
+      // Skip this slot and move to next
+      slotStart = addMinutes(slotStart, durationMinutes);
+      continue;
+    }
     
     slots.push({
       startTime: slotStart.toISOString(),

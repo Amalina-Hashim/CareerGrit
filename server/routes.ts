@@ -927,17 +927,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Extract all unique time slots across all coaches
       const allTimeSlots = new Set<string>();
       
-      // Get current date and time
-      const now = new Date();
-      const isToday = date === now.toISOString().split('T')[0];
+      // Get current date and time (ensure we use server time, not UTC)
+      const serverNow = new Date();
+      // Get current date in YYYY-MM-DD format using local time
+      const todayDateString = new Date().toLocaleDateString('en-CA'); // en-CA gives YYYY-MM-DD format
+      const isToday = date === todayDateString;
+      
+      // For debugging - log both the date formats to see what's happening
+      console.log(`Request date: ${date}, Today date string: ${todayDateString}`);
+      console.log(`Server time: ${serverNow.toISOString()}, Server hour: ${serverNow.getHours()}`);
       
       availableSlots.availableCoaches.forEach(coach => {
         coach.timeSlots.forEach(slot => {
           // Use start time as the key
           const startTime = new Date(slot.startTime);
+          const startHour = parseInt(startTime.toISOString().substring(11, 13)); // Extract hour
+          
+          // For debugging log some sample time slots
+          if (isToday) {
+            console.log(`Checking slot time: ${startTime.toISOString()}, hour: ${startHour}, current hour: ${serverNow.getHours()}`);
+          }
           
           // Skip time slots in the past for today
-          if (isToday && startTime <= now) {
+          // Compare hours directly to avoid timezone issues
+          if (isToday && startHour <= serverNow.getHours()) {
             return; // Skip this time slot
           }
           
@@ -950,7 +963,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const timeSlots = Array.from(allTimeSlots).sort();
       
       // For debug purposes, log the current time and available slots
-      console.log(`Current time: ${now.toISOString()}, Found ${timeSlots.length} available slots for ${date}`);
+      console.log(`Current time: ${serverNow.toISOString()}, Found ${timeSlots.length} available slots for ${date}`);
       
       res.json({
         date,
