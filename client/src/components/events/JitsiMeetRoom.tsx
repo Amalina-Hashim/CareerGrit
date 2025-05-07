@@ -10,8 +10,21 @@ interface JitsiMeetProps {
   isActive?: boolean;
 }
 
+// Define the Jitsi API options interface
+interface JitsiMeetOptions {
+  roomName: string;
+  width: string;
+  height: string;
+  configOverwrite?: Record<string, any>;
+  interfaceConfigOverwrite?: Record<string, any>;
+  userInfo?: {
+    displayName?: string;
+  };
+  parentNode?: HTMLElement | null;
+}
+
 export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive = true }: JitsiMeetProps) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [api, setApi] = useState<any>(null);
@@ -26,11 +39,10 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
   const domain = 'meet.jit.si';
   
   // Create the options for the Jitsi meet API
-  const options = {
+  const options: JitsiMeetOptions = {
     roomName: formattedRoomName,
     width: '100%',
     height: '500px',
-    parentNode: null,
     configOverwrite: {
       startWithAudioMuted: true,
       startWithVideoMuted: true,
@@ -88,13 +100,16 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
   
   const initializeJitsiMeet = () => {
     try {
-      if (!iframeRef.current) return;
+      if (!containerRef.current) return;
       
-      // Set the parent node to the current ref
-      options.parentNode = iframeRef.current;
+      // Create a new options object that's properly typed for Jitsi API
+      const jitsiOptions = {
+        ...options,
+        parentNode: containerRef.current
+      };
       
       // Initialize the Jitsi Meet API
-      const jitsiApi = new window.JitsiMeetExternalAPI(domain, options);
+      const jitsiApi = new window.JitsiMeetExternalAPI(domain, jitsiOptions);
       setApi(jitsiApi);
       
       // Event handlers
@@ -168,7 +183,7 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
         </div>
       ) : (
         <>
-          <div ref={iframeRef} className="w-full" />
+          <div ref={containerRef} className="w-full h-[500px]" />
           
           <div className="p-4 bg-gray-50 border-t flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center space-x-4">

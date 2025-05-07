@@ -183,6 +183,28 @@ export async function addSampleEvents(): Promise<void> {
         isEnabled: true,
       },
       {
+        title: "Live Virtual Career Fair",
+        description: "Join our ongoing virtual career fair! Network with employers, attend breakout sessions, and learn about current job opportunities in real-time. This interactive online event allows you to connect directly with hiring managers.",
+        organizer: "Career Grit",
+        eventType: "career_fair",
+        format: "virtual",
+        startTime: new Date(Date.now() - 15 * 60 * 1000), // Started 15 minutes ago
+        endTime: new Date(Date.now() + 3 * 60 * 60 * 1000), // Ends 3 hours from now
+        location: "Online via Jitsi Meet",
+        meetingUrl: "career-grit-virtual-fair",
+        maxAttendees: 200,
+        coverImage: "https://images.unsplash.com/photo-1591115765373-5207764f72e7?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+        tags: ["career fair", "networking", "job opportunities"],
+        skillsAddressed: ["Networking", "Interview Skills", "Career Planning"],
+        speakerNames: ["Emily Tan", "David Wong", "Sarah Chen"],
+        speakerBios: [
+          "Emily is a career strategist with 12+ years experience working with multinational corporations in Singapore", 
+          "David leads talent acquisition for a major tech company in APAC", 
+          "Sarah specializes in helping professionals transition to high-growth industries"
+        ],
+        isEnabled: true,
+      },
+      {
         title: "Tech Interview Preparation",
         description: "Master the technical interview process with our expert-led preparation session. We'll cover common coding questions, system design problems, and behavioral interview techniques.",
         organizer: "Career Grit",
