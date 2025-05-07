@@ -387,8 +387,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Mark that we're loading the video to prevent duplicates
         interviewerVideoCache.loading = true;
         
-        // Use the new Asian interviewer video directly without API call for video
-        const videoPath = "/videos/new-asian-interviewer.mp4";
+        // Use the mock interview video directly without API call for video
+        const videoPath = "/videos/mock-interview.mp4";
         
         // Generate audio using the API
         const response = await apiRequest<VideoResponse>({
@@ -400,8 +400,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
           }
         });
         
-        // Set the video URL to our local Asian interviewer video
-        console.log("Using local Asian interviewer video:", videoPath);
+        // Set the video URL to our mock interview video
+        console.log("Using mock interview video:", videoPath);
         setVideoUrl(videoPath);
         
         // Update cache with video URL
