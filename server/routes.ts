@@ -57,25 +57,20 @@ const validateRequest = (schema: any) => {
   };
 };
 
-// JWT Authentication middleware
+// Session-based Authentication middleware
 const authenticate = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!req.isAuthenticated()) {
     return res.status(401).json({ message: "Unauthorized" });
   }
-
-  const token = authHeader.split(" ")[1];
-  try {
-    const decoded = await storage.verifyToken(token);
-    if (!decoded) {
-      return res.status(401).json({ message: "Invalid token" });
-    }
-
-    req.user = { id: decoded.id, role: decoded.role };
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: "Authentication failed" });
-  }
+  
+  const user = req.user as any;
+  
+  req.user = {
+    id: user.id,
+    role: user.role
+  };
+  
+  next();
 };
 
 // Role-based authorization middleware
