@@ -959,33 +959,43 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               // - Plosives: quick opening/closing (p, b, t)
               // - Fricatives: small openings (f, s, sh)
               
-              // Detect syllable boundaries using amplitude changes
-              // Use refs for state persistence between renders
-              const audioAnalysisRef = useRef<{
-                lastVolume: number;
-                volumeChangeCount: number;
-                lastEnergy: number;
-              }>({ lastVolume: 0, volumeChangeCount: 0, lastEnergy: 0 });
+              // Speech pattern detection
+              // We need to track audio features across animation frames
               
-              // Initialize if needed
-              if (audioAnalysisRef.current.lastVolume === undefined) {
-                audioAnalysisRef.current.lastVolume = volume;
-                audioAnalysisRef.current.volumeChangeCount = 0;
-              }
+              // Setup static variables for audio analysis
+              // Using a closure object instead of function properties for better TypeScript compatibility
+              const analysis = (() => {
+                // Internal state
+                let _lastVolume = 0;
+                let _volumeChangeCount = 0;
+                let _lastEnergy = 0;
+                
+                // Return an object with getters and setters
+                return {
+                  get lastVolume() { return _lastVolume; },
+                  set lastVolume(val: number) { _lastVolume = val; },
+                  
+                  get volumeChangeCount() { return _volumeChangeCount; },
+                  set volumeChangeCount(val: number) { _volumeChangeCount = val; },
+                  
+                  get lastEnergy() { return _lastEnergy; },
+                  set lastEnergy(val: number) { _lastEnergy = val; }
+                };
+              })();
               
               // Detect significant volume changes (syllable boundaries)
-              const volumeDelta = Math.abs(volume - audioAnalysisRef.current.lastVolume);
+              const volumeDelta = Math.abs(volume - analysis.lastVolume);
               if (volumeDelta > 8) { // Threshold for significant change
-                audioAnalysisRef.current.volumeChangeCount += 1;
+                analysis.volumeChangeCount += 1;
                 
                 // Reset after some time to prevent accumulation
                 setTimeout(() => {
-                  if (audioAnalysisRef.current.volumeChangeCount > 0) {
-                    audioAnalysisRef.current.volumeChangeCount -= 1;
+                  if (analysis.volumeChangeCount > 0) {
+                    analysis.volumeChangeCount -= 1;
                   }
                 }, 150);
               }
-              audioAnalysisRef.current.lastVolume = volume;
+              analysis.lastVolume = volume;
               
               // Apply speech-pattern aware mouth movement
               // Calculate base openness from energy levels
@@ -997,7 +1007,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                 baseOpenness = Math.min(80, 15 + 65 * Math.pow((energyAverage - minThreshold) / (255 - minThreshold), 0.65));
                 
                 // Boost openness based on detected syllable changes (plosives)
-                const syllableBoost = Math.min(20, analyzeAudio.volumeChangeCount * 5);
+                const syllableBoost = Math.min(20, analysis.volumeChangeCount * 5);
                 
                 // Apply phoneme-specific adjustments
                 // If strong fricatives detected, reduce openness (for s, f sounds)
@@ -1031,7 +1041,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               }
               
               // Store the new value for the next analysis cycle
-              analyzeAudio.lastEnergy = energyAverage;
+              analysis.lastEnergy = energyAverage;
               
               // Continue analysis
               requestAnimationFrame(analyzeAudio);
