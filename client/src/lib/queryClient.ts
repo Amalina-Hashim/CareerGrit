@@ -64,19 +64,43 @@ export async function apiRequestRaw(options: ApiRequestOptions): Promise<Respons
  * This is a convenience wrapper around apiRequestRaw that handles JSON parsing
  */
 export async function apiRequest<T = any>(options: ApiRequestOptions): Promise<T> {
-  const response = await apiRequestRaw(options);
-  
-  // Check if response was successful
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    console.error("API error response:", errorData || response.statusText);
-    throw new Error(
-      errorData?.error || errorData?.message || response.statusText || "API request failed"
-    );
+  console.log(`API Request: ${options.method} ${options.url}`, options.body ? options.body : null);
+  try {
+    const response = await apiRequestRaw(options);
+    console.log(`API Response: ${response.status} ${response.statusText}`);
+    
+    // Check if response was successful
+    if (!response.ok) {
+      // Try to extract error details
+      let errorMessage = `API error ${response.status}: ${response.statusText}`;
+      
+      try {
+        // Try to parse as JSON first
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.error || JSON.stringify(errorData);
+        } else {
+          // If not JSON, try to get as text
+          const errorText = await response.text();
+          if (errorText) errorMessage = errorText;
+        }
+      } catch (e) {
+        // If parsing fails, use default error message
+        console.error("Error parsing error response:", e);
+      }
+      
+      console.error("API error response:", errorMessage);
+      throw new Error(errorMessage);
+    }
+    
+    // Parse response as JSON
+    return await response.json();
+  } catch (error) {
+    // Log the error and rethrow
+    console.error(`API Request failed for ${options.method} ${options.url}:`, error);
+    throw error;
   }
-  
-  // Parse response as JSON
-  return await response.json();
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
@@ -85,21 +109,50 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    // We're now using session-based auth, so we don't need tokens
-    // Just make sure we include credentials for cookie-based auth
-    const headers: Record<string, string> = {};
+    try {
+      // Always add credentials to include cookies
+      const res = await fetch(queryKey[0] as string, {
+        credentials: "include", // This is critical for session cookies
+      });
 
-    const res = await fetch(queryKey[0] as string, {
-      headers,
-      credentials: "include",
-    });
+      // Special handling for 401 based on option
+      if (res.status === 401) {
+        if (unauthorizedBehavior === "returnNull") {
+          console.log('Auth failed, returning null', queryKey[0]);
+          return null;
+        } else {
+          console.error('Authentication required', queryKey[0]);
+          throw new Error("Authentication required");
+        }
+      }
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      if (!res.ok) {
+        // For other errors, throw with details
+        let errorMessage = `API error ${res.status}: ${res.statusText}`;
+        
+        try {
+          // Try to parse error as JSON
+          const errorData = await res.json();
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+          // If not JSON, try to get text
+          try {
+            const errorText = await res.text();
+            if (errorText) errorMessage = errorText;
+          } catch (ignored) {
+            // Ignore errors reading response body
+          }
+        }
+        
+        throw new Error(errorMessage);
+      }
+
+      // For successful responses, return JSON data
+      return await res.json();
+    } catch (error) {
+      console.error(`Query error for ${queryKey[0]}:`, error);
+      throw error;
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({

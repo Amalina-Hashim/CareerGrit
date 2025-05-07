@@ -41,8 +41,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     data: user,
     isLoading,
     error: fetchError,
+    refetch: refetchUser,
   } = useQuery<AuthUser | null>({
     queryKey: ["/api/auth/user"],
+    queryFn: async () => {
+      try {
+        const response = await fetch("/api/auth/user", {
+          credentials: "include" // This is critical for session cookies
+        });
+        
+        if (!response.ok) {
+          if (response.status === 401) {
+            // Not authenticated, but not an error
+            return null;
+          }
+          throw new Error("Failed to fetch user data");
+        }
+        
+        return await response.json();
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+        return null;
+      }
+    },
     retry: false,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
