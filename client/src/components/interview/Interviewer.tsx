@@ -146,14 +146,16 @@ export const Interviewer: React.FC<InterviewerProps> = ({
           }}
         />
         
-        <div className="absolute bottom-0 right-0 flex items-center space-x-2 bg-white p-1 rounded-md shadow-sm">
+        <div className="absolute bottom-0 right-0 flex items-center space-x-2 bg-white p-2 rounded-md shadow-sm">
           <Switch 
             id="use-realistic-avatar" 
             checked={useRealisticAvatar}
             onCheckedChange={handleAvatarTypeChange}
             className="data-[state=checked]:bg-primary-500"
           />
-          <Label htmlFor="use-realistic-avatar" className="text-xs text-gray-600">Human Avatar</Label>
+          <Label htmlFor="use-realistic-avatar" className="text-xs font-medium text-gray-700">
+            {useRealisticAvatar ? "Video" : "Image"}
+          </Label>
         </div>
       </div>
       
