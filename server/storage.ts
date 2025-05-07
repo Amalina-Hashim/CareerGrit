@@ -50,12 +50,14 @@ export interface IStorage {
   // Recommendations Management
   getRecommendations(): Promise<Recommendation[]>;
   getRecommendation(id: number): Promise<Recommendation | undefined>;
+  getRecommendationByTitle(title: string): Promise<Recommendation | undefined>;
   createRecommendation(recommendation: InsertRecommendation): Promise<Recommendation>;
   updateRecommendation(id: number, recommendationData: Partial<Recommendation>): Promise<Recommendation | undefined>;
   deleteRecommendation(id: number): Promise<boolean>;
   
   // User Recommendations
   getUserRecommendations(userId: number): Promise<UserRecommendation[]>;
+  getUserRecommendationsByUserId(userId: number): Promise<UserRecommendation[]>;
   createUserRecommendation(userRecommendation: InsertUserRecommendation): Promise<UserRecommendation>;
   updateUserRecommendation(id: number, userRecommendationData: Partial<UserRecommendation>): Promise<UserRecommendation | undefined>;
   
@@ -260,6 +262,11 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select().from(recommendations).where(eq(recommendations.id, id));
     return result.length > 0 ? result[0] : undefined;
   }
+  
+  async getRecommendationByTitle(title: string): Promise<Recommendation | undefined> {
+    const result = await db.select().from(recommendations).where(eq(recommendations.title, title));
+    return result.length > 0 ? result[0] : undefined;
+  }
 
   async createRecommendation(recommendationData: InsertRecommendation): Promise<Recommendation> {
     const result = await db.insert(recommendations).values(recommendationData).returning();
@@ -288,6 +295,11 @@ export class DatabaseStorage implements IStorage {
   // User Recommendations
   async getUserRecommendations(userId: number): Promise<UserRecommendation[]> {
     return await db.select().from(userRecommendations).where(eq(userRecommendations.userId, userId));
+  }
+  
+  // This is an alias for getUserRecommendations for consistency
+  async getUserRecommendationsByUserId(userId: number): Promise<UserRecommendation[]> {
+    return await this.getUserRecommendations(userId);
   }
 
   async createUserRecommendation(userRecommendationData: InsertUserRecommendation): Promise<UserRecommendation> {
