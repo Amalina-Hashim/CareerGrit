@@ -102,6 +102,22 @@ export interface IStorage {
   getUserInterview(id: number): Promise<UserInterview | undefined>;
   createUserInterview(userInterview: InsertUserInterview): Promise<UserInterview>;
   updateUserInterview(id: number, userInterviewData: Partial<UserInterview>): Promise<UserInterview | undefined>;
+  
+  // Events
+  getEvents(): Promise<Event[]>;
+  getEvent(id: number): Promise<Event | undefined>;
+  getUpcomingEvents(): Promise<Event[]>;
+  createEvent(event: InsertEvent): Promise<Event>;
+  updateEvent(id: number, eventData: Partial<Event>): Promise<Event | undefined>;
+  deleteEvent(id: number): Promise<boolean>;
+  
+  // Event Registrations
+  getEventRegistrations(eventId: number): Promise<EventRegistration[]>;
+  getUserEventRegistrations(userId: number): Promise<EventRegistration[]>;
+  getEventRegistration(userId: number, eventId: number): Promise<EventRegistration | undefined>;
+  createEventRegistration(registration: InsertEventRegistration): Promise<EventRegistration>;
+  updateEventRegistration(id: number, registrationData: Partial<EventRegistration>): Promise<EventRegistration | undefined>;
+  deleteEventRegistration(id: number): Promise<boolean>;
 }
 
 // PostgreSQL Database Storage implementation
@@ -567,6 +583,110 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return result.length > 0 ? result[0] : undefined;
+  }
+
+  // Events
+  async getEvents(): Promise<Event[]> {
+    return await db.select().from(events).where(eq(events.isEnabled, true));
+  }
+
+  async getEvent(id: number): Promise<Event | undefined> {
+    const result = await db.select().from(events).where(eq(events.id, id));
+    return result.length > 0 ? result[0] : undefined;
+  }
+
+  async getUpcomingEvents(): Promise<Event[]> {
+    const now = new Date();
+    return await db
+      .select()
+      .from(events)
+      .where(
+        and(
+          eq(events.isEnabled, true),
+          // Only show events that haven't ended yet
+          // The SQL code here will filter out events that have already ended
+          // but include events currently in progress and future events
+          db.gt(events.endTime, now)
+        )
+      )
+      .orderBy(events.startTime);
+  }
+
+  async createEvent(eventData: InsertEvent): Promise<Event> {
+    const result = await db.insert(events).values(eventData).returning();
+    return result[0];
+  }
+
+  async updateEvent(id: number, eventData: Partial<Event>): Promise<Event | undefined> {
+    const result = await db
+      .update(events)
+      .set(eventData)
+      .where(eq(events.id, id))
+      .returning();
+    
+    return result.length > 0 ? result[0] : undefined;
+  }
+
+  async deleteEvent(id: number): Promise<boolean> {
+    // Instead of actually deleting, we set isEnabled to false
+    const result = await db
+      .update(events)
+      .set({ isEnabled: false })
+      .where(eq(events.id, id))
+      .returning({ id: events.id });
+    
+    return result.length > 0;
+  }
+
+  // Event Registrations
+  async getEventRegistrations(eventId: number): Promise<EventRegistration[]> {
+    return await db.select().from(eventRegistrations).where(eq(eventRegistrations.eventId, eventId));
+  }
+
+  async getUserEventRegistrations(userId: number): Promise<EventRegistration[]> {
+    return await db.select().from(eventRegistrations).where(eq(eventRegistrations.userId, userId));
+  }
+
+  async getEventRegistration(userId: number, eventId: number): Promise<EventRegistration | undefined> {
+    const result = await db
+      .select()
+      .from(eventRegistrations)
+      .where(
+        and(
+          eq(eventRegistrations.userId, userId),
+          eq(eventRegistrations.eventId, eventId)
+        )
+      );
+    return result.length > 0 ? result[0] : undefined;
+  }
+
+  async createEventRegistration(registrationData: InsertEventRegistration): Promise<EventRegistration> {
+    const result = await db.insert(eventRegistrations).values(registrationData).returning();
+    return result[0];
+  }
+
+  async updateEventRegistration(id: number, registrationData: Partial<EventRegistration>): Promise<EventRegistration | undefined> {
+    const result = await db
+      .update(eventRegistrations)
+      .set(registrationData)
+      .where(eq(eventRegistrations.id, id))
+      .returning();
+    
+    return result.length > 0 ? result[0] : undefined;
+  }
+
+  async deleteEventRegistration(id: number): Promise<boolean> {
+    // Instead of actually deleting, we update the status to 'canceled'
+    const result = await db
+      .update(eventRegistrations)
+      .set({ 
+        status: 'canceled',
+        canceledAt: new Date()
+      })
+      .where(eq(eventRegistrations.id, id))
+      .returning({ id: eventRegistrations.id });
+    
+    return result.length > 0;
   }
 }
 

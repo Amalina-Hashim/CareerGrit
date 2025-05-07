@@ -22,7 +22,10 @@ import {
   insertAppointmentSchema,
   insertUserInterviewSchema,
   updateCoachAvailabilitySchema,
-  UserRecommendation
+  UserRecommendation,
+  // Event-related schemas
+  insertEventSchema,
+  insertEventRegistrationSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
