@@ -983,7 +983,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   // Human avatar with lip sync
   if (avatarType === "human") {
     return (
-      <div className={`relative rounded-md overflow-hidden ${className}`}>
+      <div className={`relative overflow-hidden ${className}`}>
         {isGenerating ? (
           <div className="w-full h-full flex items-center justify-center bg-gray-100">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -1030,7 +1030,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
                   ref={videoRef}
                   key={videoUrl}
                   src={videoUrl}
-                  className="rounded-md w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-center"
                   autoPlay={true}
                   controls={false}
                   loop
@@ -1118,7 +1118,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   // Photo avatar
   else if (avatarType === "photo") {
     return (
-      <div className={`relative rounded-full overflow-hidden ${className}`}>
+      <div className={`relative overflow-hidden ${className}`}>
         <img 
           src={photoUrl} 
           alt="Professional Interviewer"
@@ -1148,7 +1148,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   // Video avatar (old implementation, keeping for fallback)
   else if (avatarType === "video") {
     return (
-      <div className={`relative rounded-full overflow-hidden ${className}`}>
+      <div className={`relative overflow-hidden ${className}`}>
         {isGenerating ? (
           <div className="w-full h-full flex items-center justify-center bg-gray-100">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -1180,7 +1180,7 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
               ref={videoRef}
               key={videoUrl} /* Add key to force re-render when URL changes */
               src={videoUrl}
-              className="w-full h-full object-cover object-center rounded-md"
+              className="w-full h-full object-cover object-center"
               autoPlay={true}
               controls={false} /* Hide controls in production */
               loop
