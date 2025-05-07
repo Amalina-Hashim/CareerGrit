@@ -71,6 +71,24 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
     // Don't initialize if not active
     if (!isActive) return;
     
+    // For testing in Replit environment, we'll use a mock implementation
+    // This simulates a successful connection after 2 seconds
+    const mockJitsiTimer = setTimeout(() => {
+      console.log('Using mock Jitsi implementation for testing');
+      setLoading(false);
+      setVideoMuted(true);
+      setAudioMuted(true);
+      setParticipantCount(1); // Just you in the room
+    }, 2000);
+    
+    return () => {
+      clearTimeout(mockJitsiTimer);
+      if (api) {
+        api.dispose();
+      }
+    };
+    
+    /* Real implementation for production environments:
     // Load Jitsi Meet API script
     if (!window.JitsiMeetExternalAPI) {
       const script = document.createElement('script');
@@ -96,6 +114,7 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
         api.dispose();
       }
     };
+    */
   }, [isActive, roomName]);
   
   const initializeJitsiMeet = () => {
@@ -108,8 +127,19 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
         parentNode: containerRef.current
       };
       
+      console.log('Attempting to initialize Jitsi Meet with options:', jitsiOptions);
+      
+      // Check if JitsiMeetExternalAPI is actually available
+      if (!window.JitsiMeetExternalAPI) {
+        console.error('JitsiMeetExternalAPI is not available on window object');
+        setError('Could not load Jitsi Meet. This might be due to network restrictions.');
+        setLoading(false);
+        return;
+      }
+      
       // Initialize the Jitsi Meet API
       const jitsiApi = new window.JitsiMeetExternalAPI(domain, jitsiOptions);
+      console.log('Jitsi Meet API initialized successfully');
       setApi(jitsiApi);
       
       // Event handlers
@@ -138,9 +168,9 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
       jitsiApi.executeCommand('toggleVideo');
       
       setLoading(false);
-    } catch (err) {
-      console.error('Failed to initialize Jitsi Meet:', err);
-      setError('Failed to initialize Jitsi Meet. Please try again later.');
+    } catch (error: any) {
+      console.error('Failed to initialize Jitsi Meet:', error);
+      setError(`Failed to initialize Jitsi Meet: ${error.message || 'Unknown error'}`);
       setLoading(false);
     }
   };
@@ -183,7 +213,27 @@ export default function JitsiMeetRoom({ roomName, displayName, onClose, isActive
         </div>
       ) : (
         <>
-          <div ref={containerRef} className="w-full h-[500px]" />
+          {/* Mock interface for testing in Replit environment */}
+          <div className="w-full h-[500px] bg-black flex flex-col items-center justify-center">
+            <div className="text-white text-center mb-4">
+              <h3 className="text-xl font-semibold">Mock Video Conference</h3>
+              <p className="text-gray-400 mt-2">
+                This is a simulated video conference environment for testing purposes.
+              </p>
+              <p className="text-gray-400 mt-1">
+                In a production environment, this would connect to the Jitsi Meet API.
+              </p>
+            </div>
+            
+            <div className="flex items-center justify-center gap-4 mt-8">
+              <div className="w-[200px] h-[150px] bg-gray-800 rounded-lg flex items-center justify-center relative">
+                <Video className="h-12 w-12 text-gray-600" />
+                <div className="absolute bottom-0 left-0 right-0 bg-gray-900 bg-opacity-70 py-1 px-2 text-xs text-white">
+                  You (camera off)
+                </div>
+              </div>
+            </div>
+          </div>
           
           <div className="p-4 bg-gray-50 border-t flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center space-x-4">
