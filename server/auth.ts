@@ -8,6 +8,7 @@ import { storage } from "./storage";
 import { User } from "@shared/schema";
 import connectPg from "connect-pg-simple";
 import { pgPool } from "./db";
+import bcrypt from "bcrypt";
 
 // Declare the user object for express session
 declare global {
@@ -18,19 +19,33 @@ declare global {
 
 const scryptAsync = promisify(scrypt);
 
-// Function to hash passwords using scrypt (better than bcrypt for this use case)
+// Function to hash passwords - using bcrypt for compatibility with existing passwords
 async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString("hex");
-  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return `${buf.toString("hex")}.${salt}`;
+  return bcrypt.hash(password, 10);
 }
 
 // Function to compare a supplied password with a stored hashed password
 async function comparePasswords(supplied: string, stored: string): Promise<boolean> {
-  const [hashed, salt] = stored.split(".");
-  const hashedBuf = Buffer.from(hashed, "hex");
-  const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-  return timingSafeEqual(hashedBuf, suppliedBuf);
+  try {
+    // Check if the stored password is in bcrypt format (starts with $2b$)
+    if (stored.startsWith('$2')) {
+      // This is a bcrypt hash
+      return bcrypt.compare(supplied, stored);
+    } 
+    
+    // This is our scrypt format (for compatibility with any older scrypt passwords)
+    const [hashed, salt] = stored.split(".");
+    if (!salt) {
+      console.error("Invalid password format - not bcrypt and no salt found");
+      return false;
+    }
+    const hashedBuf = Buffer.from(hashed, "hex");
+    const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
+    return timingSafeEqual(hashedBuf, suppliedBuf);
+  } catch (error) {
+    console.error("Password comparison error:", error);
+    return false;
+  }
 }
 
 // Setup authentication middleware
