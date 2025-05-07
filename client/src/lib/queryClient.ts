@@ -34,15 +34,9 @@ export interface ApiRequestOptions<T = any> {
  * Useful when you need to inspect status codes or headers
  */
 export async function apiRequestRaw(options: ApiRequestOptions): Promise<Response> {
-  // Import here to avoid circular dependency
-  const getToken = () => localStorage.getItem("career_grit_auth_token");
-  const token = getToken();
-  
-  // Initialize headers with Authorization if token exists
+  // We're now using session-based auth, so we don't need tokens
+  // But keep headers handling for other custom headers
   const headers: Record<string, string> = options.headers || {};
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
   if (options.body) {
     headers["Content-Type"] = "application/json";
   }
@@ -91,15 +85,9 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    // Import here to avoid circular dependency
-    const getToken = () => localStorage.getItem("career_grit_auth_token");
-    const token = getToken();
-    
-    // Add Authorization header if token exists
+    // We're now using session-based auth, so we don't need tokens
+    // Just make sure we include credentials for cookie-based auth
     const headers: Record<string, string> = {};
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
 
     const res = await fetch(queryKey[0] as string, {
       headers,
