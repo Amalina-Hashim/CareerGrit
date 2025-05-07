@@ -1,187 +1,74 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest } from "./queryClient";
-import { queryClient } from "./queryClient";
+// Re-export from the new location 
+import { useAuth, AuthProvider } from "@/hooks/use-auth";
+import type { AuthUser } from "@/hooks/use-auth";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LoginCredentials, RegisterData } from "@shared/schema";
-import { useState, useEffect } from "react";
-import { useToast } from "@/hooks/use-toast";
 
-export interface AuthUser {
-  id: number;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  careerReadinessScore?: number;
+export { useAuth, AuthProvider };
+export type { AuthUser };
+
+// Create hook for login
+export function useLogin() {
+  const auth = useAuth();
+  return useMutation<AuthUser, Error, LoginCredentials>({
+    mutationFn: (credentials) => auth.login(credentials.email, credentials.password),
+  });
 }
 
-interface AuthResponse {
-  token: string;
-  user: AuthUser;
+// Create hook for registration
+export function useRegister() {
+  const auth = useAuth();
+  return useMutation<AuthUser, Error, RegisterData>({
+    mutationFn: (userData) => auth.register(userData),
+  });
 }
 
-// Store auth token in localStorage
-const TOKEN_KEY = "career_grit_auth_token";
-const USER_KEY = "career_grit_user";
+// Create hook for logout
+export function useLogout() {
+  const auth = useAuth();
+  return useMutation<void, Error, void>({
+    mutationFn: () => auth.logout(),
+  });
+}
 
-// Auth helper functions
-export const getAuthToken = () => localStorage.getItem(TOKEN_KEY);
-export const setAuthToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
-export const removeAuthToken = () => localStorage.removeItem(TOKEN_KEY);
+// Legacy JWT token functions - these have been replaced by session-based auth
+// but are kept for backwards compatibility
+export function getAuthToken(): string | null {
+  // In session-based auth, we don't have tokens
+  // This is only for backward compatibility
+  return "session-auth";
+}
 
-export const getStoredUser = (): AuthUser | null => {
-  const userJson = localStorage.getItem(USER_KEY);
-  return userJson ? JSON.parse(userJson) : null;
-};
-
-export const setStoredUser = (user: AuthUser) => {
+// Legacy function to refresh user data
+// Updated to use session-based auth
+export async function refreshUserData(): Promise<AuthUser | null> {
   try {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-  } catch (error) {
-    console.error("Error updating user data in localStorage:", error);
-  }
-};
-
-export const removeStoredUser = () => localStorage.removeItem(USER_KEY);
-
-// Function to refresh user data from the server
-export const refreshUserData = async (): Promise<AuthUser | null> => {
-  try {
-    const user = getStoredUser();
-    if (!user || !user.id) return null;
-
-    const updatedUser = await apiRequest({
-      method: "GET",
-      url: `/api/users/${user.id}`
+    // Use a direct fetch to get the latest user data
+    const response = await fetch('/api/auth/user', {
+      credentials: 'include', // Ensure cookies are sent with the request
+      headers: {
+        'Content-Type': 'application/json',
+      },
     });
     
-    if (updatedUser) {
-      setStoredUser(updatedUser);
-      queryClient.setQueryData(["/api/user"], updatedUser);
-      return updatedUser;
+    if (!response.ok) {
+      throw new Error('Failed to refresh user data');
     }
+    
+    const user = await response.json();
+    
+    // We also want to make sure our React Query cache is updated
+    // But we can't use useQueryClient here, so we'll use the global queryClient
+    import('@/lib/queryClient').then(({ queryClient }) => {
+      queryClient.setQueryData(['/api/auth/user'], user);
+      queryClient.invalidateQueries();
+    }).catch(err => {
+      console.error('Error importing queryClient:', err);
+    });
     
     return user;
   } catch (error) {
     console.error("Error refreshing user data:", error);
-    return getStoredUser();
+    return null;
   }
-};
-
-// Login mutation
-export const useLogin = () => {
-  const { toast } = useToast();
-  
-  return useMutation({
-    mutationFn: async (credentials: LoginCredentials) => {
-      return await apiRequest({
-        method: "POST", 
-        url: "/api/auth/login", 
-        body: credentials
-      });
-    },
-    onSuccess: (data) => {
-      setAuthToken(data.token);
-      setStoredUser(data.user);
-      queryClient.invalidateQueries();
-      
-      toast({
-        title: "Welcome back!",
-        description: "You have successfully logged in.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Login failed",
-        description: error.message === "Invalid credentials" 
-          ? "Email or password is incorrect. Please try again."
-          : error.message || "An error occurred during login",
-        variant: "destructive",
-      });
-    }
-  });
-};
-
-// Register mutation
-export const useRegister = () => {
-  const { toast } = useToast();
-  
-  return useMutation({
-    mutationFn: async (formData: RegisterData) => {
-      return await apiRequest({
-        method: "POST", 
-        url: "/api/auth/register", 
-        body: formData
-      });
-    },
-    onSuccess: (data) => {
-      setAuthToken(data.token);
-      setStoredUser(data.user);
-      queryClient.invalidateQueries();
-      
-      toast({
-        title: "Account created",
-        description: "Welcome to Career Grit! Your account has been successfully created.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Registration failed",
-        description: error.message === "Email already in use" 
-          ? "This email is already registered. Please use a different email or try to log in."
-          : error.message || "An error occurred during registration",
-        variant: "destructive",
-      });
-    }
-  });
-};
-
-// Logout function
-export const useLogout = () => {
-  const { toast } = useToast();
-  
-  return () => {
-    removeAuthToken();
-    removeStoredUser();
-    queryClient.clear();
-    
-    toast({
-      title: "Logged out",
-      description: "You have been successfully logged out.",
-    });
-    
-    // Use a slight delay to allow the toast to be seen before redirecting
-    setTimeout(() => {
-      window.location.href = "/login";
-    }, 500);
-  };
-};
-
-// Auth state hook
-export const useAuth = () => {
-  const [user, setUser] = useState<AuthUser | null>(getStoredUser());
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const token = getAuthToken();
-      const storedUser = getStoredUser();
-      
-      if (token && storedUser) {
-        setUser(storedUser);
-      }
-      
-      setIsLoading(false);
-    };
-
-    checkAuth();
-  }, []);
-
-  return {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
-    isAdmin: user?.role === "admin",
-    isCoach: user?.role === "coach",
-    isUser: user?.role === "user",
-  };
-};
+}

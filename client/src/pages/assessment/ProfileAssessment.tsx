@@ -338,17 +338,17 @@ export default function ProfileAssessment() {
       try {
         console.log("Profile submission successful - refreshing user data");
           
-        // Import the refreshUserData function from auth.ts
-        const { refreshUserData } = require('@/lib/auth');
-        
-        // Get the latest user data from the server with updated career readiness score
-        refreshUserData().then(updatedUser => {
-          if (updatedUser) {
-            console.log("Successfully refreshed user data:", updatedUser);
-            queryClient.invalidateQueries();
-          }
-        }).catch(error => {
-          console.error("Error refreshing user data:", error);
+        // Use the refreshUserData function from auth.ts
+        import('@/lib/auth').then(({ refreshUserData }) => {
+          // Get the latest user data from the server with updated career readiness score
+          refreshUserData().then(updatedUser => {
+            if (updatedUser) {
+              console.log("Successfully refreshed user data:", updatedUser);
+              queryClient.invalidateQueries();
+            }
+          }).catch(error => {
+            console.error("Error refreshing user data:", error);
+          });
         });
         
       } catch (err) {

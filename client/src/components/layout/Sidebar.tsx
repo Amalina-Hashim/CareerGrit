@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useAuth, useLogout } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { 
   Home, 
   ClipboardList, 
@@ -26,8 +26,8 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
-  const { user, isUser, isAdmin, isCoach } = useAuth();
-  const logout = useLogout();
+  const { user, isUser, isAdmin, isCoach, logout: authLogout } = useAuth();
+  // Maintain compatibility with old code
   const [location] = useLocation();
 
   const userInitials = user 
@@ -319,7 +319,7 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
 
       <div className="p-4 border-t">
         <button 
-          onClick={logout}
+          onClick={() => authLogout()}
           className="flex items-center p-2 w-full rounded-lg text-[#4A4A4A] hover:bg-[#F4F4F4]"
         >
           <LogOut className="w-5 h-5 mr-2 text-[#4A90E2]" />
