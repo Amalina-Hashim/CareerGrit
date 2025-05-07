@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, json, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, json, timestamp, pgEnum, varchar, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -15,6 +15,17 @@ export const careerStageEnum = pgEnum("career_stage", ["student", "early_career"
 export const educationLevelEnum = pgEnum("education_level", ["secondary", "diploma", "bachelor", "master", "phd", "other"]);
 export const eventTypeEnum = pgEnum("event_type", ["workshop", "webinar", "networking", "conference", "career_fair", "other"]);
 export const eventFormatEnum = pgEnum("event_format", ["in_person", "virtual", "hybrid"]);
+
+// Sessions table for authentication
+export const sessions = pgTable("sessions", {
+  sid: varchar("sid").primaryKey(),
+  sess: json("sess").notNull(),
+  expire: timestamp("expire").notNull(),
+}, (table) => {
+  return {
+    expireIdx: index("IDX_session_expire").on(table.expire),
+  };
+});
 
 // Users table
 export const users = pgTable("users", {

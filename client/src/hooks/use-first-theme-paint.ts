@@ -1,16 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
- * A hook that waits for the first theme paint to avoid flickering
- * @returns A boolean indicating if the first paint has occurred
+ * Hook to prevent UI flickering during first paint when theme loads
+ * Returns true after first theme has been applied
  */
-export default function useFirstThemePaint() {
-  const [hasThemeLoaded, setHasThemeLoaded] = useState(false);
-
+export function useFirstThemePaint() {
+  const [hasPainted, setHasPainted] = useState(false);
+  
   useEffect(() => {
-    // Mark as loaded on first render
-    setHasThemeLoaded(true);
+    // Small delay to make sure theme has been applied
+    const timer = setTimeout(() => {
+      setHasPainted(true);
+    }, 50);
+    
+    return () => clearTimeout(timer);
   }, []);
-
-  return hasThemeLoaded;
+  
+  return hasPainted;
 }
