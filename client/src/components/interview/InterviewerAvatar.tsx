@@ -126,8 +126,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
   const contextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   
-  // Realistic Singapore-based interviewer photo - updated with new professional image
-  const photoUrl = "/images/new-asian-interviewer-still.jpg";
+  // Realistic Singapore-based interviewer photo - updated with new image
+  const photoUrl = "/images/asian-interviewer-headphones.png";
   // Fallback to another photo if the professional photo fails to load
   const fallbackPhotoUrl = "/images/professional-interviewer.jpg"; // Second real human photo as fallback
 
@@ -387,8 +387,8 @@ export const InterviewerAvatar: React.FC<InterviewerAvatarProps> = ({
         // Mark that we're loading the video to prevent duplicates
         interviewerVideoCache.loading = true;
         
-        // Use the mock interview video directly without API call for video
-        const videoPath = "/videos/mock-interview.mp4";
+        // Use the HD Asian interviewer video directly without API call for video
+        const videoPath = "/videos/asian-interviewer-hd.mp4";
         
         // Generate audio using the API
         const response = await apiRequest<VideoResponse>({
