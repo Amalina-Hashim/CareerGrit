@@ -1257,8 +1257,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Temporarily bypass authentication for testing purposes
-  app.post("/api/tools/job-recommendations", async (req, res) => {
+  // Job recommendations endpoint
+  app.post("/api/tools/job-recommendations", authenticate, async (req: AuthenticatedRequest, res) => {
     try {
       const { 
         skills, 
@@ -1293,6 +1293,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const allAiGenerated = jobs.length > 0 && jobs.every(job => job.source && job.source.includes('AI-Generated'));
         const someAiGenerated = jobs.some(job => job.source && job.source.includes('AI-Generated'));
         
+        // Create a job search record in recommendations if authenticated
+        if (req.user && req.user.id) {
+          try {
+            // Create a job search recommendation if we don't already have one
+            const existingRecommendation = await storage.getRecommendationByTitle("Job Search");
+            let recommendationId;
+            
+            if (!existingRecommendation) {
+              // Create the job search recommendation
+              const newRecommendation = await storage.createRecommendation({
+                title: "Job Search",
+                description: "Completed a job search to find matching positions",
+                category: "skills",
+                priority: "high"
+              });
+              recommendationId = newRecommendation.id;
+            } else {
+              recommendationId = existingRecommendation.id;
+            }
+            
+            // Check if the user already has this recommendation
+            const userRecs = await storage.getUserRecommendationsByUserId(req.user.id);
+            const hasJobSearchRec = userRecs.some(rec => rec.recommendationId === recommendationId);
+            
+            if (!hasJobSearchRec) {
+              // Create a new user recommendation entry
+              await storage.createUserRecommendation({
+                userId: req.user.id,
+                recommendationId: recommendationId,
+                isCompleted: true
+              });
+              
+              // Import and update career readiness score
+              const { updateCareerReadinessScore } = await import("./profileService");
+              await updateCareerReadinessScore(req.user.id);
+            }
+          } catch (error) {
+            console.error("Error saving job search recommendation:", error);
+            // Continue execution even if recommendation saving fails
+          }
+        }
+        
         // Return scraped job results with appropriate source flag
         res.json({ 
           jobs,
@@ -1314,6 +1356,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
           workStyle, 
           jobSize
         });
+        
+        // Create a job search record in recommendations if authenticated
+        if (req.user && req.user.id) {
+          try {
+            // Create a job search recommendation if we don't already have one
+            const existingRecommendation = await storage.getRecommendationByTitle("Job Search");
+            let recommendationId;
+            
+            if (!existingRecommendation) {
+              // Create the job search recommendation
+              const newRecommendation = await storage.createRecommendation({
+                title: "Job Search",
+                description: "Completed a job search to find matching positions",
+                category: "skills",
+                priority: "high"
+              });
+              recommendationId = newRecommendation.id;
+            } else {
+              recommendationId = existingRecommendation.id;
+            }
+            
+            // Check if the user already has this recommendation
+            const userRecs = await storage.getUserRecommendationsByUserId(req.user.id);
+            const hasJobSearchRec = userRecs.some(rec => rec.recommendationId === recommendationId);
+            
+            if (!hasJobSearchRec) {
+              // Create a new user recommendation entry
+              await storage.createUserRecommendation({
+                userId: req.user.id,
+                recommendationId: recommendationId,
+                isCompleted: true
+              });
+              
+              // Import and update career readiness score
+              const { updateCareerReadinessScore } = await import("./profileService");
+              await updateCareerReadinessScore(req.user.id);
+            }
+          } catch (error) {
+            console.error("Error saving job search recommendation:", error);
+            // Continue execution even if recommendation saving fails
+          }
+        }
         
         // Return fallback job results with a flag indicating they're generated
         res.json({ 
