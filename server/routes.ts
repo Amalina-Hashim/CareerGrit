@@ -5,6 +5,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from 'url';
 import express from "express";
+import { generateMeetingLink, isMeetingAccessible } from "./meetingService";
 
 // Get the directory path for the current module
 const __filename = fileURLToPath(import.meta.url);
