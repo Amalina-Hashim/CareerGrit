@@ -215,8 +215,25 @@ export async function addSampleEvents(): Promise<void> {
       }
     ];
     
+    // Insert sample events one by one
     for (const eventData of sampleEvents) {
-      await db.insert(events).values(eventData);
+      await db.insert(events).values({
+        title: eventData.title,
+        description: eventData.description,
+        organizer: eventData.organizer,
+        eventType: eventData.eventType as any,
+        format: eventData.format as any,
+        startTime: eventData.startTime,
+        endTime: eventData.endTime,
+        location: eventData.location || null,
+        meetingUrl: eventData.meetingUrl || null,
+        maxAttendees: eventData.maxAttendees,
+        tags: eventData.tags,
+        skillsAddressed: eventData.skillsAddressed,
+        speakerNames: eventData.speakerNames,
+        speakerBios: eventData.speakerBios,
+        isEnabled: true
+      });
     }
     
     console.log("Sample events created successfully");

@@ -122,6 +122,18 @@ export default function Sidebar({ isMobile, onNavItemClick }: SidebarProps) {
                 </div>
               </Link>
             </li>
+
+            <li>
+              <Link href="/events">
+                <div 
+                  onClick={handleNavClick}
+                  className={`flex items-center p-2 rounded-lg hover:bg-[#F4F4F4] ${isActive("/events") ? "bg-[#F4F4F4] text-[#4A90E2]" : "text-[#4A4A4A]"}`}
+                >
+                  <Calendar className="w-5 h-5 mr-2 text-[#4A90E2]" />
+                  <span>Events</span>
+                </div>
+              </Link>
+            </li>
             
             <li>
               <p className="text-xs uppercase font-medium text-gray-500 mt-4 mb-2">AI Tools</p>
