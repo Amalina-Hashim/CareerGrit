@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Event, EventRegistration, insertEventRegistrationSchema } from "@shared/schema";
+import { Event, EventRegistration } from "@shared/schema";
 import { Loader2, Calendar, Clock, Users, MapPin, ArrowLeft, Video, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,21 +13,48 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card";
-import { format, isAfter, isBefore, addMinutes, subMinutes } from "date-fns";
+import { format, isAfter, isBefore, subMinutes } from "date-fns";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import JitsiMeetRoom from "@/components/events/JitsiMeetRoom";
 
 export default function EventDetailPage() {
+  // All hooks at the top in the same order for every render
   const [, setLocation] = useLocation();
   const [, params] = useRoute("/events/:id");
   const { toast } = useToast();
   const { user } = useAuth();
-  const eventId = params?.id ? parseInt(params.id) : 0;
   const [showVirtualRoom, setShowVirtualRoom] = useState(false);
-
-  // Fetch event details
+  
+  // Derived values that don't need to trigger re-renders
+  const eventId = params?.id ? parseInt(params.id) : 0;
+  
+  // Event handler functions
+  const handleJoinEvent = () => {
+    setShowVirtualRoom(true);
+    toast({
+      title: "Joining virtual event",
+      description: "You're now joining the virtual event room.",
+    });
+  };
+  
+  const handleLeaveEvent = () => {
+    setShowVirtualRoom(false);
+    toast({
+      title: "Left virtual event",
+      description: "You've left the virtual event room.",
+    });
+  };
+  
+  // Cleanup effect
+  useEffect(() => {
+    return () => {
+      setShowVirtualRoom(false);
+    };
+  }, []);
+  
+  // Query for event details
   const { 
     data: event,
     isLoading: isLoadingEvent,
@@ -36,8 +63,8 @@ export default function EventDetailPage() {
     queryKey: [`/api/events/${eventId}`],
     enabled: !!eventId,
   });
-
-  // Fetch user registration for this event
+  
+  // Query for event registrations
   const { 
     data: userRegistrations,
     isLoading: isLoadingRegistration,
@@ -45,20 +72,14 @@ export default function EventDetailPage() {
     queryKey: [`/api/users/${user?.id}/event-registrations`],
     enabled: !!user?.id,
   });
-
-  const isRegistered = userRegistrations?.some(
-    reg => reg.eventId === eventId && reg.status !== "canceled"
-  );
   
-  const registration = userRegistrations?.find(
-    reg => reg.eventId === eventId && reg.status !== "canceled"
-  );
-
-  // Register for event mutation
+  // Register mutation
   const registerMutation = useMutation({
     mutationFn: async () => {
+      if (!user) throw new Error("You must be logged in to register");
+      
       const data = {
-        userId: user!.id,
+        userId: user.id,
         eventId: eventId,
         status: "registered",
         registeredAt: new Date(),
@@ -87,10 +108,14 @@ export default function EventDetailPage() {
       });
     },
   });
-
+  
   // Cancel registration mutation
   const cancelRegistrationMutation = useMutation({
     mutationFn: async () => {
+      const registration = userRegistrations?.find(
+        reg => reg.eventId === eventId && reg.status !== "canceled"
+      );
+      
       if (!registration) throw new Error("No registration found");
       
       return await apiRequest({
@@ -115,10 +140,12 @@ export default function EventDetailPage() {
       });
     },
   });
-
+  
+  // Helper derived values
   const isLoading = isLoadingEvent || isLoadingRegistration;
   const isPending = registerMutation.isPending || cancelRegistrationMutation.isPending;
-
+  
+  // Loading state
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -126,7 +153,8 @@ export default function EventDetailPage() {
       </div>
     );
   }
-
+  
+  // Error state
   if (eventError || !event) {
     return (
       <div className="container py-10">
@@ -142,16 +170,19 @@ export default function EventDetailPage() {
       </div>
     );
   }
-
-  // Format event type for display
-  const formatEventType = (eventType: string) => {
-    return eventType
+  
+  // More helper derived values (after we know event exists)
+  const isRegistered = userRegistrations?.some(
+    reg => reg.eventId === eventId && reg.status !== "canceled"
+  );
+  
+  const formatEventType = (type: string) => {
+    return type
       .split("_")
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   };
-
-  // Format event dates and times
+  
   const eventDate = format(new Date(event.startTime), "MMMM d, yyyy");
   const startTime = format(new Date(event.startTime), "h:mm a");
   const endTime = format(new Date(event.endTime), "h:mm a");
@@ -160,43 +191,15 @@ export default function EventDetailPage() {
   const eventEndDate = new Date(event.endTime);
   const now = new Date();
   
-  // Check if the event is happening now (started but hasn't ended yet)
   const isEventActive = isAfter(now, subMinutes(eventStartDate, 15)) && isBefore(now, eventEndDate);
-  
-  // Check if the event has already started
   const isEventPast = isAfter(now, eventStartDate);
-  
-  // Check if this is a virtual event that can be joined
   const isVirtualEvent = event.format === 'virtual';
-  // For testing purposes, let's always enable the join button for virtual events that are active
-  // const canJoinVirtualEvent = isVirtualEvent && isRegistered && isEventActive;
+  
+  // For testing purposes, we've disabled the registration check
   const canJoinVirtualEvent = isVirtualEvent && isEventActive;
+  // In production, this would be: const canJoinVirtualEvent = isVirtualEvent && isRegistered && isEventActive;
   
-  // Close virtual room when the component unmounts or when manually closed
-  useEffect(() => {
-    return () => {
-      setShowVirtualRoom(false);
-    };
-  }, []);
-  
-  // Handle joining the virtual event
-  const handleJoinEvent = () => {
-    setShowVirtualRoom(true);
-    toast({
-      title: "Joining virtual event",
-      description: "You're now joining the virtual event room.",
-    });
-  };
-  
-  // Handle leaving the virtual event
-  const handleLeaveEvent = () => {
-    setShowVirtualRoom(false);
-    toast({
-      title: "Left virtual event",
-      description: "You've left the virtual event room.",
-    });
-  };
-
+  // Main render
   return (
     <div className="container py-8">
       <Button
@@ -252,8 +255,6 @@ export default function EventDetailPage() {
                 <p>{event.description}</p>
               </div>
 
-              {/* Agenda is not part of our standard schema, so we'll hide this section */}
-
               {event.speakerNames && event.speakerNames.length > 0 && (
                 <div>
                   <h3 className="text-lg font-semibold mb-2">Speakers</h3>
@@ -271,8 +272,6 @@ export default function EventDetailPage() {
                   </div>
                 </div>
               )}
-
-              {/* Requirements is not part of our standard schema */}
             </CardContent>
           </Card>
         </div>
