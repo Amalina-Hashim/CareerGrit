@@ -70,7 +70,7 @@ export default function EventDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["/api/users", user?.id, "event-registrations"],
+        queryKey: [`/api/users/${user?.id}/event-registrations`],
       });
       toast({
         title: "Success!",
@@ -98,7 +98,7 @@ export default function EventDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["/api/users", user?.id, "event-registrations"],
+        queryKey: [`/api/users/${user?.id}/event-registrations`],
       });
       toast({
         title: "Registration cancelled",
