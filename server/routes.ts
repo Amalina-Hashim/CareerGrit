@@ -710,14 +710,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/appointments", authenticate, validateRequest(insertAppointmentSchema), async (req: AuthenticatedRequest, res) => {
+  app.post("/api/appointments", authenticate, validateRequest(insertAppointmentSchema), async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       // Generate a Jitsi meeting link for this appointment
-      const meetingType = req.body.meetingType || 'career_consultation';
+      const meetingType = authReq.body.meetingType || 'career_consultation';
       
       // First create the appointment to get the ID
       const appointment = await storage.createAppointment({
-        ...req.body,
+        ...authReq.body,
         // Include an empty meeting link initially
         meetingLink: ''
       });
@@ -737,9 +740,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/appointments/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.put("/api/appointments/:id", authenticate, async (req, res) => {
     try {
-      const appointmentId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const appointmentId = parseInt(authReq.params.id);
       const appointment = await storage.getAppointment(appointmentId);
 
       if (!appointment) {
@@ -747,7 +752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("Updating appointment:", appointmentId);
-      console.log("Update data:", req.body);
+      console.log("Update data:", authReq.body);
       
       // Ensure only valid fields are passed to the database
       const validFields = [
@@ -757,10 +762,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Simply filter the valid fields without parsing dates here
       // Let the storage layer handle proper date conversion
-      const cleanedData = Object.keys(req.body)
+      const cleanedData = Object.keys(authReq.body)
         .filter(key => validFields.includes(key))
         .reduce<Record<string, any>>((obj, key) => {
-          obj[key] = req.body[key];
+          obj[key] = authReq.body[key];
           return obj;
         }, {});
       
@@ -782,9 +787,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/appointments/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.delete("/api/appointments/:id", authenticate, async (req, res) => {
     try {
-      const appointmentId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const appointmentId = parseInt(authReq.params.id);
       const appointment = await storage.getAppointment(appointmentId);
 
       if (!appointment) {
@@ -804,9 +811,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Check if a meeting is currently accessible
-  app.get("/api/appointments/:id/meeting-status", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/appointments/:id/meeting-status", authenticate, async (req, res) => {
     try {
-      const appointmentId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const appointmentId = parseInt(authReq.params.id);
       const appointment = await storage.getAppointment(appointmentId);
 
       if (!appointment) {
@@ -814,11 +823,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check if the user has access to this appointment
-      if (req.user?.role === "user" && req.user.id !== appointment.userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== appointment.userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      if (req.user?.role === "coach" && req.user.id !== appointment.coachId) {
+      if (authReq.user?.role === "coach" && authReq.user.id !== appointment.coachId) {
         return res.status(403).json({ message: "Forbidden" });
       }
       
@@ -842,12 +851,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Profile Assessment and Scheduling Routes
-  app.get("/api/users/:userId/profile", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/profile", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only access their own profile, coaches and admins can access any user's profile
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -865,12 +876,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/users/:userId/profile", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/users/:userId/profile", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only submit their own profile, admins can submit for any user
-      if (req.user?.role !== "admin" && req.user?.id !== userId) {
+      if (authReq.user?.role !== "admin" && authReq.user?.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -878,7 +891,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Validate assessment data
       const validatedData = profileAssessmentSchema.parse({
-        ...req.body,
+        ...authReq.body,
         userId: userId
       });
       
@@ -903,12 +916,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/profile-completion/:userId", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/profile-completion/:userId", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only check their own profile completion, coaches and admins can check any user
-      if (req.user?.role === "user" && req.user?.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user?.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -923,9 +938,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Advanced Scheduling Routes
-  app.get("/api/coaches/available-slots", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/coaches/available-slots", authenticate, async (req, res) => {
     try {
-      const date = req.query.date as string;
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const date = authReq.query.date as string;
       
       if (!date || !date.match(/^\d{4}-\d{2}-\d{2}$/)) {
         return res.status(400).json({ message: "Invalid date format. Use YYYY-MM-DD" });
@@ -942,9 +959,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // New endpoint for available time slots only (for round-robin scheduling)
-  app.get("/api/available-time-slots", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/available-time-slots", authenticate, async (req, res) => {
     try {
-      const date = req.query.date as string;
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const date = authReq.query.date as string;
       
       if (!date || !date.match(/^\d{4}-\d{2}-\d{2}$/)) {
         return res.status(400).json({ message: "Invalid date format. Use YYYY-MM-DD" });
@@ -953,8 +972,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get client timezone information 
       // getTimezoneOffset returns minutes WEST of UTC (opposite of what you might expect)
       // So if client is UTC+8, this will be -480 minutes
-      const clientTzOffset = req.query.tzOffset ? parseInt(req.query.tzOffset as string) : 0;
-      const clientHour = req.query.clientHour ? parseInt(req.query.clientHour as string) : new Date().getHours();
+      const clientTzOffset = authReq.query.tzOffset ? parseInt(authReq.query.tzOffset as string) : 0;
+      const clientHour = authReq.query.clientHour ? parseInt(authReq.query.clientHour as string) : new Date().getHours();
       
       const { getAvailableTimeSlotsForDate } = await import("./schedulerService");
       const availableSlots = await getAvailableTimeSlotsForDate(date);
@@ -1030,12 +1049,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/coaches/:coachId/availability", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/coaches/:coachId/availability", authenticate, async (req, res) => {
     try {
-      const coachId = parseInt(req.params.coachId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const coachId = parseInt(authReq.params.coachId);
       
       // Only coaches can update their own availability, admins can update any coach
-      if (req.user?.role === "coach" && req.user?.id !== coachId) {
+      if (authReq.user?.role === "coach" && authReq.user?.id !== coachId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -1043,7 +1064,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { updateCoachAvailability } = await import("./schedulerService");
       
       // Validate availability data
-      const validatedData = updateCoachAvailabilitySchema.parse(req.body);
+      const validatedData = updateCoachAvailabilitySchema.parse(authReq.body);
       
       const result = await updateCoachAvailability(
         coachId,
