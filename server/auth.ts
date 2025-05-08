@@ -11,9 +11,23 @@ import { pgPool } from "./db";
 import bcrypt from "bcrypt";
 
 // Declare the user object for express session
+import { User as SchemaUser } from "@shared/schema";
+
+// Define the Express namespace without circular reference
 declare global {
   namespace Express {
-    interface User extends User {}
+    // Define a new interface for User in Express context
+    interface User {
+      id: number;
+      role: string;
+      email: string;
+      password: string;
+      firstName: string;
+      lastName: string;
+      careerReadinessScore: number | null;
+      createdAt: Date | null;
+      [key: string]: any; // Allow for additional properties
+    }
   }
 }
 
@@ -101,7 +115,7 @@ export function setupAuth(app: Express) {
   );
 
   // Serialize user to session
-  passport.serializeUser((user: User, done) => {
+  passport.serializeUser((user: any, done) => {
     done(null, user.id);
   });
 
@@ -150,14 +164,14 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/auth/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
+    passport.authenticate("local", (err: any, user: any, info: any) => {
       if (err) {
         return next(err);
       }
       if (!user) {
         return res.status(401).json({ message: info.message || "Authentication failed" });
       }
-      req.login(user, (err) => {
+      req.login(user, (err: any) => {
         if (err) {
           return next(err);
         }

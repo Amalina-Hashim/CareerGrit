@@ -34,11 +34,18 @@ import { fromZodError } from "zod-validation-error";
 
 // Types for authenticated requests
 // This type extends Express.Request to include the user property with expected properties
+// Define a more specific type that's compatible with our auth functions
 interface AuthenticatedRequest extends Request {
   user?: {
     id: number;
     role: string;
-    [key: string]: any; // Allow for additional properties that might be present
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    careerReadinessScore: number | null;
+    createdAt: Date | null;
+    [key: string]: any; // Allow for additional properties
   };
 }
 
@@ -1742,15 +1749,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Generate interview questions based on job title, industry, experience, and interview type
-  app.post("/api/tools/generate-interview-questions", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/generate-interview-questions", authenticate, async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       const { generateInterviewQuestions, interviewQuestionGenerationSchema } = await import("./interviewUtils");
       
-      console.log("Received question generation request:", JSON.stringify(req.body));
+      console.log("Received question generation request:", JSON.stringify(authReq.body));
       
       // Validate the request data
       try {
-        interviewQuestionGenerationSchema.parse(req.body);
+        interviewQuestionGenerationSchema.parse(authReq.body);
         console.log("Request validation successful");
       } catch (err) {
         console.error("Validation error:", err);
@@ -1763,7 +1773,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Generate personalized interview questions
-      const questions = await generateInterviewQuestions(req.body);
+      const questions = await generateInterviewQuestions(authReq.body);
       
       // Return the generated questions
       res.status(200).json({ questions });
@@ -1887,12 +1897,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/users/:userId/event-registrations", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/event-registrations", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only access their own registrations, coaches and admins can access any user's registrations
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -1904,12 +1917,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/event-registrations", authenticate, validateRequest(insertEventRegistrationSchema), async (req: AuthenticatedRequest, res) => {
+  app.post("/api/event-registrations", authenticate, validateRequest(insertEventRegistrationSchema), async (req, res) => {
     try {
-      const { userId, eventId } = req.body;
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const { userId, eventId } = authReq.body;
       
       // Users can only register themselves, admins/coaches can register other users
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -1937,7 +1953,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create registration with default status = 'registered'
       const registration = await storage.createEventRegistration({
-        ...req.body,
+        ...authReq.body,
         status: 'registered',
         registeredAt: new Date()
       });
@@ -1949,9 +1965,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/event-registrations/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.delete("/api/event-registrations/:id", authenticate, async (req, res) => {
     try {
-      const registrationId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const registrationId = parseInt(authReq.params.id);
       
       // Find the registration first to check permissions
       const registration = await storage.getEventRegistrationById(registrationId);
@@ -1961,7 +1980,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Users can only cancel their own registrations, admins can cancel any registration
-      if (req.user?.role === "user" && registration.userId !== req.user.id) {
+      if (authReq.user?.role === "user" && registration.userId !== authReq.user.id) {
         return res.status(403).json({ message: "Forbidden" });
       }
       
