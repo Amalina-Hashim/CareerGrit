@@ -920,38 +920,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!date || !date.match(/^\d{4}-\d{2}-\d{2}$/)) {
         return res.status(400).json({ message: "Invalid date format. Use YYYY-MM-DD" });
       }
-
+      
+      // Get client timezone information
+      const clientTzOffset = req.query.tzOffset ? parseInt(req.query.tzOffset as string) : 0;
+      const clientHour = req.query.clientHour ? parseInt(req.query.clientHour as string) : new Date().getHours();
+      
       const { getAvailableTimeSlotsForDate } = await import("./schedulerService");
       const availableSlots = await getAvailableTimeSlotsForDate(date);
       
       // Extract all unique time slots across all coaches
       const allTimeSlots = new Set<string>();
       
-      // Get current date and time (ensure we use server time, not UTC)
+      // Get current date and time in server timezone
       const serverNow = new Date();
-      // Get current date in YYYY-MM-DD format using local time
-      const todayDateString = new Date().toLocaleDateString('en-CA'); // en-CA gives YYYY-MM-DD format
-      const isToday = date === todayDateString;
+      // Get client's current time by adjusting for timezone difference
+      const clientNow = new Date();
+      // Adjust for timezone difference (getTimezoneOffset returns minutes behind UTC, while clientTzOffset is minutes behind UTC)
+      const offsetDiff = clientTzOffset - serverNow.getTimezoneOffset();
+      clientNow.setMinutes(clientNow.getMinutes() + offsetDiff);
       
-      // For debugging - log both the date formats to see what's happening
-      console.log(`Request date: ${date}, Today date string: ${todayDateString}`);
-      console.log(`Server time: ${serverNow.toISOString()}, Server hour: ${serverNow.getHours()}`);
+      // Check if the requested date is today for the client
+      const clientToday = new Date(clientNow);
+      clientToday.setHours(0, 0, 0, 0);
+      const requestDate = new Date(date + 'T00:00:00');
+      const isClientToday = clientToday.toISOString().split('T')[0] === date;
+      
+      // For debugging - log all timezone information
+      console.log(`Request date: ${date}`);
+      console.log(`Server time: ${serverNow.toISOString()}, server hour: ${serverNow.getHours()}`);
+      console.log(`Client timezone offset: ${clientTzOffset} minutes, client hour: ${clientHour}`);
+      console.log(`Calculated client time: ${clientNow.toISOString()}, hour: ${clientNow.getHours()}`);
+      console.log(`Is client's today: ${isClientToday}`);
       
       availableSlots.availableCoaches.forEach(coach => {
         coach.timeSlots.forEach(slot => {
           // Use start time as the key
           const startTime = new Date(slot.startTime);
-          const startHour = parseInt(startTime.toISOString().substring(11, 13)); // Extract hour
           
-          // For debugging log some sample time slots
-          if (isToday) {
-            console.log(`Checking slot time: ${startTime.toISOString()}, hour: ${startHour}, current hour: ${serverNow.getHours()}`);
-          }
-          
-          // Skip time slots in the past for today
-          // Compare hours directly to avoid timezone issues
-          if (isToday && startHour <= serverNow.getHours()) {
-            return; // Skip this time slot
+          // For time slot filtering, we need to account for client's timezone
+          if (isClientToday) {
+            // Convert the slot's start time to client's timezone
+            const slotTimeInClientTz = new Date(startTime);
+            slotTimeInClientTz.setMinutes(slotTimeInClientTz.getMinutes() + offsetDiff);
+            
+            // For debugging
+            console.log(`Checking slot: server time=${startTime.toISOString()}, client time=${slotTimeInClientTz.toISOString()}`);
+            
+            // Skip time slots in the past for client's today
+            if (slotTimeInClientTz <= clientNow) {
+              console.log(`Skipping past slot: ${slotTimeInClientTz.toISOString()} <= ${clientNow.toISOString()}`);
+              return; // Skip this time slot
+            }
           }
           
           const timeString = startTime.toISOString().substring(11, 16); // HH:MM format
@@ -963,11 +982,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const timeSlots = Array.from(allTimeSlots).sort();
       
       // For debug purposes, log the current time and available slots
-      console.log(`Current time: ${serverNow.toISOString()}, Found ${timeSlots.length} available slots for ${date}`);
+      console.log(`Client time: ${clientNow.toISOString()}, Found ${timeSlots.length} available slots for ${date}`);
       
       res.json({
         date,
-        timeSlots
+        timeSlots,
+        clientTime: clientNow.toISOString(), // Return client time for debugging
+        serverTime: serverNow.toISOString()  // Return server time for debugging
       });
     } catch (error) {
       console.error("Error fetching available time slots:", error);

@@ -170,12 +170,21 @@ export default function CoachScheduler() {
       if (!selectedDate) return { date: "", timeSlots: [] };
       
       const dateString = selectedDate.toISOString().split("T")[0];
-      console.log("Fetching available time slots for date:", dateString);
+      
+      // Get local timezone offset in minutes
+      const timezoneOffsetMinutes = new Date().getTimezoneOffset();
+      
+      // Get current client-side hour in 24-hour format
+      const currentClientHour = new Date().getHours();
+      
+      console.log("Fetching available time slots for date:", dateString, 
+                  "Local timezone offset (minutes):", timezoneOffsetMinutes,
+                  "Current local hour:", currentClientHour);
       
       try {
         return await apiRequest({
           method: "GET",
-          url: `/api/available-time-slots?date=${dateString}`
+          url: `/api/available-time-slots?date=${dateString}&tzOffset=${timezoneOffsetMinutes}&clientHour=${currentClientHour}`
         });
       } catch (error) {
         console.error("Error fetching available time slots:", error);
