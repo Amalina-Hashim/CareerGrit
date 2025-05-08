@@ -1809,6 +1809,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Event routes
   app.get("/api/events", async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       const events = await storage.getEvents();
       res.json(events);
     } catch (error) {
@@ -1819,6 +1822,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/events/upcoming", async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       const upcomingEvents = await storage.getUpcomingEvents();
       res.json(upcomingEvents);
     } catch (error) {
@@ -1829,7 +1835,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/events/:id", async (req, res) => {
     try {
-      const eventId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const eventId = parseInt(authReq.params.id);
       const event = await storage.getEvent(eventId);
 
       if (!event) {
@@ -1845,7 +1854,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/events", authenticate, authorize(["admin"]), validateRequest(insertEventSchema), async (req, res) => {
     try {
-      const event = await storage.createEvent(req.body);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const event = await storage.createEvent(authReq.body);
       res.status(201).json(event);
     } catch (error) {
       console.error("Error creating event:", error);
@@ -1855,8 +1867,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/events/:id", authenticate, authorize(["admin"]), async (req, res) => {
     try {
-      const eventId = parseInt(req.params.id);
-      const event = await storage.updateEvent(eventId, req.body);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const eventId = parseInt(authReq.params.id);
+      const event = await storage.updateEvent(eventId, authReq.body);
 
       if (!event) {
         return res.status(404).json({ message: "Event not found" });
@@ -1871,7 +1886,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/events/:id", authenticate, authorize(["admin"]), async (req, res) => {
     try {
-      const eventId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const eventId = parseInt(authReq.params.id);
       const success = await storage.deleteEvent(eventId);
 
       if (!success) {
@@ -1888,7 +1906,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Event Registration routes
   app.get("/api/events/:eventId/registrations", authenticate, authorize(["admin", "coach"]), async (req, res) => {
     try {
-      const eventId = parseInt(req.params.eventId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const eventId = parseInt(authReq.params.eventId);
       const registrations = await storage.getEventRegistrations(eventId);
       res.json(registrations);
     } catch (error) {
