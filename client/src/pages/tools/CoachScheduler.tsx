@@ -770,7 +770,7 @@ export default function CoachScheduler() {
               <div className="flex flex-wrap gap-4 justify-center">
                 <Button 
                   variant="outline" 
-                  onClick={() => handleCancelAppointment(confirmationDetails.appointmentId)}
+                  onClick={() => confirmationDetails.appointmentId && handleCancelAppointment(confirmationDetails.appointmentId)}
                 >
                   Cancel Appointment
                 </Button>

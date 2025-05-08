@@ -37,6 +37,7 @@ interface AuthenticatedRequest extends Request {
   user?: {
     id: number;
     role: string;
+    [key: string]: any; // Allow for additional properties that might be present
   };
 }
 
@@ -58,20 +59,9 @@ const validateRequest = (schema: any) => {
 };
 
 // Session-based Authentication middleware
-const authenticate = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  if (!req.isAuthenticated()) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
-  
-  const user = req.user as any;
-  
-  req.user = {
-    id: user.id,
-    role: user.role
-  };
-  
-  next();
-};
+// Instead of our own authenticate function, use the isAuthenticated function from auth.ts
+// This will provide better type compatibility across the application
+const authenticate = isAuthenticated;
 
 // Role-based authorization middleware
 const authorize = (roles: string[]) => {
