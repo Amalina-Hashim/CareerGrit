@@ -1091,18 +1091,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/schedule/appointment", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/schedule/appointment", authenticate, async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       // Validate scheduling data
       const { scheduleAppointmentSchema, scheduleAppointment } = await import("./schedulerService");
       
       const validatedData = scheduleAppointmentSchema.parse({
-        ...req.body,
-        userId: req.user?.id || req.body.userId
+        ...authReq.body,
+        userId: authReq.user?.id || authReq.body.userId
       });
       
       // Only admins and coaches can schedule for other users
-      if (req.user?.role === "user" && validatedData.userId !== req.user.id) {
+      if (authReq.user?.role === "user" && validatedData.userId !== authReq.user.id) {
         return res.status(403).json({ message: "Forbidden" });
       }
       
@@ -1144,13 +1147,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Analyze mock interview with AI
-  app.post("/api/tools/analyze-interview", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/analyze-interview", authenticate, async (req, res) => {
     try {
-      if (!req.user) {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      if (!authReq.user) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
-      const { jobTitle, industry, interviewType, questions, responses, responseCount, experience } = req.body;
+      const { jobTitle, industry, interviewType, questions, responses, responseCount, experience } = authReq.body;
       
       // Use OpenAI to generate feedback
       const { generateInterviewFeedback } = await import("./openai");
@@ -1196,9 +1202,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Analyze a single interview response
-  app.post("/api/tools/analyze-response", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/analyze-response", authenticate, async (req, res) => {
     try {
-      if (!req.user) {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      if (!authReq.user) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
@@ -1210,7 +1219,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const { transcript, question, jobRole, industry, experience } = req.body;
+      const { transcript, question, jobRole, industry, experience } = authReq.body;
       
       if (!transcript || !question || !jobRole) {
         return res.status(400).json({ 
@@ -1251,9 +1260,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Save mock interview results
-  app.post("/api/tools/save-interview", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/save-interview", authenticate, async (req, res) => {
     try {
-      if (!req.user) {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      if (!authReq.user) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
@@ -1269,10 +1281,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         strengths,
         areasForImprovement,
         tips
-      } = req.body;
+      } = authReq.body;
       
       const interviewData = {
-        userId: req.user.id,
+        userId: authReq.user.id,
         jobTitle,
         industry: industry || "",
         interviewType,
@@ -1292,7 +1304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { updateCareerReadinessScore } = await import("./profileService");
       
       // Update user's career readiness score using our centralized function
-      await updateCareerReadinessScore(req.user.id);
+      await updateCareerReadinessScore(authReq.user.id);
       
       // Check for "Interview Master" achievement
       const interviewMasterAchievement = await storage.getAchievements()
@@ -1300,13 +1312,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
       if (interviewMasterAchievement) {
         // Check if user already has this achievement
-        const userAchievements = await storage.getUserAchievements(req.user.id);
+        const userAchievements = await storage.getUserAchievements(authReq.user.id);
         const hasAchievement = userAchievements.some(ua => ua.achievementId === interviewMasterAchievement.id);
           
         if (!hasAchievement) {
           // User doesn't have the achievement yet, award it
           await storage.createUserAchievement({
-            userId: req.user.id,
+            userId: authReq.user.id,
             achievementId: interviewMasterAchievement.id
           });
         }
@@ -1320,9 +1332,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Generate interviewer video using OpenAI's Sora
-  app.post("/api/tools/generate-interviewer-video", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/generate-interviewer-video", authenticate, async (req, res) => {
     try {
-      if (!req.user) {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      if (!authReq.user) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
@@ -1334,7 +1349,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const { prompt, question } = req.body;
+      const { prompt, question } = authReq.body;
       
       if (!question) {
         return res.status(400).json({ error: "Question text is required" });
@@ -1373,16 +1388,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Get user's interview history
-  app.get("/api/users/:userId/interviews", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/interviews", authenticate, async (req, res) => {
     try {
-      if (!req.user) {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      if (!authReq.user) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
-      const userId = parseInt(req.params.userId);
+      const userId = parseInt(authReq.params.userId);
       
       // Only allow users to see their own interviews, or admins to see any interviews
-      if (req.user.id !== userId && req.user.role !== "admin") {
+      if (authReq.user.id !== userId && authReq.user.role !== "admin") {
         return res.status(403).json({ error: "Forbidden" });
       }
       
@@ -1395,13 +1413,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Get specific interview by ID
-  app.get("/api/interviews/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/interviews/:id", authenticate, async (req, res) => {
     try {
-      if (!req.user) {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      if (!authReq.user) {
         return res.status(401).json({ error: "Unauthorized" });
       }
       
-      const interviewId = parseInt(req.params.id);
+      const interviewId = parseInt(authReq.params.id);
       const interview = await storage.getUserInterview(interviewId);
       
       if (!interview) {
@@ -1409,7 +1430,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Only allow users to see their own interviews, or admins/coaches to see any interviews
-      if (req.user.id !== interview.userId && req.user.role !== "admin" && req.user.role !== "coach") {
+      if (authReq.user.id !== interview.userId && authReq.user.role !== "admin" && authReq.user.role !== "coach") {
         return res.status(403).json({ error: "Forbidden" });
       }
       
@@ -1421,8 +1442,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Job recommendations endpoint
-  app.post("/api/tools/job-recommendations", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/job-recommendations", authenticate, async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       const { 
         skills, 
         jobTitle, 
@@ -1433,7 +1457,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         salary, 
         workStyle, 
         jobSize 
-      } = req.body;
+      } = authReq.body;
       
       // Use real job scraping service instead of AI-generated jobs
       const { scrapeJobListings } = await import('./jobScraperService.js');
@@ -1457,7 +1481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const someAiGenerated = jobs.some(job => job.source && job.source.includes('AI-Generated'));
         
         // Create a job search record in recommendations if authenticated
-        if (req.user && req.user.id) {
+        if (authReq.user && authReq.user.id) {
           try {
             // Create a job search recommendation if we don't already have one
             const existingRecommendation = await storage.getRecommendationByTitle("Job Search");
@@ -1477,20 +1501,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             
             // Check if the user already has this recommendation
-            const userRecs = await storage.getUserRecommendationsByUserId(req.user.id);
+            const userRecs = await storage.getUserRecommendationsByUserId(authReq.user.id);
             const hasJobSearchRec = userRecs.some(rec => rec.recommendationId === recommendationId);
             
             if (!hasJobSearchRec) {
               // Create a new user recommendation entry
               await storage.createUserRecommendation({
-                userId: req.user.id,
+                userId: authReq.user.id,
                 recommendationId: recommendationId,
                 isCompleted: true
               });
               
               // Import and update career readiness score
               const { updateCareerReadinessScore } = await import("./profileService");
-              await updateCareerReadinessScore(req.user.id);
+              await updateCareerReadinessScore(authReq.user.id);
             }
           } catch (error) {
             console.error("Error saving job search recommendation:", error);
@@ -1521,7 +1545,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         // Create a job search record in recommendations if authenticated
-        if (req.user && req.user.id) {
+        if (authReq.user && authReq.user.id) {
           try {
             // Create a job search recommendation if we don't already have one
             const existingRecommendation = await storage.getRecommendationByTitle("Job Search");
@@ -1541,20 +1565,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
             
             // Check if the user already has this recommendation
-            const userRecs = await storage.getUserRecommendationsByUserId(req.user.id);
+            const userRecs = await storage.getUserRecommendationsByUserId(authReq.user.id);
             const hasJobSearchRec = userRecs.some(rec => rec.recommendationId === recommendationId);
             
             if (!hasJobSearchRec) {
               // Create a new user recommendation entry
               await storage.createUserRecommendation({
-                userId: req.user.id,
+                userId: authReq.user.id,
                 recommendationId: recommendationId,
                 isCompleted: true
               });
               
               // Import and update career readiness score
               const { updateCareerReadinessScore } = await import("./profileService");
-              await updateCareerReadinessScore(req.user.id);
+              await updateCareerReadinessScore(authReq.user.id);
             }
           } catch (error) {
             console.error("Error saving job search recommendation:", error);
@@ -1579,12 +1603,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get the latest resume for the current user
-  app.get("/api/users/:userId/latest-resume", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/latest-resume", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const userId = parseInt(authReq.params.userId);
       
       // Check if user is authorized to access this resume
-      if (!req.user || (req.user.id !== userId && req.user.role !== 'admin' && req.user.role !== 'coach')) {
+      if (!authReq.user || (authReq.user.id !== userId && authReq.user.role !== 'admin' && authReq.user.role !== 'coach')) {
         return res.status(403).json({ message: "Forbidden" });
       }
       
@@ -1601,9 +1628,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/tools/resume-builder", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.post("/api/tools/resume-builder", authenticate, async (req, res) => {
     try {
-      const { personalInfo, summary, skills, workExperience, education, resumeType } = req.body;
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
+      const { personalInfo, summary, skills, workExperience, education, resumeType } = authReq.body;
       
       // Import the OpenAI resume generator
       const { generateResume } = await import("./openai");
@@ -1666,9 +1696,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Save the resume to the database if user is authenticated
-      if (req.user && req.user.id) {
+      if (authReq.user && authReq.user.id) {
         await storage.createUserResume({
-          userId: req.user.id,
+          userId: authReq.user.id,
           content: sections,
           suggestions: suggestions,
           status: "completed"
@@ -1678,7 +1708,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const { updateCareerReadinessScore } = await import("./profileService");
         
         // Update user's career readiness score using our centralized function
-        await updateCareerReadinessScore(req.user.id);
+        await updateCareerReadinessScore(authReq.user.id);
         
         try {
           // Check if "Resume Master" achievement exists
@@ -1687,13 +1717,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
           if (resumeMasterAchievement) {
             // Check if user already has this achievement
-            const userAchievements = await storage.getUserAchievements(req.user.id);
+            const userAchievements = await storage.getUserAchievements(authReq.user.id);
             const hasAchievement = userAchievements.some(ua => ua.achievementId === resumeMasterAchievement.id);
             
             // Award the achievement if not already earned
             if (!hasAchievement) {
               await storage.createUserAchievement({
-                userId: req.user.id,
+                userId: authReq.user.id,
                 achievementId: resumeMasterAchievement.id
               });
             }
