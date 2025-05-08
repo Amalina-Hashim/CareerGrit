@@ -201,6 +201,49 @@ export default function CoachScheduler() {
   const handleTimeSelect = (time: string) => {
     setSelectedTimeSlot(time);
   };
+  
+  const handleStartOver = () => {
+    setStep("date");
+    setSelectedDate(new Date());
+    setSelectedTimeSlot(undefined);
+    setNotes("");
+    setAppointmentType("initial_assessment");
+    setIsEditMode(false);
+    setConfirmationDetails(null);
+  };
+
+  const handleCancelAppointment = (appointmentId?: number) => {
+    if (!appointmentId || !confirm("Are you sure you want to cancel this appointment?")) {
+      return;
+    }
+    
+    apiRequest({
+      method: "DELETE",
+      url: `/api/appointments/${appointmentId}`
+    })
+      .then(() => {
+        toast({
+          title: "Appointment Cancelled",
+          description: "Your appointment has been cancelled successfully.",
+          variant: "default",
+        });
+        
+        // Invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+        
+        // Reset to the initial state
+        handleStartOver();
+      })
+      .catch(error => {
+        console.error("Error cancelling appointment:", error);
+        toast({
+          title: "Cancellation Failed",
+          description: "We couldn't cancel your appointment. Please try again.",
+          variant: "destructive",
+        });
+      });
+  };
 
   const handleGoBack = () => {
     if (step === "details") {
@@ -457,7 +500,35 @@ export default function CoachScheduler() {
                           <Button 
                             variant="destructive" 
                             size="sm"
-                            onClick={() => handleCancelAppointment(appointment.id)}
+                            onClick={() => {
+                              // Handle cancellation logic here
+                              if (confirm("Are you sure you want to cancel this appointment?")) {
+                                console.log("Cancelling appointment", appointment.id);
+                                apiRequest({
+                                  method: "DELETE",
+                                  url: `/api/appointments/${appointment.id}`
+                                })
+                                  .then(() => {
+                                    toast({
+                                      title: "Appointment Cancelled",
+                                      description: "Your appointment has been cancelled successfully.",
+                                      variant: "default",
+                                    });
+                                    
+                                    // Invalidate queries to refresh data
+                                    queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+                                    queryClient.invalidateQueries({ queryKey: ["/api/users", user?.id, "appointments"] });
+                                  })
+                                  .catch(error => {
+                                    console.error("Error cancelling appointment:", error);
+                                    toast({
+                                      title: "Cancellation Failed",
+                                      description: "We couldn't cancel your appointment. Please try again.",
+                                      variant: "destructive",
+                                    });
+                                  });
+                              }
+                            }}
                           >
                             Cancel
                           </Button>
@@ -528,7 +599,7 @@ export default function CoachScheduler() {
                       </div>
                     ) : availableTimeSlots?.timeSlots && availableTimeSlots.timeSlots.length > 0 ? (
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border rounded-md p-4 bg-white">
-                        {availableTimeSlots.timeSlots.map((timeSlot) => (
+                        {availableTimeSlots.timeSlots.map((timeSlot: string) => (
                           <Button
                             key={timeSlot}
                             variant={selectedTimeSlot === timeSlot ? "default" : "outline"}
