@@ -33,12 +33,18 @@ import { ZodError } from "zod";
 import { fromZodError } from "zod-validation-error";
 
 // Types for authenticated requests
+// This type extends Express.Request to include the user property with expected properties
 interface AuthenticatedRequest extends Request {
   user?: {
     id: number;
     role: string;
     [key: string]: any; // Allow for additional properties that might be present
   };
+}
+
+// Type assertion function to help with route handlers
+function asAuthenticatedRequest(req: Request): AuthenticatedRequest {
+  return req as AuthenticatedRequest;
 }
 
 // Middleware to validate request against zod schema
@@ -65,12 +71,15 @@ const authenticate = isAuthenticated;
 
 // Role-based authorization middleware
 const authorize = (roles: string[]) => {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    // Convert the Request to AuthenticatedRequest
+    const authReq = asAuthenticatedRequest(req);
+    
+    if (!authReq.user) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    if (!roles.includes(req.user.role)) {
+    if (!roles.includes(authReq.user.role)) {
       return res.status(403).json({ message: "Forbidden" });
     }
 
@@ -185,9 +194,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/users/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:id", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.id);
       const user = await storage.getUser(userId);
 
       if (!user) {
@@ -195,7 +206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Users can only access their own data, admins can access any user
-      if (req.user?.role !== "admin" && req.user?.id !== userId) {
+      if (authReq.user?.role !== "admin" && authReq.user?.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -205,9 +216,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/users/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.put("/api/users/:id", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.id);
       const user = await storage.getUser(userId);
 
       if (!user) {
@@ -215,11 +228,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Users can only update their own data, admins can update any user
-      if (req.user?.role !== "admin" && req.user?.id !== userId) {
+      if (authReq.user?.role !== "admin" && authReq.user?.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
-      const updatedUser = await storage.updateUser(userId, req.body);
+      const updatedUser = await storage.updateUser(userId, authReq.body);
       res.json(updatedUser);
     } catch (error) {
       res.status(500).json({ message: "Failed to update user" });
@@ -315,12 +328,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/users/:userId/assessment-results", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/assessment-results", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only access their own results, coaches and admins can access any user's results
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 

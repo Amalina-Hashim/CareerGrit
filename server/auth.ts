@@ -188,6 +188,16 @@ export function setupAuth(app: Express) {
 // Middleware to check if user is authenticated
 export function isAuthenticated(req: Request, res: Response, next: NextFunction) {
   if (req.isAuthenticated()) {
+    const user = req.user as User;
+    
+    // Ensure the req.user property has the id and role properties
+    // This helps with TypeScript compatibility in routes
+    (req as any).user = {
+      ...user,
+      id: user.id,
+      role: user.role || 'user'
+    };
+    
     return next();
   }
   res.status(401).json({ message: "Unauthorized" });
@@ -201,6 +211,14 @@ export function authorize(roles: string[]) {
     }
 
     const user = req.user as User;
+    
+    // Ensure the user object has the expected format, similar to isAuthenticated
+    (req as any).user = {
+      ...user,
+      id: user.id,
+      role: user.role || 'user'
+    };
+    
     if (roles.includes(user.role)) {
       return next();
     }
