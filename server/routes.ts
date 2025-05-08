@@ -346,14 +346,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/assessment-results", authenticate, validateRequest(insertAssessmentResultSchema), async (req: AuthenticatedRequest, res) => {
+  app.post("/api/assessment-results", authenticate, validateRequest(insertAssessmentResultSchema), async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       // Get the user ID from the authenticated user or from the request body
-      const userId = req.user?.id || req.body.userId;
+      const userId = authReq.user?.id || authReq.body.userId;
       
       // Create the assessment result
       const result = await storage.createAssessmentResult({
-        ...req.body,
+        ...authReq.body,
         userId
       });
       
@@ -374,9 +377,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/assessment-results/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.put("/api/assessment-results/:id", authenticate, async (req, res) => {
     try {
-      const resultId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const resultId = parseInt(authReq.params.id);
       const result = await storage.getAssessmentResult(resultId);
 
       if (!result) {
@@ -384,14 +389,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Users can only update their own results, admins can update any result
-      if (req.user?.role === "user" && result.userId !== req.user.id) {
+      if (authReq.user?.role === "user" && result.userId !== authReq.user.id) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
-      const updatedResult = await storage.updateAssessmentResult(resultId, req.body);
+      const updatedResult = await storage.updateAssessmentResult(resultId, authReq.body);
       
       // Check if the assessment is being marked as completed
-      if (req.body.status === 'completed' && result.status !== 'completed') {
+      if (authReq.body.status === 'completed' && result.status !== 'completed') {
         // Update the career readiness score
         const { updateCareerReadinessScore } = await import("./profileService");
         await updateCareerReadinessScore(result.userId);
@@ -455,12 +460,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User Recommendations routes
-  app.get("/api/users/:userId/recommendations", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/recommendations", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only access their own recommendations, coaches and admins can access any user's recommendations
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -471,25 +478,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/user-recommendations", authenticate, validateRequest(insertUserRecommendationSchema), async (req: AuthenticatedRequest, res) => {
+  app.post("/api/user-recommendations", authenticate, validateRequest(insertUserRecommendationSchema), async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       // Only admins and coaches can create recommendations for other users
-      if (req.user?.role === "user" && req.body.userId !== req.user.id) {
+      if (authReq.user?.role === "user" && authReq.body.userId !== authReq.user.id) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
-      const userRecommendation = await storage.createUserRecommendation(req.body);
+      const userRecommendation = await storage.createUserRecommendation(authReq.body);
       res.status(201).json(userRecommendation);
     } catch (error) {
       res.status(500).json({ message: "Failed to create user recommendation" });
     }
   });
 
-  app.put("/api/user-recommendations/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.put("/api/user-recommendations/:id", authenticate, async (req, res) => {
     try {
-      const userRecommendationId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userRecommendationId = parseInt(authReq.params.id);
+      
       // Implement permission checks as needed
-      const updatedUserRecommendation = await storage.updateUserRecommendation(userRecommendationId, req.body);
+      const updatedUserRecommendation = await storage.updateUserRecommendation(userRecommendationId, authReq.body);
 
       if (!updatedUserRecommendation) {
         return res.status(404).json({ message: "User recommendation not found" });
@@ -551,12 +564,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User Achievements routes
-  app.get("/api/users/:userId/achievements", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/achievements", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only access their own achievements, coaches and admins can access any user's achievements
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -601,23 +616,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/coach-profiles", authenticate, validateRequest(insertCoachProfileSchema), async (req: AuthenticatedRequest, res) => {
+  app.post("/api/coach-profiles", authenticate, validateRequest(insertCoachProfileSchema), async (req, res) => {
     try {
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      
       // Only users with coach role can create a coach profile
-      if (req.user?.role !== "coach" && req.user?.role !== "admin") {
+      if (authReq.user?.role !== "coach" && authReq.user?.role !== "admin") {
         return res.status(403).json({ message: "Forbidden" });
       }
 
-      const coachProfile = await storage.createCoachProfile(req.body);
+      const coachProfile = await storage.createCoachProfile(authReq.body);
       res.status(201).json(coachProfile);
     } catch (error) {
       res.status(500).json({ message: "Failed to create coach profile" });
     }
   });
 
-  app.put("/api/coach-profiles/:id", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.put("/api/coach-profiles/:id", authenticate, async (req, res) => {
     try {
-      const coachProfileId = parseInt(req.params.id);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const coachProfileId = parseInt(authReq.params.id);
       const coachProfile = await storage.getCoachProfile(coachProfileId);
 
       if (!coachProfile) {
@@ -625,14 +645,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Only the coach themselves or an admin can update a coach profile
-      if (req.user?.role !== "admin") {
-        const userCoachProfile = await storage.getCoachProfileByUserId(req.user?.id || 0);
+      if (authReq.user?.role !== "admin") {
+        const userCoachProfile = await storage.getCoachProfileByUserId(authReq.user?.id || 0);
         if (!userCoachProfile || userCoachProfile.id !== coachProfileId) {
           return res.status(403).json({ message: "Forbidden" });
         }
       }
 
-      const updatedCoachProfile = await storage.updateCoachProfile(coachProfileId, req.body);
+      const updatedCoachProfile = await storage.updateCoachProfile(coachProfileId, authReq.body);
       res.json(updatedCoachProfile);
     } catch (error) {
       res.status(500).json({ message: "Failed to update coach profile" });
@@ -649,12 +669,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/users/:userId/appointments", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/users/:userId/appointments", authenticate, async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const userId = parseInt(authReq.params.userId);
       
       // Users can only access their own appointments, coaches and admins can access any user's appointments
-      if (req.user?.role === "user" && req.user.id !== userId) {
+      if (authReq.user?.role === "user" && authReq.user.id !== userId) {
         return res.status(403).json({ message: "Forbidden" });
       }
 
@@ -665,17 +687,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/coaches/:coachId/appointments", authenticate, async (req: AuthenticatedRequest, res) => {
+  app.get("/api/coaches/:coachId/appointments", authenticate, async (req, res) => {
     try {
-      const coachId = parseInt(req.params.coachId);
+      // Use our helper function to convert the request to AuthenticatedRequest
+      const authReq = asAuthenticatedRequest(req);
+      const coachId = parseInt(authReq.params.coachId);
       
       // Coaches can only access their own appointments, admins can access any coach's appointments
-      if (req.user?.role === "coach") {
-        const userCoachProfile = await storage.getCoachProfileByUserId(req.user.id);
+      if (authReq.user?.role === "coach") {
+        const userCoachProfile = await storage.getCoachProfileByUserId(authReq.user.id);
         if (!userCoachProfile || userCoachProfile.id !== coachId) {
           return res.status(403).json({ message: "Forbidden" });
         }
-      } else if (req.user?.role !== "admin") {
+      } else if (authReq.user?.role !== "admin") {
         return res.status(403).json({ message: "Forbidden" });
       }
 
